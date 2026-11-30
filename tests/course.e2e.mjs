@@ -39,7 +39,11 @@ const open = async (page, hash) => { await page.goto(base + "#/" + hash); await 
 const readout = (page, lesson) => page.$$eval(`#${lesson} .state-rows > div`, (rows) => Object.fromEntries(rows.map((r) => [r.querySelector("dt").textContent, r.querySelector("dd").textContent])));
 const toggle = (page, lesson, text) => page.locator(`#${lesson} .sa-toggle button`, { hasText: text }).first().click();
 const pressedStep = (page, lesson) => page.$eval(`#${lesson} .steps`, (el) => [...el.querySelectorAll("button")].findIndex((b) => b.getAttribute("aria-pressed") === "true"));
-const sceneHash = (page, lesson) => page.$eval(`#${lesson} svg`, (svg) => svg.innerHTML.replace(/ class="sa-changed"| sa-changed/g, "").length + ":" + [...svg.querySelectorAll("[data-key]")].map((n) => n.dataset.key + "=" + n.dataset.sig).join(","));
+const sceneHash = (page, lesson) => page.$eval(`#${lesson} svg`, (svg) => {
+  const clone = svg.cloneNode(true);
+  clone.querySelectorAll("g[aria-hidden]").forEach((g) => g.replaceChildren()); // in-flight packets
+  return clone.innerHTML.replace(/ class="sa-changed"| sa-changed/g, "");
+});
 
 // A · Engineering
 await check("A1 lesson count: 14 lessons, numbered, Cookbook stays in Reference", async (page) => {
@@ -99,6 +103,11 @@ await check("A3 old 7-lesson links still open the same content", async (page) =>
   }
   await open(page, "stack/4");
   assert((await readout(page, "stack"))["Layer in focus"] === "Device", "old stack/4 still the device layer");
+  // Fractional and inherited-property legacy steps must not crash routing.
+  await open(page, "gpu-technologies/2.5");
+  await page.waitForFunction(() => location.hash === "#/memory-precision/4");
+  await open(page, "constructor/1");
+  assert(await page.$eval("#cpu", (s) => !s.hidden), "unknown route falls back to lesson 01");
 });
 
 await check("A4 saved completion survives and new lessons count", async (page) => {
@@ -116,12 +125,13 @@ await check("A4 saved completion survives and new lessons count", async (page) =
 });
 
 await check("A5 every step changes the scene (objects, paths or values)", async (page) => {
-  for (const id of NEW) {
+  for (const id of [...NEW, "products"]) {
     await open(page, id + "/1");
-    const count = await page.$$eval(`#${id} .steps button`, (b) => b.length);
+    const buttons = id === "products" ? "#product-grid .name-list button" : `#${id} .steps button`;
+    const count = await page.$$eval(buttons, (b) => b.length);
     let previous = await sceneHash(page, id);
     for (let n = 2; n <= count; n += 1) {
-      await page.locator(`#${id} .steps button`).nth(n - 1).click();
+      await page.locator(buttons).nth(n - 1).click();
       const now = await sceneHash(page, id);
       assert(now !== previous, `${id} step ${n} did not change the scene`);
       previous = now;
@@ -135,7 +145,7 @@ await check("A6 reduced motion: no running animations, same end state", async (p
   await page.waitForTimeout(50);
   const running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length);
   assert(running === 0, running + " animations running");
-  assert((await readout(page, "gpu-links"))["GPU-to-GPU link (NVLink)"].startsWith("Carrying"), "end state");
+  assert((await readout(page, "gpu-links"))["GPU-to-GPU path"].includes("carrying"), "end state");
 }, { reducedMotion: "reduce" });
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }]) {
@@ -193,6 +203,12 @@ await check("Gate 6 capacity vs bandwidth change only their own answer", async (
   assert(c["Does it fit?"] === a["Does it fit?"], "bandwidth changed the fit");
   assert(c["Working set (fixed)"].startsWith("12 GB") && c["Transfer (fixed)"] === "4 GB", "fixed inputs");
   assert(/not measured/.test(c["Ideal transfer time"]), "ideal labelled");
+  await page.locator("#memory-precision .steps button").nth(1).click();
+  for (const bw of ["100 GB/s", "200 GB/s"]) {
+    await toggle(page, "memory-precision", bw);
+    const packets = await page.$$eval("#memory-precision svg g[aria-hidden] .sa-packet-label", (t) => t.map((x) => x.textContent));
+    assert(packets.length === 4 && packets.every((t) => t === "1GB"), bw + " packets " + packets);
+  }
 });
 
 await check("Gate 7 precision: storage vs compute, bytes, scale, rounding, no 4× claims", async (page) => {
@@ -203,6 +219,8 @@ await check("Gate 7 precision: storage vs compute, bytes, scale, rounding, no 4�
   assert(fp["Weight storage"].startsWith("8 bytes") && q["Weight storage"].startsWith("2 bytes"), "bytes");
   assert(q["Scale overhead"].includes("2 bytes"), "scale overhead");
   assert(/error/.test(q["Rounding · 0.07"]), "rounding error");
+  assert(q["Dot product result"] === "−1.439 (FP16 weights: −1.375)", "binary16 operands, FP32 sum: " + q["Dot product result"]);
+  assert(q["Rounding · 0.07"].includes("0.1371"), "FP16 scale rounding: " + q["Rounding · 0.07"]);
   await page.locator("#memory-precision .steps button").nth(3).click();
   const svg = await page.$eval("#memory-precision svg", (s) => s.textContent);
   assert(svg.includes("WEIGHT STORAGE") && svg.includes("COMPUTE / ACCUMULATION"), "two columns");
@@ -219,6 +237,12 @@ await check("Gate 8 prefill/decode: one position per step, TTFT and time between
     kv.push(r["KV cache positions"]); out.push(r["Output tokens"]);
   }
   assert(kv.join() === "0,3,3,4,5", "kv " + kv);
+  for (const [n, expectGap] of [[3, false], [4, true]]) {
+    await page.locator("#prefill-decode .steps button").nth(n - 1).click();
+    const gapRow = (await readout(page, "prefill-decode"))["Time between tokens"];
+    const gapBar = await page.$$eval('#prefill-decode svg [data-key^="tl-tbt"]', (x) => x.length);
+    assert(expectGap ? gapRow.startsWith("30 ms") && gapBar > 0 : gapRow === "—" && gapBar === 0, `step ${n}: readout ${gapRow}, bars ${gapBar}`);
+  }
   assert(out.join("|") === "none yet|none yet|fast|fast for|fast for math", "tokens " + out);
   const r = await readout(page, "prefill-decode");
   assert(r["Time to first token"].includes("from request send") && r["Time between tokens"].includes("ms"), "labels");
@@ -237,6 +261,13 @@ await check("Gate 9 interconnect: own memory, link separate, all-reduce 2 + 3 �
   await page.locator("#gpu-links .steps button").nth(5).click();
   r = await readout(page, "gpu-links");
   assert(!/2\.0+×|^2×/.test(r["Speed-up"]), "no 2x claim");
+  await toggle(page, "gpu-links", "Through PCIe");
+  r = await readout(page, "gpu-links");
+  const label = await page.$eval('#gpu-links svg [data-key="link-l"]', (g) => g.textContent);
+  assert(r["GPU-to-GPU path"].startsWith("PCIe") && label.startsWith("PCIe") && !label.includes("NVLink"), "PCIe labels: " + r["GPU-to-GPU path"] + " / " + label);
+  await page.locator("#gpu-links .steps button").nth(1).click();
+  const route = await page.$eval("#gpu-links svg g[aria-hidden] path", (p) => p.getAttribute("d").match(/-?[\d.]+/g).map(Number));
+  assert(route[1] > route[3], "local read should move from HBM (front) to compute: " + route);
 });
 
 await check("Gate 1 trust and identity: no network trust, read allowed, edit denied", async (page) => {
@@ -250,6 +281,16 @@ await check("Gate 1 trust and identity: no network trust, read allowed, edit den
   await toggle(page, "trust-boundaries", "Internal service");
   await page.locator("#trust-boundaries .steps button").nth(2).click();
   assert((await readout(page, "trust-boundaries"))["Policy decision"].startsWith("Denied"), "service without grant denied");
+  const zone = await page.$eval("#trust-boundaries svg", (s) => [...s.querySelectorAll(".sa-zone-label")].map((t) => t.textContent));
+  assert(zone[0] === "Internal network" && !zone.includes("User device"), "service drawn in user device zone: " + zone);
+  for (const origin of ["Office network", "Internal service"]) {
+    await toggle(page, "trust-boundaries", origin);
+    await page.locator("#trust-boundaries .steps button").nth(2).click();
+    const s3 = await sceneHash(page, "trust-boundaries");
+    await page.locator("#trust-boundaries .steps button").nth(3).click();
+    assert(await sceneHash(page, "trust-boundaries") !== s3, origin + ": steps 3 and 4 look identical");
+    assert((await page.$eval("#trust-boundaries svg", (s) => s.textContent)).includes("Store not contacted"), origin + ": boundary 2 not marked");
+  }
   await open(page, "access-control/1");
   const names = await page.$$eval("#access-control .steps button", (b) => b.map((x) => x.lastChild.textContent));
   assert(names.join("|") === "Sign-in required|Signed in · read allowed|Signed in · edit denied", "step names " + names);
@@ -266,13 +307,26 @@ await check("Gate 2 data protection: transit to TLS termination, next hop separa
   await open(page, "data-protection/2");
   let r = await readout(page, "data-protection");
   assert(r["In transit"].includes("browser → TLS termination"), "transit scope");
-  assert(r.Certificate.includes("server identity only"), "certificate meaning");
+  assert(r.Certificate.includes("binds the name to a public key") && r.CertificateVerify.includes("private key"), "certificate vs CertificateVerify");
   await page.locator("#data-protection .steps button").nth(2).click();
   r = await readout(page, "data-protection");
   assert(r["Next hop"].startsWith("Separate"), "next hop separate");
   await page.locator("#data-protection .steps button").nth(0).click();
   await toggle(page, "data-protection", "Expired");
   assert((await readout(page, "data-protection")).Certificate.includes("refused"), "expired stops");
+  // The failed state must hold on every later step, and the control must stay available to retry.
+  for (let n = 1; n < 5; n += 1) {
+    await page.locator("#data-protection .steps button").nth(n).click();
+    const rr = await readout(page, "data-protection");
+    const svg = await page.$eval("#data-protection svg", (s) => s.textContent);
+    assert(rr["In transit"].startsWith("No connection") && rr["In use"] === "Nothing sent", "step " + (n + 1) + " leaked a connection");
+    assert(!/plaintext|in transit|at rest · encrypted/.test(svg) && svg.includes("Connection refused"), "step " + (n + 1) + " diagram shows data");
+    assert(await page.locator("#data-protection .sa-toggle").isVisible(), "certificate control hidden on step " + (n + 1));
+  }
+  await toggle(page, "data-protection", "Valid");
+  assert((await readout(page, "data-protection"))["At rest"] === "Encrypted on disk", "retry works");
+  await toggle(page, "data-protection", "Other name");
+  assert((await readout(page, "data-protection"))["At rest"] === "Nothing sent", "other name holds at last step");
 });
 
 await check("Gate 3 incident response: event → review → decision, owner, safe log fields", async (page) => {
@@ -304,6 +358,9 @@ await check("Gate 4 RAG: only eligible chunks reach the model; revoke clears sou
     if (who === "Ari") assert(r["Cited sources"] === "No accessible sources", "restricted user gets no sources");
     if (who === "Ava") assert(context === "L-1, L-2" && !context.includes("L-3"), "Ava context " + context);
   }
+  await open(page, "rag-isolation/1");
+  const ranks = await page.$eval("#rag-isolation svg", (s) => s.textContent.match(/top match #\d/g));
+  assert(ranks && ranks.sort().join() === "top match #1,top match #2,top match #3", "Harbor ranks " + ranks);
   await open(page, "rag-isolation/6");
   await toggle(page, "rag-isolation", "Ava");
   await toggle(page, "rag-isolation", "Revoked");
@@ -312,6 +369,24 @@ await check("Gate 4 RAG: only eligible chunks reach the model; revoke clears sou
   const svg = await page.$eval("#rag-isolation svg", (s) => s.textContent);
   assert(!svg.includes("Launch window opens"), "cached quote still visible");
 });
+
+await check("Lesson 06: selecting a model changes the capacity diagram numerically", async (page) => {
+  await open(page, "products/1");
+  const read = () => page.evaluate(() => [document.querySelector("#cap-bar").getAttribute("width"), document.querySelector("#cap-fit").textContent, document.querySelector("#cap-need").textContent]);
+  const v100 = await read();
+  await page.locator("#product-grid .name-list button", { hasText: "B300" }).click();
+  const b300 = await read();
+  assert(Number(b300[0]) > Number(v100[0]) * 8, "bar width " + v100[0] + " → " + b300[0]);
+  assert(v100[1].startsWith("Weights do not fit · 108 GB short") && b300[1].startsWith("Weights fit · 148 GB left"), v100[1] + " / " + b300[1]);
+  assert(v100[2].endsWith(": 5") && b300[2].endsWith(": 1"), "GPUs needed " + v100[2] + " / " + b300[2]);
+});
+
+if (server) {
+  await check("Test server: malformed URL returns 400", async () => {
+    const res = await fetch(base + "%E0%A4%A");
+    assert(res.status === 400, "status " + res.status);
+  });
+}
 
 await browser.close();
 server?.close();

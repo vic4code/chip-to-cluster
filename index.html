@@ -320,6 +320,16 @@ button:not(:disabled):active { transform: translateY(1px); }
 .complete-button[aria-pressed="true"] { background: var(--mint); color: var(--green); border-color: #a3bdb0; }
 footer { margin-top: 17px; }
 #product-grid h3 { font-size: .95rem; margin-bottom: 7px; }
+.capacity-view { grid-column: 1 / -1; margin: 0; border: 1px solid var(--line); border-radius: 9px; background: #fffaf2; padding: 4px 6px; }
+.capacity-svg { display: block; width: 100%; height: auto; font-family: ui-monospace, monospace; }
+.capacity-svg .cap-strong { font-size: 18px; font-weight: 750; fill: var(--ink); }
+.capacity-svg .cap-fit { font-size: 15px; font-weight: 750; }
+.capacity-svg .cap-fit[data-fit="yes"] { fill: #2e7556; } .capacity-svg .cap-fit[data-fit="no"] { fill: #a5251f; }
+.capacity-svg .cap-track { fill: #efe3d3; stroke: #c9b8a4; }
+.capacity-svg .cap-bar { fill: var(--green); transition: width .35s ease; }
+.capacity-svg .cap-in { font-size: 14px; font-weight: 700; fill: #fff9ef; }
+.capacity-svg .cap-mark { stroke: #302c30; stroke-width: 2; stroke-dasharray: 4 3; }
+.capacity-svg .cap-note { font-size: 13px; fill: var(--quiet); }
 #product-grid .module { padding: 10px; }
 #product-grid button { min-height: 44px; font-size: .81rem; }
 #product-grid .name-list button span { display: flex; flex-wrap: wrap; }
@@ -466,6 +476,7 @@ footer { margin-top: 17px; }
 <section data-lesson="products" id="products">
 <div class="lesson-head"><p class="eyebrow">Lesson 04</p><h2>Read a GPU spec sheet</h2><p>Goal · Separate a GPU's model, architecture, memory capacity, and memory speed.</p></div>
 <div class="grid" id="product-grid">
+<figure class="capacity-view" id="capacity-art"><svg viewBox="0 0 640 186" class="capacity-svg" role="img" aria-labelledby="capacity-title"><title id="capacity-title">Selected GPU memory compared with a 140 GB set of model weights</title><text id="cap-name" x="20" y="26" class="cap-strong">V100</text><text id="cap-fit" x="620" y="26" text-anchor="end" class="cap-fit">Weights fit? No</text><rect x="20" y="52" width="600" height="34" rx="5" class="cap-track"/><rect id="cap-bar" x="20" y="52" width="44" height="34" rx="5" class="cap-bar"/><text id="cap-gb" x="28" y="74" class="cap-in">32 GB</text><line id="cap-mark" x1="214" x2="214" y1="40" y2="98" class="cap-mark"/><text id="cap-mark-l" x="214" y="116" text-anchor="middle" class="cap-note">70B weights at FP16 ≈ 140 GB</text><text id="cap-need" x="20" y="148" class="cap-note">GPUs needed for the weights alone: 5</text><text x="20" y="172" class="cap-note">Shared scale 0–432 GB · weights only: KV cache and runtime need more</text></svg></figure>
 <div class="card module name-list" id="nvidia"><h3>NVIDIA data center</h3></div>
 <div class="card module name-list" id="amd"><h3>AMD Instinct</h3></div>
 </div>
@@ -774,6 +785,18 @@ function showProduct(index) {
   $("model-title").textContent = name+" · "+arch+" · "+gb+" GB "+memory;
   $("model-copy").textContent = description;
   $("model-source").href = link;
+  // Capacity diagram: the selected model against a fixed 140 GB of FP16 weights (70B × 2 bytes).
+  const weightsGB = 140, track = 600, scaleGB = 432;
+  const width = Math.max(4, gb / scaleGB * track);
+  $("cap-bar").setAttribute("width", width.toFixed(1));
+  $("cap-gb").textContent = gb + " GB " + memory;
+  $("cap-gb").setAttribute("x", width > 150 ? 28 : 28 + width);
+  $("cap-gb").style.fill = width > 150 ? "" : "var(--ink)";
+  $("cap-name").textContent = name + " · " + arch;
+  const fits = gb >= weightsGB;
+  $("cap-fit").textContent = fits ? "Weights fit · " + (gb - weightsGB) + " GB left" : "Weights do not fit · " + (weightsGB - gb) + " GB short";
+  $("cap-fit").dataset.fit = fits ? "yes" : "no";
+  $("cap-need").textContent = "GPUs needed for the weights alone: " + Math.ceil(weightsGB / gb);
   press(productButtons,index);
 }
 showProduct(0);
@@ -1095,9 +1118,10 @@ const legacyRoutes = {
 };
 function routeChapter() {
   let [target, step] = location.hash.slice(1).replace(/^\//,"").split("/");
-  if (legacyRoutes[target]) {
+  if (Object.hasOwn(legacyRoutes, target)) {
     const map = legacyRoutes[target];
-    const [id, position] = map[Math.min(map.length, Math.max(1, Number(step) || 1)) - 1];
+    const wanted = Math.trunc(Number(step)) || 1;
+    const [id, position] = map[Math.min(map.length, Math.max(1, wanted)) - 1];
     history.replaceState(null,"","#/" + id + "/" + position);
     [target, step] = [id, String(position)];
   }

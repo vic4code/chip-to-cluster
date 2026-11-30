@@ -129,11 +129,30 @@
   const TRANSFER = 4; // GB
   const weights = [0.82, -0.41, 0.07, -0.96];
   const inputs = [1.0, 0.5, -1.0, 2.0];
-  const scale = 0.96 / 7; // symmetric INT4, one FP16 scale for this group of four
+  // Round to IEEE binary16 (round to nearest, ties to even), as an FP16 register would.
+  const half = (x) => {
+    if (!x) return 0;
+    const sign = Math.sign(x), a = Math.abs(x);
+    let e = Math.floor(Math.log2(a));
+    if (2 ** e > a) e -= 1;
+    if (2 ** (e + 1) <= a) e += 1;
+    const ulp = 2 ** (Math.max(e, -14) - 10);
+    const m = a / ulp;
+    let r = Math.floor(m);
+    const frac = m - r;
+    if (frac > 0.5 || (frac === 0.5 && r % 2)) r += 1;
+    return sign * r * ulp;
+  };
+  const fp16w = weights.map(half);                       // FP16 weights as stored
+  const scale = half(0.96 / 7);                          // symmetric INT4, one FP16 scale for this group of four
   const q = weights.map((w) => Math.max(-8, Math.min(7, Math.round(w / scale))));
-  const deq = q.map((n) => n * scale);
-  const dot = (ws) => ws.reduce((sum, w, i) => sum + w * inputs[i], 0);
+  const deq = q.map((n) => half(n * scale));             // unpacked operand, computed in FP16
+  // Products and running sum kept in an FP32 accumulator.
+  const dot = (ws) => ws.reduce((sum, w, i) => Math.fround(sum + Math.fround(w * inputs[i])), 0);
   const f3 = (n) => (n < 0 ? "−" : "") + Math.abs(n).toFixed(3);
+  const f4 = (n) => (n < 0 ? "−" : "") + Math.abs(n).toFixed(4);
+  const fp16Text = "0.07 → " + fp16w[2].toFixed(7) + " · error " + Math.abs(fp16w[2] - 0.07).toFixed(7);
+  const int4Text = "0.07 → " + q[2] + " × " + f4(scale) + " = " + f4(deq[2]) + " · error " + f4(Math.abs(deq[2] - 0.07));
 
   L["memory-precision"] = {
     id: "memory-precision",
@@ -157,13 +176,13 @@
         note: ["Ideal, not measured", "Size ÷ bandwidth is a lower bound for one transfer. Real inference time also depends on compute, overlap and software."] },
       { name: "Fewer bits", tag: "Weight storage", title: "Store four weights in fewer bits",
         copy: (c) => c.fmt === "fp16"
-          ? "Four FP16 weights take 2 bytes each: 8 bytes. FP16 already rounds a little: 0.07 is stored as 0.0700073."
-          : "Packed INT4 puts two weights in each byte, so the four weights take 2 bytes. One FP16 scale (2 bytes) maps the integers back to real values. Rounding is coarser: 0.07 becomes 1 × 0.137 = 0.137.",
+          ? `Four FP16 weights take 2 bytes each: 8 bytes. FP16 already rounds a little: 0.07 is stored as ${fp16w[2].toFixed(7)}.`
+          : `Packed INT4 puts two weights in each byte, so the four weights take 2 bytes. One FP16 scale (2 bytes, ${f4(scale)}) maps the integers back to real values. Rounding is coarser: 0.07 becomes ${q[2]} × ${f4(scale)} = ${f4(deq[2])}.`,
         note: ["Weights only", "This shrinks weight storage. The KV cache, activations and workspace keep their size, and real formats add scales, so the whole model does not drop by exactly 4×."] },
       { name: "Compute", tag: "Compute / accumulation", title: "Storage format and compute format differ",
         copy: (c) => c.fmt === "fp16"
-          ? `The kernel multiplies FP16 weights by the inputs [1, 0.5, −1, 2] and adds the products in an FP32 accumulator: ${f3(dot(weights))}.`
-          : `The kernel unpacks each INT4 value, multiplies by the scale, then computes in FP16 and accumulates in FP32. The rounded weights give ${f3(dot(deq))} instead of ${f3(dot(weights))}.`,
+          ? `The kernel multiplies the FP16 weights by the inputs [1, 0.5, −1, 2] and adds the products in an FP32 accumulator: ${f3(dot(fp16w))}.`
+          : `The kernel unpacks each INT4 value and multiplies it by the FP16 scale in FP16, then adds the products in an FP32 accumulator. The rounded weights give ${f3(dot(deq))} instead of ${f3(dot(fp16w))}.`,
         note: ["Measure it", "Accuracy and speed depend on the model, the kernels and hardware support. Check quality on your own workload."] },
       { name: "Share one GPU", tag: "Partitioning", title: "Split one GPU into isolated instances",
         copy: (c) => c.part === "whole"
@@ -199,9 +218,9 @@
           ["Weight storage", int4 ? "2 bytes (4 × 4-bit, packed)" : "8 bytes (4 × FP16)"],
           ["Scale overhead", int4 ? "+2 bytes · one FP16 scale for this group of 4" : "None"],
           ["Group size in practice", int4 ? "One scale per block, e.g. 64 or 128 weights (TensorRT INT4)" : "—"],
-          ["Rounding · 0.07", int4 ? "→ 0.137 · error 0.067" : "→ 0.0700073 · error 0.0000073", int4 ? "stop" : null],
+          ["Rounding · 0.07", (int4 ? int4Text : fp16Text).replace("0.07 ", ""), int4 ? "stop" : null],
           ["Compute / accumulation", int4 ? "Unpack → FP16 multiply → FP32 sum" : "FP16 multiply → FP32 sum"],
-          ["Dot product result", int4 ? f3(dot(deq)) + " (FP16 weights: " + f3(dot(weights)) + ")" : f3(dot(weights))],
+          ["Dot product result", int4 ? f3(dot(deq)) + " (FP16 weights: " + f3(dot(fp16w)) + ")" : f3(dot(fp16w))],
         ];
       }
       const split = c.part === "split";
@@ -249,8 +268,9 @@
     const pipe = [[hb.x + 35, hb.y + 35, 27], [cu.x + 40, cu.y + 40, 27]];
     p.wire({ key: "pipe", path: pipe, state: c.step === 1 ? "kv" : "idle", width: bw === 200 ? "wide" : null, sig: "pipe" + bw + c.step });
     if (c.step === 1) {
-      const n = bw === 200 ? 4 : 2;
-      for (let i = 0; i < n; i += 1) p.travel({ path: pipe, tone: "kv", label: "GB", delay: i * (bw === 200 ? 260 : 520), duration: bw === 200 ? 700 : 1400, keep: false, r: 12 });
+      // Always four 1 GB packets; only their speed depends on the bandwidth.
+      const each = bw === 200 ? 700 : 1400;
+      for (let i = 0; i < 4; i += 1) p.travel({ path: pipe, tone: "kv", label: "1GB", delay: i * each / 4, duration: each, keep: false, r: 13 });
     }
     const [mu, mv] = S.P((hb.x + cu.x) / 2 + 37, (hb.y + cu.y) / 2 + 37, 54);
     p.pill({ key: "xfer", at: [mu, mv], dx: 0, dy: -100, text: ["4 GB at " + bw + " GB/s", "ideal " + (TRANSFER / bw * 1000) + " ms"], tone: c.step === 1 ? "active" : "muted", fs: 14, sig: "x" + bw + c.step });
@@ -272,7 +292,7 @@
       } else if (row % 2 === 0) {
         cube(left + 27, rowV(row) + 31, `b${row}-0`, "weights", row ? "w3|w4" : "w1|w2", "int4");
       }
-      const text = int4 ? (row === 2 ? "0.07 → 1 × 0.137 = 0.137" : f3(w).replace("−", "-") + " → " + q[row]) : (row === 2 ? "0.07 → 0.0700073" : f3(w).replace("−", "-") + " · FP16");
+      const text = int4 ? (row === 2 ? `0.07 → ${q[2]} × ${f4(scale)} = ${f4(deq[2])}` : f3(w).replace("−", "-") + " → " + q[row]) : (row === 2 ? "0.07 → " + fp16w[2].toFixed(7) : f3(w).replace("−", "-") + " · FP16");
       p.pill({ key: "w" + row, at: [left - 30, rowV(row) - 9], dx: -14, dy: 0, anchor: "end", text, tone: row === 2 ? (int4 ? "stop" : "active") : "light", fs: 13, leader: false, sig: c.fmt + row });
     });
     if (int4) {
@@ -296,7 +316,7 @@
       p.travel({ path: [from, m], tone: int4 ? "stop" : "kv", label: int4 ? "4b" : "16", duration: 1000, keep: false });
       p.travel({ path: [m, a], delay: 900, duration: 700, keep: false });
       if (int4) p.pill({ key: "unpack", at: S.P(...from), dx: 60, dy: -70, text: ["unpack × scale"], tone: "light", fs: 12 });
-      p.pill({ key: "result", at: [acc.x + 35, acc.y + 35, 46], dx: 0, dy: -110, text: ["sum = " + f3(int4 ? dot(deq) : dot(weights)), int4 ? "FP16 weights: " + f3(dot(weights)) : "inputs [1, 0.5, −1, 2]"], tone: int4 ? "stop" : "pass", fs: 13 });
+      p.pill({ key: "result", at: [acc.x + 35, acc.y + 35, 46], dx: 0, dy: -110, text: ["sum = " + f3(int4 ? dot(deq) : dot(fp16w)), int4 ? "FP16 weights: " + f3(dot(fp16w)) : "inputs [1, 0.5, −1, 2]"], tone: int4 ? "stop" : "pass", fs: 13 });
     }
   }
 
@@ -433,7 +453,7 @@
         ["Output tokens", out ? outputs.slice(0, out).map((o) => o.token).join(" ") : "none yet"],
         ["This step reads", ["—", "3 prompt tokens + weights", "last prompt position", "token “fast” + KV p1–p3 + weights", "token “for” + KV p1–p4 + weights", c.batch === "1" ? "weights once per token" : "weights once per 32 tokens"][c.step]],
         ["Time to first token", c.step >= 2 ? TTFT + " ms from request send (illustrative)" : "—"],
-        ["Time between tokens", c.step >= 4 ? TBT + " ms (illustrative)" : "—"],
+        ["Time between tokens", out >= 2 ? TBT + " ms (illustrative)" : "—"],
       ];
     },
     quiz: [
@@ -452,6 +472,9 @@
     nvidia: { link: "NVLink", lib: "NCCL", name: "NVIDIA" },
     amd: { link: "Infinity Fabric", lib: "RCCL", name: "AMD" },
   };
+
+  // The selected GPU-to-GPU path; the PCIe choice only exists on the scaling step.
+  const pathName = (c) => (c.step === 5 && c.path === "pcie" ? "PCIe" : linkNames[c.vendor].link);
 
   L["gpu-links"] = {
     id: "gpu-links",
@@ -493,7 +516,7 @@
         p.block({ key: "die" + i, x: x + 70, y: 22, z: 16, w: 80, d: 70, h: 36, tone: c.step === 1 || c.step === 4 ? "active" : "ink", top: "GPU " + i, fs: 14, sig: "d" + (c.step === 1 || c.step === 4) });
         p.block({ key: "hbmA" + i, x: x + 60, y: 112, z: 16, w: 40, d: 36, h: 30, tone: "kv", top: "HBM", fs: 11 });
         p.block({ key: "hbmB" + i, x: x + 120, y: 112, z: 16, w: 40, d: 36, h: 30, tone: "kv", top: "HBM", fs: 11 });
-        const local = [[x + 110, 92, 26], [x + 110, 118, 26]];
+        const local = [[x + 110, 118, 26], [x + 110, 92, 26]]; // HBM → compute (a read)
         p.wire({ key: "local" + i, path: local, state: c.step === 1 ? "kv" : "idle", width: "wide", sig: "l" + (c.step === 1) });
         if (c.step === 1) p.travel({ path: local, tone: "kv", duration: 700, keep: false, r: 8 });
         p.pill({ key: "val" + i, at: [x + 110, 130, 46], dx: i ? 80 : -80, dy: i ? 40 : 30, anchor: i ? "start" : "end", text: ["GPU " + i + " memory", "holds " + card.val], tone: after ? "pass" : "kv", fs: 13, sig: "v" + card.val });
@@ -502,7 +525,7 @@
       const link = [[220, 80, 10], [300, 80, 10]];
       const linkState = c.step === 3 ? "flow" : c.step === 5 ? "done" : "idle";
       p.wire({ key: "link", path: link, state: linkState, width: c.step === 5 && c.path === "pcie" ? "thin" : "wide", sig: linkState + c.path });
-      p.pill({ key: "link-l", at: [260, 80, 10], dx: -10, dy: 92, text: [c.step === 5 && c.path === "pcie" ? "PCIe path" : n.link, "GPU ↔ GPU link"], tone: c.step === 3 ? "active" : "light", fs: 13, sig: n.link + c.path + c.step });
+      p.pill({ key: "link-l", at: [260, 80, 10], dx: -10, dy: 92, text: [pathName(c), "GPU ↔ GPU path"], tone: c.step === 3 ? "active" : "light", fs: 13, sig: n.link + c.path + c.step });
       if (c.step === 3) {
         p.travel({ path: [[110, 57, 52], [220, 80, 10], [300, 80, 10], [410, 57, 52]], tone: "active", label: "2", duration: 1400, keep: false, r: 13 });
         p.travel({ path: [[410, 57, 52], [300, 80, 10], [220, 80, 10], [110, 57, 52]], tone: "active", label: "3", duration: 1400, keep: false, r: 13 });
@@ -534,7 +557,7 @@
         ["GPU 0 memory", after ? "5" : "2", after ? "pass" : null],
         ["GPU 1 memory", after ? "5" : "3", after ? "pass" : null],
         ["Local memory paths", c.step === 1 ? "Busy · each GPU reads its own HBM" : "Separate from the link"],
-        ["GPU-to-GPU link (" + n.link + ")", c.step === 3 ? "Carrying 2 → GPU 1 and 3 → GPU 0" : "Idle", c.step === 3 ? "log" : null],
+        ["GPU-to-GPU path", pathName(c) + " · " + (c.step === 3 ? "carrying 2 → GPU 1 and 3 → GPU 0" : c.step === 5 ? "exchange " + (c.path === "fast" ? 8 : 30) + " ms (illustrative)" : "idle"), c.step === 3 ? "log" : null],
         ["Collective library", n.lib + " · software, not a wire"],
         ["Speed-up", c.step === 5 ? (c.path === "fast" ? "1.7× (58 ms vs 100 ms, illustrative)" : "1.25× (80 ms vs 100 ms, illustrative)") : "Not guaranteed · measure"],
       ];

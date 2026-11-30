@@ -14,6 +14,7 @@
     authz: ["OWASP Authorization Cheat Sheet", "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"],
     crypto: ["OWASP Cryptographic Storage Cheat Sheet", "https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html"],
     tls: ["RFC 9846 · The TLS Protocol Version 1.3", "https://www.rfc-editor.org/rfc/rfc9846"],
+    tlsVerify: ["RFC 9846 §4.5.1 Certificate and §4.5.2 Certificate Verify", "https://www.rfc-editor.org/rfc/rfc9846#section-4.5.2"],
     ir: ["NIST SP 800-61 Rev. 3 · Incident Response Recommendations", "https://csrc.nist.gov/pubs/sp/800/61/r3/final"],
     logging: ["OWASP Logging Cheat Sheet", "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html"],
     llm08: ["OWASP LLM08:2025 · Vector and Embedding Weaknesses", "https://genai.owasp.org/llmrisk/llm082025-vector-and-embedding-weaknesses/"],
@@ -36,9 +37,9 @@
     store: place(300, 70, 130, 80, 54, { label: ["Document store"], top: "doc-1042" }),
   };
   const origins = {
-    home: { label: "Home Wi-Fi · signed in", net: "Home Wi-Fi", who: "Ava (session from sign-in service)", b1: true, policy: true },
-    office: { label: "Office network · no sign-in", net: "Office network", who: "None · no valid session", b1: false, policy: false },
-    service: { label: "Internal service · no grant", net: "Paperlane internal network", who: "Service report-builder (no user)", b1: true, policy: false },
+    home: { label: "Home Wi-Fi · signed in", zone: "User device", net: "Home Wi-Fi", who: "Ava (session from sign-in service)", b1: true, policy: true },
+    office: { label: "Office network · no sign-in", zone: "Office network", net: "Office network", who: "None · no valid session", b1: false, policy: false },
+    service: { label: "Internal service · no grant", zone: "Internal network", net: "Paperlane internal network", who: "Service report-builder (no user)", b1: true, policy: false },
   };
 
   L["trust-boundaries"] = {
@@ -81,7 +82,7 @@
     },
     draw(p, c) {
       const o = origins[c.origin];
-      p.area({ key: "z1", u1: -430, v1: -40, u2: -170, v2: 200, label: "User device" });
+      p.area({ key: "z1", u1: -430, v1: -40, u2: -170, v2: 200, label: o.zone, sig: o.zone });
       p.area({ key: "z2", u1: -145, v1: -270, u2: 145, v2: 200, label: "Paperlane service" });
       p.area({ key: "z3", u1: 170, v1: -40, u2: 430, v2: 200, label: "Data zone" });
       p.line(at(-157, -60), at(-157, 215), { key: "b1" });
@@ -104,17 +105,20 @@
       const w1 = [center(TB.browser, 0), center(TB.api, 0)];
       const w2 = [center(TB.api, 0), center(TB.store, 0)];
       p.wire({ key: "w1", path: w1, state: c.step === 1 ? (o.b1 ? "flow" : "stop") : c.step > 1 && o.b1 ? "done" : "idle" });
-      p.wire({ key: "w2", path: w2, state: c.step === 3 && o.policy ? "flow" : c.step > 3 && o.policy ? "done" : "idle" });
+      p.wire({ key: "w2", path: w2, state: c.step === 3 && o.policy ? "flow" : c.step > 3 && o.policy ? "done" : c.step >= 3 ? "stop" : "idle" });
       if (c.step === 1) p.travel({ path: [top(TB.browser), at(-157, 30, 40), o.b1 ? top(TB.api) : at(-175, 30, 40)], tone: o.b1 ? "pass" : "stop", duration: 1100 });
       if (c.step === 3 && o.policy) p.travel({ path: [top(TB.api), at(157, 30, 40), top(TB.store)], tone: "pass", duration: 1000 });
       // Verdict pills.
       if (c.step >= 1) {
         const verdict = !o.b1 ? ["Stopped · sign-in required", "401"] : c.origin === "service" ? ["Identity verified", "service: report-builder"] : ["Session verified", "principal: Ava"];
-        p.pill({ key: "v1", at: top(TB.api), dx: -100, dy: -150, anchor: "end", rot: { dx: 40, dy: -40, anchor: "start" }, text: verdict, tone: o.b1 ? "pass" : "stop", fs: 13 });
+        p.pill({ key: "v1", at: top(TB.api), dx: -100, dy: -150, anchor: "end", rot: { dx: 50, dy: 30, anchor: "start" }, text: verdict, tone: o.b1 ? "pass" : "stop", fs: 13 });
       }
-      if (c.step >= 2 && o.b1) p.pill({ key: "v2", at: top(TB.api), dx: 100, dy: -150, anchor: "start", rot: { dx: 40, dy: 90, anchor: "start" }, text: o.policy ? ["Policy: read doc-1042", "allowed"] : ["Policy: read doc-1042", "denied · no grant"], tone: o.policy ? "pass" : "stop", fs: 13 });
+      if (c.step >= 2 && o.b1) p.pill({ key: "v2", at: top(TB.api), dx: 100, dy: -150, anchor: "start", rot: { dx: 50, dy: 95, anchor: "start" }, text: o.policy ? ["Policy: read doc-1042", "allowed"] : ["Policy: read doc-1042", "denied · no grant"], tone: o.policy ? "pass" : "stop", fs: 13 });
       p.pill({ key: "net", at: top(TB.browser), dx: 0, dy: -100, rot: { dx: -110, dy: 20, anchor: "end" }, text: ["from: " + o.net, "trust added: none"], tone: "light", fs: 12 });
-      if (c.step === 4) p.pill({ key: "log", at: front(TB.api, 10), dx: 30, dy: 90, anchor: "start", text: ["logged · " + (o.b1 && o.policy ? "allowed" : "denied"), "corr req-5c21"], tone: "log", fs: 13 });
+      if (c.step >= 3 && !(o.b1 && o.policy)) {
+        p.pill({ key: "b2-stop", at: [157, 165], dy: 0, leader: false, text: ["Store not contacted", "boundary 2 never crossed"], tone: "stop", fs: 12, rot: { dx: 0, dy: 0 } });
+      }
+      if (c.step === 4) p.pill({ key: "log", at: front(TB.api, 10), dx: 30, dy: 90, anchor: "start", rot: { dx: -70, dy: 50, anchor: "end" }, text: ["logged · " + (o.b1 && o.policy ? "allowed" : "denied"), "corr req-5c21"], tone: "log", fs: 13 });
     },
     readouts(c) {
       const o = origins[c.origin];
@@ -237,39 +241,47 @@
     viewBox: "-500 -300 1000 600",
     compactRotate: true,
     legend: [["In transit", "#2e7556"], ["Next hop", "#a87a25"], ["At rest", "#356283"]],
-    toggles: [{ id: "cert", label: "Server certificate", steps: [0, 1], options: [["valid", "Valid"], ["expired", "Expired"], ["other", "Other name"]] }],
+    toggles: [{ id: "cert", label: "Server certificate", options: [["valid", "Valid"], ["expired", "Expired"], ["other", "Other name"]] }],
     steps: [
       { name: "Handshake", tag: "TLS 1.3", title: "Open a TLS 1.3 connection",
         copy: (c) => certs[c.cert].ok
-          ? "The browser sends ClientHello with a key share. TLS termination answers with ServerHello, its certificate and Finished: an ordinary 1-RTT handshake. The certificate is valid for paperlane.example, so both sides derive keys."
-          : `The browser checks the certificate and stops: ${certs[c.cert].why}. No request and no document data are sent.`,
-        note: ["What a certificate proves", "It shows the server holds the key for paperlane.example. It says nothing about what Ava may read."] },
+          ? "The browser sends ClientHello with a key share. TLS termination answers with ServerHello, then Certificate, CertificateVerify and Finished: an ordinary 1-RTT handshake. The certificate chain checks out for paperlane.example and the signature verifies, so the connection is used."
+          : `The browser checks the certificate and stops: ${certs[c.cert].why}. No request and no document data are sent. Switch the certificate to Valid to retry.`,
+        note: ["Certificate vs CertificateVerify", "The certificate binds the name paperlane.example to a public key. CertificateVerify is a signature proving the server holds the matching private key. Neither says what Ava may read."] },
       { name: "In transit", tag: "Browser → TLS termination", title: "In transit: encrypted to the TLS termination point",
         copy: (c) => certs[c.cert].ok
           ? "The request and the document travel encrypted between the browser and TLS termination. Someone on the network still sees IP addresses, timing and sizes, but not the path, headers or document text."
-          : "No connection, so nothing is in transit. Switch to a valid certificate to continue." },
+          : "No connection was made, so nothing reaches this point. Switch the certificate to Valid to retry." },
       { name: "Next hop", tag: "Backend", title: "The next hop is a separate connection",
-        copy: "TLS ends at the termination point. The hop to the Document service, and the hop from the service to storage, are separate connections that need their own protection, such as TLS with service identities. The first lock does not cover them." },
+        copy: (c) => certs[c.cert].ok ? "TLS ends at the termination point. The hop to the Document service, and the hop from the service to storage, are separate connections that need their own protection, such as TLS with service identities. The first lock does not cover them." : "No connection was made, so nothing reaches this point. Switch the certificate to Valid to retry." },
       { name: "In use", tag: "In use", title: "In use: the service can read the document",
-        copy: "To work on doc-1042, the Document service holds it as plain text in memory. Limit who and what can run there, and keep document text out of logs." },
+        copy: (c) => certs[c.cert].ok ? "To work on doc-1042, the Document service holds it as plain text in memory. Limit who and what can run there, and keep document text out of logs." : "No connection was made, so nothing reaches this point. Switch the certificate to Valid to retry." },
       { name: "At rest", tag: "At rest", title: "At rest: storage is encrypted separately",
-        copy: "Storage keeps doc-1042 encrypted on disk. The encryption keys live in a separate key service, so a copy of the storage alone does not reveal the text. Key access is controlled and logged." },
+        copy: (c) => certs[c.cert].ok ? "Storage keeps doc-1042 encrypted on disk. The encryption keys live in a separate key service, so a copy of the storage alone does not reveal the text. Key access is controlled and logged." : "No connection was made, so nothing reaches this point. Switch the certificate to Valid to retry." },
     ],
     status: (c) => {
-      if (!certs[c.cert].ok && c.step <= 1) return "Connection refused by browser";
+      if (!certs[c.cert].ok) return "Connection refused by browser · nothing sent";
       return ["Handshake complete", "In transit · encrypted", "Next hop · separate connection", "In use · plaintext in memory", "At rest · encrypted, keys elsewhere"][c.step];
     },
     draw(p, c) {
-      const ok = certs[c.cert].ok || c.step >= 2;
+      const ok = certs[c.cert].ok;
       const tones = {
         browser: "active",
-        edge: c.step <= 1 ? (ok ? "pass" : "stop") : "base",
-        service: c.step === 3 ? "active" : "base",
-        storage: c.step === 4 ? "kv" : "base",
-        keys: c.step === 4 ? "work" : "base",
+        edge: !ok ? "stop" : c.step <= 1 ? "pass" : "base",
+        service: ok && c.step === 3 ? "active" : "base",
+        storage: ok && c.step === 4 ? "kv" : "base",
+        keys: ok && c.step === 4 ? "work" : "base",
       };
       DP.browser.top = "Ava";
-      nodes(p, DP, tones, { service: !ok, storage: !ok, keys: c.step !== 4 });
+      nodes(p, DP, tones, { service: !ok, storage: !ok, keys: !ok || c.step !== 4 });
+      if (!ok) {
+        p.wire({ key: "hop1", path: [center(DP.browser, 0), center(DP.edge, 0)], state: "stop" });
+        if (c.step === 0) p.travel({ path: [top(DP.browser), top(DP.edge)], label: "CH", tone: "kv", duration: 900, keep: false });
+        p.travel({ path: [top(DP.edge), at(-240, -10, 50)], label: "SH", tone: "stop", delay: c.step === 0 ? 950 : 0, duration: 700 });
+        p.pill({ key: "cert", at: top(DP.edge), dx: 10, dy: -110, rot: { dx: 60, dy: 0, anchor: "start" }, text: ["certificate", certs[c.cert].label], tone: "stop", fs: 13, sig: c.cert });
+        p.pill({ key: "refused", at: [0, 150], dy: 40, leader: false, text: ["Connection refused by the browser", "no request · no document data sent"], tone: "stop", fs: 13, sig: "refused" + c.step });
+        return;
+      }
       const hop1 = [center(DP.browser, 0), center(DP.edge, 0)];
       const hop2 = [center(DP.edge, 0), center(DP.service, 0)];
       const hop3 = [center(DP.service, 0), center(DP.storage, 0)];
@@ -310,20 +322,21 @@
     readouts(c) {
       const ok = certs[c.cert].ok;
       return [
-        ["Certificate", certs[c.cert].label + (ok ? " · server identity only" : " · connection refused"), ok ? "pass" : "stop"],
-        ["In transit", ok || c.step >= 2 ? "Encrypted · browser → TLS termination" : "No connection", ok || c.step >= 2 ? "pass" : "stop"],
-        ["Next hop", c.step >= 2 ? "Separate connections · edge → service → storage" : "—"],
-        ["In use", c.step >= 3 ? "Service memory holds plain text" : "—"],
-        ["At rest", c.step >= 4 ? "Encrypted on disk" : "—", c.step >= 4 ? "log" : null],
-        ["Encryption keys", c.step >= 4 ? "Separate key service · access logged" : "—"],
+        ["Certificate", certs[c.cert].label + (ok ? " · binds the name to a public key" : " · connection refused"), ok ? "pass" : "stop"],
+        ["CertificateVerify", ok ? "Signature valid · server holds the private key" : "Not reached", ok ? "pass" : null],
+        ["In transit", ok ? "Encrypted · browser → TLS termination" : "No connection · nothing sent", ok ? "pass" : "stop"],
+        ["Next hop", !ok ? "Nothing sent" : c.step >= 2 ? "Separate connections · edge → service → storage" : "—"],
+        ["In use", !ok ? "Nothing sent" : c.step >= 3 ? "Service memory holds plain text" : "—"],
+        ["At rest", !ok ? "Nothing sent" : c.step >= 4 ? "Encrypted on disk" : "—", ok && c.step >= 4 ? "log" : null],
+        ["Encryption keys", ok && c.step >= 4 ? "Separate key service · access logged" : "—"],
       ];
     },
     quiz: [
       { q: "The browser accepted a valid certificate for paperlane.example. What does that prove?",
-        options: ["Ava may read doc-1042.", "The browser reached a server holding the key for that name, and traffic is encrypted up to the TLS termination point.", "doc-1042 is encrypted in the database."],
-        answer: 1, why: "A server certificate is about server identity. Permissions and storage encryption are separate controls." },
+        options: ["Ava may read doc-1042.", "The certificate binds that name to a public key, CertificateVerify proved the server holds the private key, and traffic is encrypted up to the TLS termination point.", "doc-1042 is encrypted in the database."],
+        answer: 1, why: "Certificate and CertificateVerify are about server identity. Permissions and storage encryption are separate controls." },
     ],
-    sources: [SRC.tls, SRC.crypto],
+    sources: [SRC.tls, SRC.tlsVerify, SRC.crypto],
   };
 
   /* ------------------------------------------------------- 13 · Incident response */
@@ -445,12 +458,12 @@
 
   /* --------------------------------------------------------- 14 · RAG isolation */
   const docs = [
-    { id: "L-1", tenant: "lumen", title: "Q3 launch plan", group: "project", quote: "Launch window opens 14 September.", rel: 2 },
-    { id: "L-2", tenant: "lumen", title: "Launch timeline", group: "project", quote: "Beta invites go out 1 September.", rel: 3 },
+    { id: "L-1", tenant: "lumen", title: "Q3 launch plan", group: "project", quote: "Launch window opens 14 September.", rel: 3 },
+    { id: "L-2", tenant: "lumen", title: "Launch timeline", group: "project", quote: "Beta invites go out 1 September.", rel: 4 },
     { id: "L-3", tenant: "lumen", title: "Office calendar", group: "staff", quote: "", rel: 6 },
     { id: "H-1", tenant: "harbor", title: "Q3 launch brief", group: "harbor", quote: "Harbor's launch starts 2 September.", rel: 0 },
     { id: "H-2", tenant: "harbor", title: "Launch checklist", group: "harbor", quote: "Press kit due 28 August.", rel: 1 },
-    { id: "H-3", tenant: "harbor", title: "Launch date memo", group: "harbor", quote: "Date confirmed by leadership.", rel: 4 },
+    { id: "H-3", tenant: "harbor", title: "Launch date memo", group: "harbor", quote: "Date confirmed by leadership.", rel: 2 },
   ];
   const people = {
     ava: { name: "Ava", tenant: "lumen", tenantName: "Lumen Studio", groups: ["staff", "project"], groupText: "staff, launch project" },
