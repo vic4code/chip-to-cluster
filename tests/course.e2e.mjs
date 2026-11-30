@@ -330,7 +330,11 @@ await check("Gate 2 data protection: transit to TLS termination, next hop separa
       assert(rr["In transit"].startsWith("No connection") && rr["In use"] === "Document never reached the service", `${choice} step ${n + 1} leaked a connection`);
       assert(!/plaintext|holds it as plain text|at rest · encrypted|service can read/i.test(svg + title), `${choice} step ${n + 1} shows data that never moved`);
       assert(svg.includes(expectSkipped[n]) && title.includes(expectSkipped[n]), `${choice} step ${n + 1} does not name the skipped stage`);
-      assert(svg.includes("Connection refused"), `${choice} step ${n + 1} lost the refused state`);
+      assert(svg.includes("Connection refused") && svg.includes("Certificate rejected · no application data sent") && !svg.includes("TLS hello only"), `${choice} step ${n + 1} lost the refused state or the certificate-rejected label`);
+      if (n === 1) {
+        const body = await page.$eval("#data-protection .explanation .panel", (el) => el.textContent);
+        assert(body.includes("The browser received and rejected the server certificate before sending the request.") && !/Only the TLS hello/.test(body), `${choice} step 2 text`);
+      }
       seen.add(await sceneHash(page, "data-protection"));
       assert(await page.locator("#data-protection .sa-toggle").isVisible(), "certificate control hidden on step " + (n + 1));
     }

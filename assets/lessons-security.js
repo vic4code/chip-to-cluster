@@ -237,7 +237,7 @@
   // When the certificate check fails, each later step names the stage that was skipped.
   const skipped = [
     null,
-    { title: "In transit · no application data sent", copy: "Only the TLS hello messages were exchanged before the browser stopped. No request and no document travel between the browser and TLS termination.", node: "edge", pill: ["In transit", "no application data sent"] },
+    { title: "In transit · no application data sent", copy: "The browser received and rejected the server certificate before sending the request. No request and no document travel between the browser and TLS termination.", node: "edge", pill: ["In transit", "no application data sent"] },
     { title: "Next hop · never opened", copy: "TLS termination never received a request, so it never opened a connection to the Document service, and the service never contacted storage.", node: "service", pill: ["Next hop", "never opened"] },
     { title: "In use · document never reached the service", copy: "The Document service never received the request, so doc-1042 was never loaded into its memory.", node: "service", pill: ["In use", "document never reached the service"] },
     { title: "At rest · no write occurred", copy: "Nothing reached storage, so no data was written and no encryption key was requested from the key service.", node: "storage", pill: ["At rest", "no write occurred"] },
@@ -256,7 +256,7 @@
       { name: "Handshake", tag: "TLS 1.3", title: "Open a TLS 1.3 connection",
         copy: (c) => certs[c.cert].ok
           ? "The browser sends ClientHello with a key share. TLS termination answers with ServerHello, then Certificate, CertificateVerify and Finished: an ordinary 1-RTT handshake. The certificate chain checks out for paperlane.example and the signature verifies, so the connection is used."
-          : `The browser checks the certificate and stops: ${certs[c.cert].why}. The TLS hello messages were exchanged, but no application data was sent: no request and no document.` + retry,
+          : `The browser checks the certificate and stops: ${certs[c.cert].why}. The browser received and rejected the server certificate, so no application data was sent: no request and no document.` + retry,
         note: ["Certificate vs CertificateVerify", "The certificate binds the name paperlane.example to a public key. CertificateVerify is a signature proving the server holds the matching private key. Neither says what Ava may read."] },
       { name: "In transit", tag: "Browser → TLS termination", title: (c) => certs[c.cert].ok ? "In transit: encrypted to the TLS termination point" : skipped[1].title,
         copy: (c) => certs[c.cert].ok
@@ -298,7 +298,7 @@
           p.pill({ key: "skip", at: onEdge ? front(DP.edge, 0) : top(DP[skip.node]), dx: onEdge ? 150 : 70, dy: onEdge ? 170 : -110, rot: onEdge ? { dx: -80, dy: 30, anchor: "end" } : { dx: 70, dy: 0, anchor: "start" }, text: skip.pill, tone: "muted", fs: 13, sig: "skip" + c.step });
         }
         p.pill({ key: "cert", at: top(DP.edge), dx: 10, dy: -110, rot: { dx: 60, dy: 0, anchor: "start" }, text: ["certificate", certs[c.cert].label], tone: "stop", fs: 13, sig: c.cert });
-        p.pill({ key: "refused", at: front(DP.browser, 0), dx: 70, dy: 110, rot: { dx: -80, dy: -20, anchor: "end" }, leader: false, text: ["Connection refused by the browser", "TLS hello only · no application data sent"], tone: "stop", fs: 13, sig: "refused" });
+        p.pill({ key: "refused", at: front(DP.browser, 0), dx: 70, dy: 110, rot: { dx: -80, dy: -20, anchor: "end" }, leader: false, text: ["Connection refused by the browser", "Certificate rejected · no application data sent"], tone: "stop", fs: 13, sig: "refused" });
         return;
       }
       const hop1 = [center(DP.browser, 0), center(DP.edge, 0)];
