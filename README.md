@@ -2,10 +2,15 @@
 
 An English-language interactive course and reusable learning cookbook.
 
-1. **CPU and RAM** — watch two workbooks take turns and see what the OS saves.
-2. **One AI request** — scrub the timeline and distinguish elapsed time from local CPU time.
-3. **GPU and driver** — play an animated request and switch between CUDA and ROCm.
-4. **NVIDIA and AMD** — compare recent generations, memory, precision, and interconnects.
+**[Open the interactive course →](https://vic4code.github.io/systems-anatomy/)**
+
+1. [One desk, two workbooks](https://vic4code.github.io/systems-anatomy/#/cpu/1)
+2. [CPU registers and context switching](https://vic4code.github.io/systems-anatomy/#/context-switch/1)
+3. [The timeline of an AI request](https://vic4code.github.io/systems-anatomy/#/openbot/1)
+4. [How work reaches the GPU](https://vic4code.github.io/systems-anatomy/#/gpu/1)
+5. [CUDA, ROCm, and Linux drivers](https://vic4code.github.io/systems-anatomy/#/stack/1)
+6. [NVIDIA and AMD generations](https://vic4code.github.io/systems-anatomy/#/products/1)
+7. [GPU memory, math, and links](https://vic4code.github.io/systems-anatomy/#/gpu-technologies/1)
 
 Open `index.html` in a modern browser to study offline. The page contains its own illustrations and scripts. All timing and board layouts are teaching examples.
 

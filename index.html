@@ -23,7 +23,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -->
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Systems Anatomy | From CPU to GPU</title>
+<html lang="en" data-type="software"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Systems Anatomy | From CPU to GPU</title><meta name="description" content="Explore CPU scheduling, AI requests, GPU drivers and accelerator generations in seven interactive lessons."><meta name="page-type" content="software"><meta name="site-kind" content="software">
 <style>
 
 
@@ -182,8 +182,6 @@ button:disabled{opacity:.5;cursor:default}
 .track{height:13px;position:relative;background:#e9eee4;border-radius:4px}.segment,.cursor{position:absolute;inset-block:0}.segment{border-radius:4px}.cursor{border-left:2px solid var(--ink);inset-block:-2px}
 #scrub{width:100%;accent-color:var(--green)}#time{font-variant-numeric:tabular-nums}
 #flow-art .carriage{transition:transform .48s cubic-bezier(.2,.65,.25,1)}
-#silicon-art .phase-a,#silicon-art .phase-b{opacity:0}
-#silicon-art[data-thread="a"] .phase-a,#silicon-art[data-thread="b"] .phase-b{opacity:1}
 #silicon-art #pulse{opacity:0}
 .tag rect{fill:var(--panel);stroke:#819685}.tag text{font:650 16px ui-monospace,monospace;fill:var(--ink)}
 .tag.is-current rect{fill:var(--green);stroke:var(--green)}.tag.is-current text{fill:white}
@@ -204,19 +202,187 @@ footer{margin-top:28px;padding-top:10px;border-top:1px solid var(--line);color:v
 footer a{display:inline-block;margin-right:10px}
 @media(max-width:760px){.layout{grid-template-columns:1fr;gap:15px;margin-top:16px}.rail{position:static;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.rail a{padding:7px 8px}.rail a:first-of-type{grid-column:auto}.stage{grid-template-columns:1fr}.panel{border-left:0;border-top:1px solid var(--line);padding:12px}.steps{grid-template-columns:repeat(3,minmax(0,1fr))}.module{padding:10px}button{min-height:44px}.name-list button span{display:grid;gap:2px}.scene .iso-svg{max-height:275px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+:root {
+  --paper: #ecf0ed; --panel: #fbfcf8; --line: #d2dbd6; --ink: #1b2925;
+  --quiet: #4c6259; --green: #145c49; --mint: #dcebe1; --blue: #216c9d;
+  --rail: #182c27; --rail-text: #e4eee8; --rail-muted: #adcbc0;
+  font-synthesis: none;
+}
+body { font-size: 15px; }
+.wrap { width: auto; padding: 0; }
+.course-top {
+  min-height: 64px; display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 8px 24px; border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+.course-top a { text-decoration: none; }
+.wordmark { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); font-size: 17px; font-weight: 750; white-space: nowrap; }
+.wordmark-icon { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 7px; color: white; background: var(--green); }
+.wordmark-icon svg { width: 19px; }
+.top-links { display: flex; align-items: center; gap: 18px; }
+.top-links a { display: grid; place-items: center; min-height: 44px; color: var(--quiet); font-weight: 650; }
+.top-links a:hover { color: var(--green); text-decoration: underline; }
+.skip-link { position: absolute; left: 12px; top: 12px; z-index: 4; background: var(--panel); padding: 10px; transform: translateY(-150%); }
+.skip-link:focus { transform: translateY(0); }
+.layout {
+  grid-template-columns: 244px minmax(0,1fr); gap: 0; margin: 0; align-items: stretch;
+  min-height: calc(100dvh - 64px);
+}
+.rail {
+  top: 0; align-self: start; min-height: calc(100dvh - 64px); padding: 24px 14px 15px;
+  background: var(--rail); color: var(--rail-text); display: flex; flex-direction: column; gap: 6px;
+}
+.rail-title { padding: 0 9px 10px; font-weight: 750; font-size: 17px; }
+.course-group { margin: 8px 0; display: grid; gap: 2px; }
+.course-group p { margin: 0 9px 3px; color: var(--rail-muted); font-size: 11px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+.rail a { color: var(--rail-text); display: flex; gap: 9px; align-items: center; min-height: 44px; padding: 7px 8px; }
+.rail a:hover { background: #254039; }
+.rail a[aria-current="page"] { background: #dcebe1; border-color: transparent; color: #174433; font-weight: 750; }
+.lesson-number { flex: 0 0 23px; font: 650 11px/1.4 ui-monospace, monospace; opacity: .82; }
+.rail a[data-complete="true"] .lesson-number::after { content: ' ✓'; }
+.course-progress { display: grid; gap: 6px; padding: 10px 9px; margin-top: auto; color: var(--rail-muted); font-size: 12px; }
+.course-progress progress { width: 100%; height: 7px; accent-color: #9fe0bc; }
+.course-toggle { display: none; }
+main { min-width: 0; width: min(1680px,100%); margin: 0 auto; padding: 23px clamp(16px,2vw,34px) 16px; }
+.lesson-head { display: grid; gap: 6px; margin: 0 0 17px; }
+.lesson-head h1 { font-size: clamp(1.8rem,3.1vw,3.15rem); letter-spacing: -.048em; }
+.lesson-head p { max-width: 60ch; }
+.eyebrow, .workbench-step { color: var(--green); }
+.workbench {
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(264px,32%); gap: 14px;
+  grid-template-areas: 'visual explanation' 'steps explanation'; align-items: start;
+}
+.visual-cell { grid-area: visual; min-width: 0; }
+.workbench > .steps { grid-area: steps; }
+.explanation { grid-area: explanation; display: grid; min-width: 0; gap: 12px; }
+.canvas {
+  min-height: clamp(325px,52vh,610px); overflow: hidden; border-radius: 13px;
+  border: 1px solid #c9d5cd; background-color: #edf2ea;
+  background-image: linear-gradient(30deg,transparent 48%,#cdd9ce 49%,#cdd9ce 50%,transparent 51%),
+    linear-gradient(-30deg,transparent 48%,#cdd9ce 49%,#cdd9ce 50%,transparent 51%);
+  background-size: 54px 31px;
+  box-shadow: inset 0 0 90px #f5f8f1;
+  position: relative;
+}
+.scene-label {
+  position: absolute; top: 12px; left: 12px; padding: 5px 9px; border-radius: 6px;
+  background: var(--green); color: white; font-size: .8rem; font-weight: 680;
+}
+#silicon-art[data-current="b"] .scene-label { background: var(--blue); }
+.canvas .iso-svg { max-height: clamp(320px,56vh,610px); padding: 15px 0; }
+.canvas:not(.scene) { padding: 22px; align-content: center; }
+.canvas .card, .explanation .card { box-shadow: none; }
+.explanation .panel { border: 1px solid var(--line); border-radius: 13px; padding: clamp(13px,1.35vw,22px); background: var(--panel); align-content: start; gap: 10px; }
+.explanation h2 { line-height: 1.14; font-size: clamp(1.32rem,2.1vw,1.87rem); }
+.explanation a { min-height: 32px; align-content: center; }
+.panel h3 { font-size: 1.3rem; }
+.workbench-step { font: 720 11px/1.4 ui-monospace,monospace; letter-spacing: .08em; text-transform: uppercase; }
+.panel .eyebrow:empty { display: none; }
+.steps {
+  margin: 0; padding: 11px; border: 1px solid var(--line); background: var(--panel); border-radius: 12px;
+  display: grid; grid-template-columns: repeat(var(--columns,3),minmax(0,1fr)); gap: 5px;
+}
+.steps button { display: grid; justify-items: center; align-content: start; gap: 3px; text-align: center; font-size: .74rem; min-height: 56px; padding: 5px 4px; border-color: transparent; }
+.steps small { display: grid; place-items: center; width: 22px; height: 22px; margin: 0; border-radius: 50%; background: var(--mint); color: var(--green); font: 700 11px ui-monospace,monospace; }
+.steps button[aria-pressed="true"] small { background: #fff; }
+.controls { gap: 7px; }
+.controls button, .complete-button { min-height: 44px; }
+button.primary:hover { background: #1d725a; }
+button:not(:disabled) { transition: background-color .16s, transform .16s; }
+button:not(:disabled):active { transform: translateY(1px); }
+.secondary-notes { margin-top: 14px; }
+.secondary-notes .subsection { margin-top: 14px; }
+.explanation .checkpoint { margin: 0; }
+.checkpoint summary { padding: 5px 0; min-height: 34px; }
+.checkpoint p { font-size: .92rem; }
+.scrub-panel { margin-top: 9px; background: var(--panel); }
+.scrub-panel label { color: var(--quiet); font-size: .85rem; }
+.scrub-panel output { font: 650 .8rem ui-monospace,monospace; padding-left: 4px; color: var(--green); }
+.footnav { justify-content: flex-end; margin: 17px 0 0; align-items: center; }
+.footnav a { display: inline-grid; align-items: center; text-decoration: none; min-height: 44px; }
+.footnav a:not([href]) { display: none; }
+.footnav #prev-chapter { margin-right: auto; }
+.complete-button[aria-pressed="true"] { background: var(--mint); color: var(--green); border-color: #a3bdb0; }
+footer { margin-top: 17px; }
+.stack-visual { display: grid; justify-items: center; gap: 12px; }
+.stack-visual #layers { width: min(100%,560px); display: grid; padding: 0; overflow: visible; border: 0; background: transparent; gap: 9px; }
+.stack-visual #layers button {
+  min-height: 56px; padding: 10px 14px; box-shadow: 0 4px 0 #b9cabe; border-color: #b4c9be;
+  text-align: left; font-weight: 680;
+}
+.stack-visual #layers button[aria-pressed="true"] { border-color: var(--green); box-shadow: 0 4px 0 #0f4234; }
+.stack-note { margin: 0; }
+#product-grid h3 { font-size: .95rem; margin-bottom: 7px; }
+#product-grid .module { padding: 10px; }
+#product-grid button { min-height: 44px; font-size: .81rem; }
+#product-grid .name-list button span { display: flex; flex-wrap: wrap; }
+#product-grid .name-list button small { font-size: .7rem; }
+.tech-diagram { display: grid; align-content: center; justify-items: stretch; gap: 16px; width: min(100%,480px); margin: auto; }
+.tech-diagram h2 { font-size: 1.45rem; text-align: center; }
+.tech-path { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.tech-path li {
+  min-height: 46px; display: grid; place-items: center; position: relative; text-align: center; padding: 8px;
+  background: var(--panel); border: 1px solid #a9c2b5; border-radius: 7px; box-shadow: 0 3px 0 #bbcdc1;
+  font-weight: 680;
+}
+.tech-path li:first-child { background: var(--green); color: white; }
+.tech-path li + li::before { content: ''; position: absolute; width: 2px; height: 10px; bottom: 100%; left: 50%; background: #76a590; }
+.cookbook-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.cookbook-grid .subsection { margin: 0; border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 14px; }
+.cookbook-grid .subsection .card { border: 0; padding: 0; }
+.cookbook-grid ol { padding-left: 20px; }
+@media(max-width: 1080px) {
+  .layout { grid-template-columns: 195px minmax(0,1fr); }
+  .workbench { grid-template-columns: minmax(0,1fr) minmax(230px,36%); }
+}
+@media(max-width: 880px) {
+  .course-top { padding-inline: 12px; }
+  .layout { display: block; }
+  .course-toggle { display: inline-block; min-height: 44px; font-weight: 700; }
+  .top-links a { display: none; }
+  .rail { display: none; position: static; min-height: auto; padding: 13px; }
+  .rail[data-open="true"] { display: flex; }
+}
+@media(max-width: 680px) {
+  main { padding: 13px 12px; }
+  .workbench { gap: 9px; grid-template-columns: minmax(0,1fr); grid-template-areas: 'visual' 'steps' 'explanation'; }
+  .lesson-head { gap: 3px; margin-bottom: 10px; }
+  .lesson-head h1 { font-size: clamp(1.65rem,7vw,2rem); }
+  .lesson-head p { font-size: .88rem; }
+  .canvas { min-height: 216px; box-shadow: inset 0 0 45px #f5f8f1; }
+  .canvas .iso-svg { max-height: 248px; padding: 0; }
+  .canvas:not(.scene) { padding: 10px; }
+  .steps { padding: 4px; grid-template-columns: repeat(var(--columns,3),minmax(0,1fr)); }
+  .steps button { font-size: .68rem; min-height: 49px; }
+  .steps.wide-steps { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .explanation .panel { gap: 6px; }
+  .explanation { gap: 8px; }
+  .cookbook-grid { grid-template-columns: 1fr; }
+  .footnav { gap: 5px; flex-wrap: wrap; justify-content: flex-start; }
+  .footnav a, .complete-button { font-size: .81rem; }
+}
+@media(max-width: 360px) {
+  .wordmark { font-size: 15px; gap: 5px; }
+  .top-links { gap: 5px; }
+  .lane { grid-template-columns: 87px minmax(0,1fr); }
+}
 </style></head>
 <body><div class="wrap">
-<header><div class="brandline"><p class="eyebrow">Systems Anatomy</p><a href="#cookbook">Learning cookbook</a></div><h1>From CPU to AI GPU</h1><p class="lead">Follow one AI request. Start with a desk and two workbooks, then see where the driver, GPU, and memory fit.</p></header>
+<a class="skip-link" id="skip-link" href="#main">Skip to lesson</a>
+<header class="course-top">
+  <a class="wordmark" href="#/cpu/1"><span class="wordmark-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg></span>Systems Anatomy</a>
+  <nav class="top-links" aria-label="Site"><a href="#/cpu/1">Lessons</a><a href="#/cookbook">Learning Cookbook</a><a href="https://github.com/vic4code/systems-anatomy">GitHub ↗</a><button class="course-toggle" id="course-toggle" aria-controls="course-nav" aria-expanded="false">Course contents</button></nav>
+</header>
 <noscript><p>This course uses JavaScript for the animations. Open the HTML in a browser with JavaScript enabled. The illustrations and notes are available below.</p></noscript>
 <div class="layout">
-<nav class="rail" aria-label="Course chapters">
+<nav class="rail" id="course-nav" aria-label="Course chapters">
 <a href="#cpu"><strong>01 · CPU &amp; RAM</strong><small>One desk, two threads</small></a>
 <a href="#openbot"><strong>02 · One AI request</strong><small>Follow the timeline</small></a>
 <a href="#gpu"><strong>03 · GPU &amp; driver</strong><small>Watch work reach the GPU</small></a>
 <a href="#products"><strong>04 · NVIDIA &amp; AMD</strong><small>Read generations and specs</small></a>
 <a href="#cookbook"><strong>Learning cookbook</strong><small>Template, sources, and paths</small></a>
 </nav>
-<main>
+<main id="main" tabindex="-1">
 <section data-lesson="cpu" id="cpu">
 <div class="lesson-head"><p class="eyebrow">Lesson 01</p><h2>One desk, two workbooks</h2><p>Goal · Explain how the CPU can do other work while an app waits.</p></div>
 <div class="card stage">
@@ -290,7 +456,7 @@ footer a{display:inline-block;margin-right:10px}
 <li><strong>Operations and response.</strong> Map prevention, detection, and recovery with <a href="https://www.nist.gov/cyberframework">NIST CSF</a> and use <a href="https://csrc.nist.gov/pubs/sp/800/61/r3/final">NIST SP 800-61 Rev. 3</a> for a tabletop response plan.</li>
 </ol><a href="https://github.com/vic4code/systems-anatomy/blob/main/Learning%20Cookbook.md">Read the full learning map</a></div></div>
 </section>
-<nav class="footnav" aria-label="Previous and next chapter"><a id="prev-chapter"></a><a id="next-chapter"></a></nav>
+<nav class="footnav" id="lesson-navigation" aria-label="Previous and next chapter"><a id="prev-chapter"></a><a id="next-chapter"></a></nav>
 <footer>Hardware positions and timing are teaching illustrations. <a href="https://github.com/wheresryan22/anatomy">Anatomy toolkit</a><a href="https://byte-sized-algorithms.vercel.app/">Lesson inspiration: Algo Lab</a><a href="https://github.com/vic4code/systems-anatomy">Source repository</a></footer>
 </main></div></div>
 <script>const trace={"duration":1200,"core":[[0,20,"w1"],[110,200,"b"],[300,350,"b"],[470,500,"b"],[500,520,"w2"],[520,530,"tool"],[550,620,"tool"],[640,650,"w2"],[730,790,"b"],[900,905,"w1"],[1195,1200,"w2"]],"net":[[20,30,"net"],[476,490,"net"],[640,650,"net"],[889,900,"net"],[1182,1195,"net"]],"cloudWork":[[50,476,"cloud"],[670,889,"cloud"],[901,1182,"cloud"]],"diskWork":[[530,550,"tool"]],"control":{"terminal":[0,0],"cpu":[113.18529962702826,29.25374741246614],"ram":[219.4690565938718,56.72372973880621],"disk":[325.7528135607154,84.19371206514634],"network":[440.31842171978053,113.80421249483763],"cloud":[596.2932858399536,154.11730344128486]}};
@@ -616,29 +782,304 @@ function showTech(index) {
 }
 showTech(0);
 
-const sections = [...document.querySelectorAll("[data-lesson]")];
-const chapterLinks = [...document.querySelectorAll(".rail a")];
-const chapterNames = ["CPU & RAM","One AI request","GPU & driver","NVIDIA & AMD","Learning cookbook"];
-function chapterLink(link,index,caption) {
-  if (!sections[index]) {link.removeAttribute("href");link.textContent="";return;}
-  link.href = "#"+sections[index].id;
-  link.textContent = caption+chapterNames[index];
+function make(tag, className, copy) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (copy) element.textContent = copy;
+  return element;
 }
+
+function newLesson(id, block) {
+  const section = make("section");
+  section.id = id;
+  section.dataset.lesson = id;
+  $("main").insertBefore(section, $("lesson-navigation"));
+  section.append(block);
+  return section;
+}
+
+const contextBlock = $("silicon-art").closest(".subsection");
+const contextPanel = $("silicon-copy").closest(".panel");
+const contextTitle = make("h2");
+const runningThread = make("div","scene-label");
+$("silicon-art").append(runningThread);
+contextPanel.prepend(contextTitle);
+newLesson("context-switch", contextBlock);
+
+const stackBlock = $("vendor-steps").closest(".subsection");
+const stackPanel = $("layer-copy").parentElement;
+stackPanel.classList.add("panel");
+stackPanel.prepend($("vendor-steps"));
+const stackVisual = make("div", "stack-visual");
+stackVisual.append(make("p", "workbench-step stack-note", "From software to hardware"), $("layers"));
+newLesson("stack", stackBlock);
+const nvdriverNote = $("gpu").querySelector(".card.module.subsection");
+
+const practiceBlock = $("tech-steps").closest(".subsection");
+const practicePanel = $("tech-copy").parentElement;
+practicePanel.classList.add("panel");
+const techVisual = make("div", "tech-diagram");
+const techHeading = make("h2");
+const techPath = make("ol", "tech-path");
+techVisual.append(techHeading, techPath);
+const techExamples = [
+  ["Memory capacity", "Model weights", "KV cache", "Free space for more work"],
+  ["Matrix multiplication", "Input numbers", "Matrix hardware", "Output numbers"],
+  ["Number formats", "FP16 · 16 bits", "FP8 · 8 bits", "FP4 · 4 bits"],
+  ["Two GPUs, one job", "GPU A", "GPU link", "GPU B"],
+  ["Generating a reply", "Prompt tokens", "Prefill builds the KV cache", "Decode generates output tokens"],
+  ["Sharing an accelerator", "One physical GPU", "Instance A · Job A", "Instance B · Job B"],
+];
+newLesson("gpu-technologies", practiceBlock);
+
+const lessons = [
+  {id:"cpu", title:"One desk, two workbooks", goal:"See how one logical CPU gives two threads a turn.", scene:$("desk-art"), steps:$("desk-steps"), panel:$("desk-copy").parentElement},
+  {id:"context-switch", title:"What does the CPU save?", goal:"Follow a thread’s saved position between CPU registers and memory.", scene:$("silicon-art"), steps:$("silicon-steps"), panel:contextPanel},
+  {id:"openbot", title:"Follow one AI request", goal:"See what your CPU does while the cloud model works.", scene:$("flow-art"), steps:$("flow-steps"), panel:$("request-copy").parentElement},
+  {id:"gpu", title:"Watch work reach the GPU", goal:"Follow a prompt through the server, from the network card to GPU memory and back.", scene:$("board-art"), steps:$("gpu-steps"), panel:$("gpu-copy").parentElement},
+  {id:"stack", title:"CUDA, ROCm, and drivers", goal:"Trace the same job through NVIDIA and AMD software.", scene:stackVisual, panel:stackPanel, getSteps:()=>layerButtons},
+  {id:"products", title:"NVIDIA and AMD generations", goal:"Compare memory capacity across data-center GPU models.", scene:$("product-grid"), panel:$("model-copy").parentElement},
+  {id:"gpu-technologies", title:"GPU memory, math, and links", goal:"Tell which GPU feature helps with which bottleneck.", scene:techVisual, steps:$("tech-steps"), panel:practicePanel},
+  {id:"cookbook", title:"Learning Cookbook", goal:"Use a repeatable lesson template for systems, GPU infrastructure, and security."},
+];
+
+function elevateHeading(element, level) {
+  if (element.tagName === level.toUpperCase()) return;
+  const heading = make(level);
+  heading.id = element.id;
+  heading.append(...element.childNodes);
+  element.replaceWith(heading);
+}
+
+function makeControls(lesson) {
+  const row = make("div", "controls");
+  const back = make("button", null, "Back");
+  const next = make("button", "primary", "Next step");
+  const go = (delta) => {
+    const steps = lesson.getSteps();
+    const index = steps.findIndex((item) => item.getAttribute("aria-pressed") === "true");
+    steps[index + delta]?.click();
+  };
+  back.addEventListener("click", () => go(-1));
+  next.addEventListener("click", () => go(1));
+  row.append(back, next);
+  lesson.panel.append(row);
+  return {back, next};
+}
+
+const scrubPanel = $("scrub").closest(".module");
+scrubPanel.classList.add("scrub-panel");
+scrubPanel.querySelector("label").append($("time"));
+const localCpuState = $("request-state");
+localCpuState.setAttribute("role","status");
+
+for (const [index, lesson] of lessons.entries()) {
+  const section = $(lesson.id);
+  section.querySelector(".lesson-head")?.remove();
+  const heading = make("header","lesson-head");
+  heading.append(
+    make("p","eyebrow",index < 7 ? "Lesson " + String(index + 1).padStart(2,"0") + " / 07" : "Study paths and template"),
+    make("h1",null,lesson.title),
+    make("p",null,lesson.goal),
+  );
+  if (!lesson.scene) {
+    const grid = make("div","cookbook-grid");
+    grid.append(...section.children);
+    section.append(heading,grid);
+    continue;
+  }
+
+  lesson.panel.classList.add("panel");
+  lesson.panel.classList.remove("card","module","facts");
+  const canvas = make("div","visual-cell");
+  const boardLayout = make("div","workbench");
+  const explanation = make("div","explanation");
+  const notes = make("div","secondary-notes");
+  lesson.scene.classList.add("canvas");
+  canvas.append(lesson.scene);
+  if (lesson.id === "openbot") canvas.append(scrubPanel);
+  explanation.append(lesson.panel);
+  boardLayout.append(canvas);
+
+  if (lesson.steps) {
+    lesson.steps.classList.remove("controls");
+    lesson.steps.classList.add("steps");
+    const items = [...lesson.steps.querySelectorAll("button")];
+    lesson.steps.style.setProperty("--columns",items.length);
+    if (items.length > 5) lesson.steps.classList.add("wide-steps");
+    items.forEach((button, i) => {
+      if (!button.querySelector("small")) button.prepend(make("small", null, i + 1));
+    });
+    boardLayout.append(lesson.steps);
+    lesson.getSteps = () => items;
+  }
+  if (lesson.id === "products") lesson.getSteps = () => productButtons;
+
+  lesson.count = make("p","workbench-step");
+  lesson.panel.prepend(lesson.count);
+  lesson.panel.querySelectorAll("h3").forEach((title) => elevateHeading(title,"h2"));
+  if (!["cpu","gpu","products","stack"].includes(lesson.id)) lesson.controls = makeControls(lesson);
+  for (const id of lesson.id === "cpu" ? ["desk-index"] : lesson.id === "gpu" ? ["gpu-index"] : []) {
+    lesson.panel.querySelector("#" + id).hidden = true;
+  }
+  section.querySelectorAll(":scope > .checkpoint").forEach((item) => explanation.append(item));
+  if (lesson.id === "stack") explanation.append(nvdriverNote);
+  boardLayout.append(explanation);
+  const discard = [contextBlock,stackBlock,practiceBlock];
+  for (const remaining of [...section.children]) {
+    if (remaining.classList.contains("stage") || discard.includes(remaining)) remaining.remove();
+    else notes.append(remaining);
+  }
+  section.append(heading,boardLayout);
+  if (notes.childElementCount) section.append(notes);
+}
+
+const groups = [
+  ["CPU & operating systems",lessons.slice(0,2)],
+  ["AI requests & drivers",lessons.slice(2,5)],
+  ["GPU generations & technology",lessons.slice(5,7)],
+  ["Reference",lessons.slice(7)],
+];
+const courseNav = $("course-nav");
+const navigationTitle = make("p","rail-title","Course contents");
+courseNav.replaceChildren(navigationTitle);
+const navLinks = new Map();
+function lessonHash(lesson,index = 0) {
+  return "#/" + lesson.id + (lesson.getSteps ? "/" + (index + 1) : "");
+}
+for (const [label, members] of groups) {
+  const group = make("div","course-group");
+  group.append(make("p",null,label));
+  for (const lesson of members) {
+    const link = make("a");
+    const number = lessons.indexOf(lesson) + 1;
+    link.href = lessonHash(lesson);
+    if (lesson.getSteps) link.append(make("span","lesson-number",String(number).padStart(2,"0")));
+    link.append(make("span",null,lesson.title));
+    group.append(link);
+    navLinks.set(lesson.id,link);
+  }
+  courseNav.append(group);
+}
+
+const progressText = make("span");
+const progress = make("progress");
+progress.max = lessons.length - 1;
+progress.setAttribute("aria-label","Lessons completed");
+const progressRow = make("div","course-progress");
+progressRow.append(progressText,progress);
+courseNav.append(progressRow);
+const completeButton = make("button","complete-button");
+$("next-chapter").before(completeButton);
+const progressKey = "systems-anatomy.completed";
+let stored;
+try { stored = JSON.parse(localStorage.getItem(progressKey)); } catch {}
+const completed = new Set(lessons.filter((lesson) => lesson.getSteps && Array.isArray(stored) && stored.includes(lesson.id)).map((lesson) => lesson.id));
+let activeLesson;
+
+function showProgress() {
+  progress.value = completed.size;
+  progressText.textContent = completed.size + " / " + progress.max + " lessons complete";
+  navLinks.forEach((link,id) => { link.dataset.complete = completed.has(id); });
+  completeButton.hidden = !activeLesson.getSteps;
+  const done = completed.has(activeLesson.id);
+  completeButton.textContent = done ? "Completed ✓" : "Mark complete";
+  completeButton.setAttribute("aria-pressed",String(done));
+}
+
+completeButton.addEventListener("click",() => {
+  if (completed.has(activeLesson.id)) completed.delete(activeLesson.id);
+  else completed.add(activeLesson.id);
+  try { localStorage.setItem(progressKey,JSON.stringify([...completed])); } catch {}
+  showProgress();
+});
+
+function selectedStep(lesson) {
+  return Math.max(0,lesson.getSteps().findIndex((step) => step.getAttribute("aria-pressed") === "true"));
+}
+
+function syncStep(lesson) {
+  if (!lesson.getSteps) return;
+  const steps = lesson.getSteps();
+  const index = selectedStep(lesson);
+  lesson.count.textContent = lesson.id === "products" ? "Model " + (index + 1) + " / " + steps.length : "Step " + (index + 1) + " / " + steps.length;
+  if (lesson.controls) {
+    lesson.controls.back.disabled = index === 0;
+    lesson.controls.next.disabled = index === steps.length - 1;
+  }
+  if (lesson.id === "context-switch") {
+    contextTitle.textContent = ["A runs on the CPU","The OS switches to B","The OS restores A"][index];
+    runningThread.textContent = index === 1 ? "On the CPU · Thread B" : "On the CPU · Thread A";
+  }
+  if (lesson.id === "gpu-technologies") {
+    const [title,...stages] = techExamples[index];
+    if (techHeading.textContent !== title) {
+      techHeading.textContent = title;
+      techPath.replaceChildren(...stages.map((text) => make("li",null,text)));
+    }
+  }
+  if (lesson === activeLesson && location.hash !== lessonHash(lesson,index)) {
+    history.replaceState(null,"",lessonHash(lesson,index));
+  }
+}
+
+const toggle = $("course-toggle");
+function menu(open) {
+  courseNav.dataset.open = open;
+  toggle.setAttribute("aria-expanded",String(open));
+}
+toggle.addEventListener("click",() => menu(courseNav.dataset.open !== "true"));
+courseNav.addEventListener("click",(event) => { if (event.target.closest("a")) menu(false); });
+$("skip-link").addEventListener("click",(event) => { event.preventDefault(); $("main").focus(); });
+
+for (const lesson of lessons.filter((item) => item.getSteps)) {
+  const observer = new MutationObserver(() => syncStep(lesson));
+  observer.observe($(lesson.id),{attributes:true,attributeFilter:["aria-pressed"],subtree:true});
+  syncStep(lesson);
+}
+
+function setChapterLink(link, lesson, prefix) {
+  if (!lesson) { link.removeAttribute("href"); link.textContent = ""; return; }
+  link.href = lessonHash(lesson);
+  link.textContent = prefix + lesson.title;
+}
+
 function routeChapter() {
-  const target = location.hash.slice(1);
-  const selection = Math.max(0,sections.findIndex((section)=>section.id===target));
-  sections.forEach((section,index)=>{section.hidden=selection!==index;});
-  chapterLinks.forEach((link,index)=>{
-    if (selection === index) link.setAttribute("aria-current","page");
+  const [target, step] = location.hash.slice(1).replace(/^\//,"").split("/");
+  const lesson = lessons.find((item) => item.id === target) ?? lessons[0];
+  const changed = activeLesson !== lesson;
+  if (changed) stopGpu();
+  activeLesson = lesson;
+  const index = lessons.indexOf(lesson);
+  for (const item of lessons) {
+    const current = item === lesson;
+    $(item.id).hidden = !current;
+    const link = navLinks.get(item.id);
+    if (current) link.setAttribute("aria-current","page");
     else link.removeAttribute("aria-current");
-  });
-  chapterLink($("prev-chapter"),selection-1,"← ");
-  chapterLink($("next-chapter"),selection+1,"Next · ");
-  if (selection===2) showGpu(stageIndex);
-  else stopGpu();
-  window.scrollTo({top:0,behavior:"instant"});
+  }
+  if (lesson.getSteps && /^\d+$/.test(step ?? "")) {
+    const position = Number(step) - 1;
+    if (position !== selectedStep(lesson)) lesson.getSteps()[position]?.click();
+  }
+  if (lesson.id === "gpu" && changed) showGpu(stageIndex,false);
+  setChapterLink($("prev-chapter"),lessons[index - 1],"← ");
+  setChapterLink($("next-chapter"),lessons[index + 1],"Next · ");
+  syncStep(lesson);
+  showProgress();
+  document.title = lesson.title + " | Systems Anatomy";
+  if (changed) window.scrollTo(0,0);
 }
+
 window.addEventListener("hashchange",routeChapter);
+document.addEventListener("keydown",(event) => {
+  if (!activeLesson.getSteps || !["ArrowLeft","ArrowRight"].includes(event.key) ||
+      event.altKey || event.metaKey || event.ctrlKey || event.shiftKey ||
+      event.target.closest("button,a,input,summary,select,textarea,[contenteditable]")) return;
+  const index = selectedStep(activeLesson) + (event.key === "ArrowRight" ? 1 : -1);
+  const target = activeLesson.getSteps()[index];
+  if (target) { event.preventDefault(); target.click(); }
+});
 routeChapter();
 
 </script></body></html>
