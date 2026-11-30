@@ -59,6 +59,10 @@
       this.callouts = [];
     }
     sz(fs) { return Math.max(fs * this.fs, this.min); }
+    /* A label that collided with another label in an earlier layout pass is drawn as a marker. */
+    asMarker(id) { return Boolean(id && this.scene.asMarker?.has(id)); }
+    /* Tag a label with the id the collision pass uses to turn it into a marker. */
+    tag(node, id) { if (id) node.dataset.lk = id; return node; }
     /* Some label classes have a CSS font size; an inline size wins when the label must grow. */
     phoneSize(node, fs, css = fs) {
       const size = this.compact ? this.sz(fs) : Math.max(css, this.min);
@@ -116,7 +120,7 @@
         lines = this.compact || size > fs * 1.05 ? this.wrap(raw, size, faceW * 1.15, true) : raw;
         const need = lines.length * size * 1.15 + size * 0.4;
         const longest = Math.max(...lines.map((line) => line.length)) * size * 0.6;
-        if ((this.compact || size > fs) && (need > h * 2.3 || longest > faceW * 1.28)) {
+        if (this.asMarker(key && key + "-name") || ((this.compact || size > fs) && (need > h * 2.3 || longest > faceW * 1.28))) {
           // Still too big for this face: number it and list the text under the diagram.
           const [mx, my] = P(x + w / 2, y + d, z + h / 2);
           this.marker({ key: key && key + "-name", xy: [mx, my], lines: raw, tone: "light", leader: false });
@@ -130,7 +134,7 @@
       svg("polygon", { class: "sa-face sa-top", points: points([A, B, C, D]) }, g);
       if (lines) {
         const [cx, cy] = P(x + w / 2, y + d, z + h / 2);
-        const t = svg("text", { class: "sa-face-text", transform: `matrix(${COS},0.5,0,1,${round(cx)},${round(cy)})`, "text-anchor": "middle", "font-size": size }, g);
+        const t = this.tag(svg("text", { class: "sa-face-text", transform: `matrix(${COS},0.5,0,1,${round(cx)},${round(cy)})`, "text-anchor": "middle", "font-size": size }, g), key && key + "-name");
         lines.forEach((line, index) => {
           const span = svg("tspan", { x: 0, y: round((index - (lines.length - 1) / 2) * size * 1.15 + size * 0.36) }, t);
           span.textContent = line;
@@ -146,10 +150,10 @@
         // still would not fit, number it and list it under the diagram.
         const wide = top.length * ts * 0.6, room = w * 0.95;
         const grown = this.compact || ts > fs * 0.9;
-        if (grown && (wide > room / 0.78 || ts * 1.05 > d)) {
+        if (this.asMarker(key && key + "-top") || (grown && (wide > room / 0.78 || ts * 1.05 > d))) {
           this.marker({ key: key && key + "-top", xy: [cx, cy], lines: [top], tone: "light", leader: false });
         } else {
-          const t = svg("text", { class: "sa-face-text on-top", transform: `matrix(${COS},0.5,${-COS},0.5,${round(cx)},${round(cy)})`, "text-anchor": "middle", "font-size": ts }, g);
+          const t = this.tag(svg("text", { class: "sa-face-text on-top", transform: `matrix(${COS},0.5,${-COS},0.5,${round(cx)},${round(cy)})`, "text-anchor": "middle", "font-size": ts }, g), key && key + "-top");
           t.setAttribute("y", round(ts * 0.32));
           t.textContent = top;
           if (grown && wide > room) { t.setAttribute("textLength", round(room)); t.setAttribute("lengthAdjust", "spacingAndGlyphs"); }
@@ -167,7 +171,8 @@
       const g = this.group(key, sig ?? [tone, label].join("|"));
       const c = [[u1, v1], [u2, v1], [u2, v2], [u1, v2]].map(([u, v]) => P(...iso(u, v)));
       svg("polygon", { class: "sa-zone", "data-tone": tone, points: points(c) }, g);
-      if (label) this.phoneSize(svg("text", { class: "sa-zone-label", x: round(u1 + 12), y: round(v2 - 10), "font-size": this.sz(14) }, g), 14, 15).textContent = label;
+      if (label && this.asMarker(key && key + "-label")) this.marker({ key: key + "-label", xy: [u1 + 12 + this.min, v2 - 10 - this.min * 0.4], lines: [label], tone: "light", leader: false });
+      else if (label) this.tag(this.phoneSize(svg("text", { class: "sa-zone-label", x: round(u1 + 12), y: round(v2 - 10), "font-size": this.sz(14) }, g), 14, 15), key && key + "-label").textContent = label;
       return g;
     }
 
@@ -175,9 +180,11 @@
       [x, y] = this.mapBox(x, y, w, d);
       const g = this.group(key, sig ?? [tone, label].join("|"));
       svg("polygon", { class: "sa-zone", "data-tone": tone, points: points([P(x, y, z), P(x + w, y, z), P(x + w, y + d, z), P(x, y + d, z)]) }, g);
-      if (label) {
+      if (label && this.asMarker(key && key + "-label")) {
+        this.marker({ key: key + "-label", xy: P(x + 10 + this.min, y + d - 12, z), lines: [label], tone: "light", leader: false });
+      } else if (label) {
         const [lx, ly] = P(x + 10, y + d - 12, z);
-        const t = this.phoneSize(svg("text", { class: "sa-zone-label", transform: `matrix(${COS},0.5,${-COS},0.5,${round(lx)},${round(ly)})`, "font-size": this.sz(15) }, g), 15, 15);
+        const t = this.tag(this.phoneSize(svg("text", { class: "sa-zone-label", transform: `matrix(${COS},0.5,${-COS},0.5,${round(lx)},${round(ly)})`, "font-size": this.sz(15) }, g), 15, 15), key && key + "-label");
         t.textContent = label;
       }
       return g;
@@ -221,7 +228,7 @@
         svg("circle", { class: "sa-dot", cx: round(ax), cy: round(ay), r: 3.2 }, g);
       }
       svg("rect", { x: round(cx - width / 2), y: round(cy - height / 2), width: round(width), height: round(height), rx: round(size * 0.45) }, g);
-      const t = svg("text", { "font-size": size }, g);
+      const t = this.tag(svg("text", { "font-size": size }, g), key);
       lines.forEach((line, index) => {
         svg("tspan", { x: round(cx), y: round(cy + (index - (lines.length - 1) / 2) * size * 1.25) }, t).textContent = line;
       });
@@ -248,7 +255,7 @@
     }
 
     caption({ key, at, text, tone, fs = 15, anchor = "middle", sig }) {
-      if (this.compact && text.length > 18) return this.marker({ key, at, lines: [text], tone: tone === "stop" ? "stop" : tone === "kv" ? "kv" : tone === "pass" ? "pass" : "light", sig, leader: false });
+      if ((this.compact && text.length > 18) || this.asMarker(key)) return this.marker({ key, at, lines: [text], tone: tone === "stop" ? "stop" : tone === "kv" ? "kv" : tone === "pass" ? "pass" : "light", sig, leader: false });
       let [x, y] = this.mapAt(at);
       const markerTone = tone === "stop" ? "stop" : tone === "kv" ? "kv" : tone === "pass" ? "pass" : "light";
       if (this.box) {
@@ -260,7 +267,7 @@
         x += Math.max(bx + 8 - left, 0) - Math.max(left + width - (bx + bw - 8), 0);
       }
       const t = this.keyed(svg("text", { class: "sa-caption", "data-tone": tone, x: round(x), y: round(y), "font-size": this.sz(fs), "text-anchor": anchor }, this.g), key, sig ?? [tone, text].join("|"));
-      this.phoneSize(t, fs, 15);
+      this.tag(this.phoneSize(t, fs, 15), key);
       t.textContent = text;
       return t;
     }
@@ -288,10 +295,15 @@
       const g = this.group(key, sig ?? [tone, text, round(w)].join("|"));
       g.setAttribute("class", "sa-bar");
       g.dataset.tone = tone;
-      if (text && (this.compact || this.sz(fs) > fs)) h = Math.max(h, this.sz(fs) * 1.4);
+      // Text that does not fit inside its bar (enlarged in a small drawing) becomes a numbered marker.
+      const pad = Math.max(8 * this.fs, this.sz(fs) * 0.5);
+      const numbered = text && (this.asMarker(key && key + "-text") || text.length * this.sz(fs) * 0.6 + pad * 1.5 > Math.max(w, 1));
+      if (text && !numbered && (this.compact || this.sz(fs) > fs)) h = Math.max(h, this.sz(fs) * 1.4);
       svg("rect", { x: round(x), y: round(y), width: round(Math.max(w, 1)), height: round(h), rx: 4 }, g);
-      if (text) {
-        const t = svg("text", { x: round(x + Math.max(8 * this.fs, this.sz(fs) * 0.5)), y: round(y + h / 2), "font-size": this.sz(fs) }, g);
+      if (numbered) {
+        this.marker({ key: key + "-text", xy: [x + Math.min(Math.max(w, 1) / 2, this.min * 1.2), y + h / 2], lines: [text], tone: tone === "kv" ? "kv" : tone === "active" ? "active" : "light", leader: false });
+      } else if (text) {
+        const t = this.tag(svg("text", { x: round(x + pad), y: round(y + h / 2), "font-size": this.sz(fs) }, g), key && key + "-text");
         t.textContent = text;
       }
       return g;
@@ -323,6 +335,8 @@
       const group = svg("g");
       const painter = new Painter(group, this);
       draw(painter);
+      // Numbered markers go on top of everything drawn after them (wires, leaders, later blocks).
+      group.append(...group.querySelectorAll(".sa-marker"));
       this.layer.replaceWith(group);
       this.layer = group;
       const next = new Map();
@@ -392,6 +406,16 @@
     }
     return quads;
   }
+  /* A text line's quad shrunk to the ink (glyph boxes include generous line spacing). */
+  function shrinkQuad(q) {
+    const cx = q.reduce((a, p) => a + p.x, 0) / 4, cy = q.reduce((a, p) => a + p.y, 0) / 4;
+    return q.map((p) => ({ x: cx + (p.x - cx) * 0.8, y: cy + (p.y - cy) * 0.6 }));
+  }
+  /* Corners, centre and edge midpoints of a quad: enough samples to detect two lines crossing. */
+  function quadPoints(q) {
+    const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+    return [...q, mid(q[0], q[2]), mid(q[0], q[1]), mid(q[1], q[2]), mid(q[2], q[3]), mid(q[3], q[0])];
+  }
   /* Distance from a point to a quad (0 when inside). */
   function quadDistance(x, y, q) {
     let inside = false, best = Infinity;
@@ -408,13 +432,14 @@
   /* Move numbered markers so none covers another marker or a visible label. Works in screen space,
      so it serves both the scene engine and the hand-drawn scenes in lessons 01–04. Each marker keeps
      a leader line to the point it labels. */
-  function declutter(svgEl, markers, packets = []) {
+  function declutter(svgEl, markers, packets = [], boxes = []) {
     if (!markers.length) return;
     const frame = svgEl.getBoundingClientRect();
     if (!frame.width) return;
     // Packets that stay on screen (final positions, in drawing units) block markers like labels do.
     const root = svgEl.getScreenCTM();
-    const blockers = root ? packets.map(({ x, y, r }) => { const p = new DOMPoint(x, y).matrixTransform(root); return { x: p.x, y: p.y, r: r * Math.hypot(root.a, root.b) }; }) : [];
+    const blockers = boxes.map((b) => ({ x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2, r: Math.hypot(b.width, b.height) / 2 }));
+    if (root) blockers.push(...packets.map(({ x, y, r }) => { const p = new DOMPoint(x, y).matrixTransform(root); return { x: p.x, y: p.y, r: r * Math.hypot(root.a, root.b) }; }));
     // Measure where labels will rest, not where a step's entry animation currently has them.
     svgEl.classList.add("sa-measuring");
     const quads = lineQuads(svgEl, (t) => t.closest(".sa-marker") || t.closest("g[aria-hidden]"));
@@ -463,6 +488,21 @@
       let line = leader;
       if (!line) { line = svg("path", { class: "sa-leader" }); g.prepend(line); }
       line.setAttribute("d", `M${round(from.x)} ${round(from.y)}L${round(to.x)} ${round(to.y)}`);
+    }
+  }
+
+  /* After placement: every marker leader goes into one layer under all marker circles, so no
+     leader line crosses another marker's number. */
+  function stackMarkers(parent) {
+    const markers = [...parent.querySelectorAll(":scope > .sa-marker")];
+    parent.querySelector(":scope > .sa-marker-leaders")?.remove();
+    if (!markers.length) return;
+    const layer = svg("g", { class: "sa-marker-leaders" });
+    markers[0].before(layer);
+    for (const m of markers) for (const leader of m.querySelectorAll(":scope > .sa-leader")) {
+      const copy = leader.cloneNode();
+      layer.append(copy);
+      leader.style.display = "none";
     }
   }
 
@@ -654,6 +694,7 @@
           redraw();
         }
       }
+
       // Phones: fit the drawing; if the view box had to grow, redraw with larger labels and fit
       // again (taller blocks can grow it once more, so repeat until it settles). Wider screens keep
       // the lesson's own view box: growing it there would shrink the drawing and enlarge every
@@ -667,7 +708,18 @@
         }
         fitCompact(box);
       }
+      // Any width, after the final scale is known: a label that runs into another label (enlarged
+      // labels in a small drawing) becomes a numbered marker. The later label gives way; repeat
+      // until no two labels collide.
+      for (let pass = 0; pass < 5; pass += 1) {
+        const colliding = collidingLabels();
+        if (!colliding.length) break;
+        colliding.forEach((k) => scene.asMarker.add(k));
+        redraw();
+        if (scene.compact) fitCompact(box);
+      }
       declutter(scene.svgEl, [...scene.layer.querySelectorAll(".sa-marker")], scene.restingPackets);
+      stackMarkers(scene.layer);
       scene.drawnScale = sceneScale();
       calloutList.replaceChildren(...scene.callouts.map(({ n, text, tone }) => {
         const li = html("li");
@@ -689,14 +741,35 @@
       for (const [label, value] of pairs) lastValues.set(label, value);
     }
 
+    // Label ids (data-lk) of labels whose text runs into an earlier label's text.
+    function collidingLabels() {
+      const labels = [...scene.layer.querySelectorAll("text[data-lk]")];
+      if (labels.length < 2) return [];
+      // Measure resting positions, not where a step's entry animation currently has them.
+      scene.svgEl.classList.add("sa-measuring");
+      const shapes = labels.map((t) => ({ id: t.dataset.lk, quads: lineQuads({ querySelectorAll: () => [t] }, () => false).map(shrinkQuad) }));
+      scene.svgEl.classList.remove("sa-measuring");
+      const hit = (a, b) => a.some((qa) => b.some((qb) => quadPoints(qa).some((p) => quadDistance(p.x, p.y, qb) === 0) || quadPoints(qb).some((p) => quadDistance(p.x, p.y, qa) === 0)));
+      const out = new Set(), kept = [];
+      for (const shape of shapes) {
+        if (!shape.quads.length) continue;
+        if (kept.some((k) => k.id !== shape.id && hit(k.quads, shape.quads))) out.add(shape.id);
+        else kept.push(shape);
+      }
+      return [...out];
+    }
+
     // Callout boxes (keys) whose rectangle covers a label line or an earlier callout.
     function coveringPills() {
       const pills = [...scene.layer.querySelectorAll(".sa-pill")];
       if (!pills.length) return [];
+      scene.svgEl.classList.add("sa-measuring");
       const quads = lineQuads(scene.svgEl, (t) => t.closest(".sa-pill") || t.closest(".sa-marker") || t.closest("g[aria-hidden]"));
+      const rects = pills.map((g) => g.querySelector("rect").getBoundingClientRect());
+      scene.svgEl.classList.remove("sa-measuring");
       const out = [], kept = [];
-      for (const g of pills) {
-        const r = g.querySelector("rect").getBoundingClientRect();
+      for (const [i, g] of pills.entries()) {
+        const r = rects[i];
         const box = { left: r.left + 2, right: r.right - 2, top: r.top + 2, bottom: r.bottom - 2 };
         const inBox = (p) => p.x > box.left && p.x < box.right && p.y > box.top && p.y < box.bottom;
         const samples = [];
@@ -775,5 +848,5 @@
     };
   }
 
-  window.SystemsAnatomyScenes = { mount, declutter, lineQuads, quadDistance, P, iso, place, lessons: {} };
+  window.SystemsAnatomyScenes = { mount, declutter, stackMarkers, lineQuads, quadDistance, shrinkQuad, quadPoints, P, iso, place, lessons: {} };
 })();

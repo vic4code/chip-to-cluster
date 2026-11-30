@@ -1010,7 +1010,11 @@ function phoneLabels(figure) {
     const name = text.textContent.trim();
     items.push(name);
   }
-  scenes.declutter(drawing, [...drawing.querySelectorAll(".phone-marker")]);
+  // HTML badges drawn over the scene (lesson 02's "On the CPU" label) also block markers.
+  const badges = [...figure.querySelectorAll(":scope > .scene-label, :scope > .scene-state")].map((b) => b.getBoundingClientRect()).filter((r) => r.width && r.height);
+  scenes.declutter(drawing, [...drawing.querySelectorAll(".phone-marker")], [], badges);
+  const layer = drawing.querySelector(":scope > .phone-marker-layer");
+  if (layer) scenes.stackMarkers(layer);
   if (!items.length) { list?.remove(); return; }
   if (!list) { list = make("ol", "sa-callouts phone-labels"); list.setAttribute("aria-label", "Labels in the diagram"); figure.append(list); }
   list.replaceChildren(...items.map((text, i) => { const li = make("li"); li.append(make("b", null, String(i + 1)), make("span", null, text)); return li; }));
@@ -1019,7 +1023,10 @@ function phoneLabels(figure) {
 // After a step change from a control below or beside the diagram, scroll the diagram back into
 // view on phones and on short landscape screens (where the Next button sits below the fold).
 function revealScene(lesson) {
-  if ((!phone.matches && innerHeight > 520) || !lesson.scene) return;
+  // Phones, and short touch screens in landscape. Not short desktop windows: their controls sit
+  // beside the diagram, and scrolling would move the button just clicked off screen.
+  const touch = matchMedia("(hover: none) and (pointer: coarse)").matches;
+  if (!(phone.matches || (touch && innerHeight <= 520)) || !lesson.scene) return;
   const drawing = lesson.scene.querySelector("svg") ?? lesson.scene;
   const box = drawing.getBoundingClientRect();
   const bottom = innerHeight - (phone.matches ? 64 : 0);

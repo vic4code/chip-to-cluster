@@ -50,6 +50,12 @@ export function measureLesson(id) {
       for (const [q, text] of lines) if (S.quadDistance(m.x, m.y, q) < m.r * 0.55) { overlaps.push(`marker ${m.n} covers "${text}"`); break; }
     }
   }
+  // Anything painted over a marker's number (a wire, a leader, a later shape or an HTML badge).
+  for (const m of markers) {
+    const hit = document.elementFromPoint(m.x, m.y);
+    // Only things inside the lesson's diagram count (the page's sticky bar can pass over while scrolling).
+    if (hit && cell.contains(hit) && !m.g.contains(hit) && !hit.closest("g[aria-hidden]")) overlaps.push(`marker ${m.n} painted over by ${hit.tagName.toLowerCase()}${hit.className?.baseVal ? "." + hit.className.baseVal.split(" ")[0] : hit.className ? "." + String(hit.className).split(" ")[0] : ""}`);
+  }
   // A packet resting on a marker hides its number.
   for (const dot of cell.querySelectorAll("svg g[aria-hidden] .sa-packet")) {
     const c = dot.getBoundingClientRect();
@@ -79,5 +85,21 @@ export function measureLesson(id) {
     const out = Math.max(face.left - r.left, r.right - face.right, face.top - r.top, r.bottom - face.bottom);
     if (out > 3) spills.push(`"${t.textContent.trim().slice(0, 24)}" spills ${Math.round(out)} px`);
   }
-  return { min: Math.round(min * 100) / 100, minText, markers: markers.length, overlaps, spills: [...spills, ...clipped] };
+  // Labels running into other labels (scene-engine drawings; lessons 01–04 stack workbook sheets on purpose).
+  const collisions = [];
+  for (const svgEl of cell.querySelectorAll("svg.sa-svg")) {
+    const items = [];
+    for (const t of svgEl.querySelectorAll("text")) {
+      if (t.closest(".sa-marker") || t.closest("g[aria-hidden]") || !t.textContent.trim() || !shown(t)) continue;
+      for (const q of S.lineQuads({ querySelectorAll: () => [t] }, () => false)) items.push({ q: S.shrinkQuad(q), t });
+    }
+    for (let i = 0; i < items.length; i += 1) for (let j = i + 1; j < items.length; j += 1) {
+      const a = items[i], b = items[j];
+      if (a.t === b.t) continue;
+      if (S.quadPoints(a.q).some((p) => S.quadDistance(p.x, p.y, b.q) === 0) || S.quadPoints(b.q).some((p) => S.quadDistance(p.x, p.y, a.q) === 0))
+        collisions.push(`"${a.t.textContent.trim().slice(0, 20)}" runs into "${b.t.textContent.trim().slice(0, 20)}"`);
+    }
+  }
+  return { min: Math.round(min * 100) / 100, minText, markers: markers.length, overlaps: [...overlaps, ...new Set(collisions)], spills: [...spills, ...clipped] };
 }
+

@@ -542,12 +542,17 @@
       if (c.step === 5) {
         const y = p.narrow ? 380 : -250, x = p.narrow ? -260 : 150, k = 3.4;
         const comm = c.path === "fast" ? 8 : 30;
-        p.caption({ key: "sc1", at: [x, y - 10], text: "1 GPU", fs: 12, anchor: "start" });
-        p.rect({ key: "one", x, y, w: 100 * k, h: 18, tone: "ink", text: "compute 100 ms" });
-        p.caption({ key: "sc2", at: [x, y + 46], text: "2 GPUs", fs: 12, anchor: "start" });
-        p.rect({ key: "two", x, y: y + 56, w: 50 * k, h: 18, tone: "active", text: "compute 50" });
-        p.rect({ key: "comm", x: x + 50 * k + 2, y: y + 56, w: comm * k, h: 18, tone: "kv", text: comm >= 20 ? "exchange " + comm : "", sig: "c" + comm });
-        p.caption({ key: "sc3", at: [x + (50 + comm) * k + 10, y + 70], text: (50 + comm) + " ms · " + (100 / (50 + comm)).toFixed(2).replace(/0$/, "") + "×", tone: "active", fs: 13, anchor: "start" });
+        // Rows grow with the label size, so captions and bars never run into each other.
+        const L = p.sz(12), bh = Math.max(18, L * 1.4), gap = Math.max(10, L * 0.6);
+        const y1 = y, y2 = y1 + bh + gap + L, y3 = y2 + bh + gap + L * 0.9;
+        p.caption({ key: "sc1", at: [x, y1 - gap * 0.6], text: "1 GPU", fs: 12, anchor: "start" });
+        p.rect({ key: "one", x, y: y1, w: 100 * k, h: 18, tone: "ink", text: "compute 100 ms" });
+        p.caption({ key: "sc2", at: [x, y2 - gap * 0.6], text: "2 GPUs", fs: 12, anchor: "start" });
+        p.rect({ key: "two", x, y: y2, w: 50 * k, h: 18, tone: "active", text: "compute 50" });
+        p.rect({ key: "comm", x: x + 50 * k + 2, y: y2, w: comm * k, h: 18, tone: "kv", text: comm >= 20 ? "exchange " + comm : "", sig: "c" + comm });
+        const result = (50 + comm) + " ms · " + (100 / (50 + comm)).toFixed(2).replace(/0$/, "") + "×";
+        if (p.narrow || p.min > 13) p.caption({ key: "sc3", at: [x, y3], text: result, tone: "active", fs: 13, anchor: "start" });
+        else p.caption({ key: "sc3", at: [x + (50 + comm) * k + 10, y2 + 14], text: result, tone: "active", fs: 13, anchor: "start" });
       }
     },
     readouts(c) {

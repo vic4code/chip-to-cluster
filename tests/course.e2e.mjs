@@ -417,13 +417,13 @@ const sweepSteps = (page, id, all) => page.evaluate(async ([id, sel, all, fn]) =
     if (all) { buttons[i].click(); await frames(); }
     await frames();
     const m = measure(id);
-    out.push({ step: i + 1, min: m.min, text: m.minText, markers: m.overlaps.filter((o) => o.startsWith("markers ")), spills: m.spills });
+    out.push({ step: i + 1, min: m.min, text: m.minText, markers: m.overlaps.filter((o) => o.startsWith("markers ") || o.includes(" runs into ")), spills: m.spills });
   }
   return out;
 }, [id, stepSel(id), all, measureLesson.toString()]);
 const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 
-await check("Sweep: every label ≥ 11 px, no stacked markers, no label off its block · 320–900 px every 20 px, heights 844 and 375, on load and after resizing down and up", async (page) => {
+await check("Sweep: every label ≥ 11 px, no stacked markers, no label running into another or off its block · 320–900 px every 20 px, heights 844 and 375, on load and after resizing down and up", async (page) => {
   const bad = [];
   const note = (where, rows) => { for (const r of rows) {
     if (r.min < 11) bad.push(`${where}/${r.step}: ${r.min} px "${r.text}"`);
@@ -475,6 +475,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }
       for (let n = 1; n <= count; n += 1) {
         if (n > 1) await page.locator(stepSel(id)).nth(n - 1).click();
         await page.waitForTimeout(120);
+        // Bring the drawing on screen so each marker centre can be hit-tested.
+        await page.$eval(`#${id} .visual-cell svg`, (svg) => svg.scrollIntoView({ block: "center" }));
         const m = await page.evaluate(measureLesson, id);
         for (const o of m.overlaps) bad.push(`${id}/${n}: ${o}`);
       }
@@ -509,6 +511,22 @@ for (const viewport of [{ width: 1200, height: 800 }, { width: 1440, height: 900
     assert(!bad.length, bad.slice(0, 8).join("; "));
   }, { viewport });
 }
+
+// Short desktop windows keep the clicked control in place: no scroll-to-diagram (only touch screens).
+await check("Desktop 1280×500: Next and step dots do not scroll the page", async (page) => {
+  const moved = [];
+  for (const id of ["stack", "prefill-decode", "trust-boundaries"]) {
+    await open(page, id + "/1");
+    const next = page.locator(`#${id} .controls .primary`);
+    await next.scrollIntoViewIfNeeded();
+    const before = await page.evaluate(() => scrollY);
+    await next.click();
+    await page.waitForTimeout(700);
+    const after = await page.evaluate(() => scrollY);
+    if (after !== before) moved.push(`${id}: scrollY ${before} → ${after}`);
+  }
+  assert(!moved.length, moved.join("; "));
+}, { viewport: { width: 1280, height: 500 } });
 
 // Each step highlights what changed, also when the layout needed extra passes (Side Projects Tech Lead).
 for (const viewport of [{ width: 1440, height: 900 }, { width: 1200, height: 800 }, { width: 390, height: 844 }]) {
