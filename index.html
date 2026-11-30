@@ -326,6 +326,7 @@ footer { margin-top: 17px; }
   .phone-steps button { min-height: 44px; }
   .phone-steps-count { text-align: center; font: 650 .78rem ui-monospace, monospace; color: var(--quiet); }
   .canvas { scroll-margin-top: 8px; }
+  #desk-art .scene-state { position: static; justify-self: start; margin: 0 8px 8px; }
 }
 .capacity-view { grid-column: 1 / -1; margin: 0; border: 1px solid var(--line); border-radius: 9px; background: #fffaf2; padding: 4px 6px; }
 .capacity-svg { display: block; width: 100%; height: auto; font-family: ui-monospace, monospace; }
@@ -914,6 +915,78 @@ function makePhoneSteps(lesson) {
   lesson.phoneSteps = { back, next, label };
   return bar;
 }
+// Phones: the hand-drawn scenes in lessons 01–04 keep their artwork, but labels that would render
+// under ~12 px are enlarged a little or replaced by numbered markers listed under the diagram.
+const PHONE_LABEL_PX = 12.5;
+const toolkitScenes = ["desk-art", "silicon-art", "flow-art", "board-art"];
+function phoneLabels(figure) {
+  if (!figure || !toolkitScenes.includes(figure.id)) return;
+  const drawing = figure.querySelector("svg");
+  figure.querySelectorAll(".phone-marker").forEach((node) => node.remove());
+  drawing.querySelectorAll("text[data-phone-hidden]").forEach((text) => { text.removeAttribute("data-phone-hidden"); text.style.display = ""; });
+  drawing.querySelectorAll("text[data-phone-size]").forEach((text) => {
+    text.style.fontSize = "";
+    text.removeAttribute("data-phone-size");
+    if (text.dataset.phoneY) { text.setAttribute("y", text.dataset.phoneY); text.removeAttribute("data-phone-y"); }
+  });
+  drawing.querySelectorAll("rect[data-phone-rect]").forEach((rect) => {
+    const [x, y, w, h] = rect.dataset.phoneRect.split(",");
+    Object.entries({ x, y, width: w, height: h }).forEach(([key, value]) => rect.setAttribute(key, value));
+    rect.removeAttribute("data-phone-rect");
+  });
+  let list = figure.querySelector(".phone-labels");
+  const width = drawing.getBoundingClientRect().width;
+  if (!phone.matches || !width || width >= 560) { list?.remove(); return; }
+  const k = width / drawing.viewBox.baseVal.width;
+  const items = [];
+  for (const text of drawing.querySelectorAll("text")) {
+    const box = text.getBoundingClientRect();
+    if (!box.height || !text.textContent.trim()) continue;
+    const size = parseFloat(getComputedStyle(text).fontSize);
+    if (size * k >= PHONE_LABEL_PX) continue;
+    const wanted = PHONE_LABEL_PX / k;
+    // Single letters (thread and task tags) and labels that need little growth are simply enlarged.
+    if (wanted / size <= 1.5 || text.textContent.trim().length === 1) {
+      text.style.fontSize = wanted + "px";
+      text.dataset.phoneSize = "1";
+      // Name tags (rect + text): widen the tag so the larger label still fits inside it.
+      const tag = text.parentNode.classList?.contains("tag") ? text.parentNode.querySelector("rect") : null;
+      if (tag) {
+        tag.dataset.phoneRect = ["x", "y", "width", "height"].map((key) => tag.getAttribute(key)).join(",");
+        const w = Math.max(Number(tag.getAttribute("width")), text.getComputedTextLength() + wanted * 0.9);
+        const h = Math.max(Number(tag.getAttribute("height")), wanted * 1.5);
+        tag.setAttribute("x", -w / 2); tag.setAttribute("width", w);
+        tag.setAttribute("y", -h / 2); tag.setAttribute("height", h);
+        text.setAttribute("y", wanted * 0.36);
+        text.dataset.phoneY = "6";
+      }
+      continue;
+    }
+    // Replace with a numbered marker drawn in the label's own coordinate space, so it moves with it.
+    const parent = text.parentNode;
+    const ctm = parent.getScreenCTM();
+    const local = new DOMPoint(box.x + box.width / 2, box.y + box.height / 2).matrixTransform(ctm.inverse());
+    const scale = Math.min(k, Math.sqrt(Math.abs(ctm.a * ctm.d - ctm.b * ctm.c)));
+    const n = items.length + 1;
+    const marker = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    marker.setAttribute("class", "phone-marker sa-marker");
+    const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    circle.setAttribute("cx", local.x); circle.setAttribute("cy", local.y); circle.setAttribute("r", PHONE_LABEL_PX * 0.85 / scale);
+    const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    label.setAttribute("x", local.x); label.setAttribute("y", local.y); label.setAttribute("font-size", PHONE_LABEL_PX / scale);
+    label.textContent = String(n);
+    marker.append(circle, label);
+    parent.insertBefore(marker, text.nextSibling);
+    text.dataset.phoneHidden = "1";
+    text.style.display = "none";
+    const name = text.textContent.trim();
+    items.push(name);
+  }
+  if (!items.length) { list?.remove(); return; }
+  if (!list) { list = make("ol", "sa-callouts phone-labels"); list.setAttribute("aria-label", "Labels in the diagram"); figure.append(list); }
+  list.replaceChildren(...items.map((text, i) => { const li = make("li"); li.append(make("b", null, String(i + 1)), make("span", null, text)); return li; }));
+}
+
 function revealScene(lesson) {
   if (!phone.matches || !lesson.scene) return;
   const box = lesson.scene.getBoundingClientRect();
@@ -1151,6 +1224,7 @@ function syncStep(lesson) {
     lesson.lastStage = index;
     if (!motion.matches) lesson.panel.animate([{opacity:.65},{opacity:1}],{duration:230,easing:"ease-out"});
   }
+  if (lesson === activeLesson && phone.matches) requestAnimationFrame(() => phoneLabels(lesson.scene));
   if (lesson.id === "context-switch") {
     contextTitle.textContent = ["A runs on the CPU","The OS switches to B","The OS restores A"][index];
     runningThread.textContent = index === 1 ? "On the CPU · Thread B" : "On the CPU · Thread A";
@@ -1224,9 +1298,11 @@ function routeChapter() {
   showProgress();
   document.title = lesson.title + " | Systems Anatomy";
   if (changed) window.scrollTo(0,0);
+  requestAnimationFrame(() => phoneLabels(lesson.scene));
 }
 
 window.addEventListener("hashchange",routeChapter);
+phone.addEventListener("change",() => phoneLabels(activeLesson?.scene));
 document.addEventListener("keydown",(event) => {
   if (!activeLesson.getSteps || !["ArrowLeft","ArrowRight"].includes(event.key) ||
       event.altKey || event.metaKey || event.ctrlKey || event.shiftKey ||

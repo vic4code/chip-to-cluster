@@ -389,15 +389,15 @@ await check("Gate 4 RAG: only eligible chunks reach the model; revoke clears sou
 });
 
 // Phone checks (QA A7): readable diagram labels and a step control next to the diagram.
-const SCENE_LESSONS = ["stack", "products", "memory-precision", "prefill-decode", "gpu-links", "trust-boundaries", "access-control", "data-protection", "incident-response", "rag-isolation"];
 for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
-  await check(`Phone ${viewport.width}px: every diagram label renders at 11 px or more on every step`, async (page) => {
+  await check(`Phone ${viewport.width}px: every diagram label renders at 11 px or more on every step of lessons 01–14`, async (page) => {
     const small = [];
-    for (const id of SCENE_LESSONS) {
+    for (const id of ALL) {
       await open(page, id + "/1");
+      await page.waitForTimeout(80);
       const count = id === "products" ? 1 : await page.$$eval(`#${id} .steps button`, (b) => b.length);
       for (let n = 1; n <= count; n += 1) {
-        if (n > 1) await page.locator(`#${id} .steps button`).nth(n - 1).click();
+        if (n > 1) { await page.locator(`#${id} .steps button`).nth(n - 1).click(); await page.waitForTimeout(80); }
         const min = await page.$eval(`#${id} .visual-cell`, (cell) => {
           const sizes = [...cell.querySelectorAll("svg text, svg tspan")]
             .filter((t) => !t.children.length && t.textContent.trim() && t.getBoundingClientRect().height > 0)
