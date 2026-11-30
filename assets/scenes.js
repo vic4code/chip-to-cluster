@@ -18,7 +18,9 @@
   };
   const ROT = { u: 0.95, v: 0.8 };
   const phoneQuery = matchMedia("(max-width: 600px)");
-  const LABEL_PX = 12.5; // minimum rendered label size on phones
+  // Minimum label size on phones. Face labels are drawn through an isometric matrix whose
+  // area scale is 0.866, so 13.5 px of font size renders at about 12.6 px.
+  const LABEL_PX = 13.5;
   const resolve = (value, ctx) => (typeof value === "function" ? value(ctx) : value);
 
   function svg(tag, attrs = {}, parent) {
@@ -475,10 +477,14 @@
       scene.svgEl.setAttribute("viewBox", box);
       if (scene.compact) sceneHost.classList.add("sa-compact");
       else sceneHost.classList.remove("sa-compact");
+      // View-box units per screen pixel, read from the drawing's real transform when it is on screen
+      // (this also covers any height limit); estimated from the window when the lesson is hidden.
       const minFor = (viewBox) => {
-        const width = sceneHost.clientWidth || Math.max(240, window.innerWidth - 44);
-        return LABEL_PX * Number(viewBox.split(/\s+/)[2]) / width;
+        const ctm = sceneHost.clientWidth ? scene.svgEl.getScreenCTM() : null;
+        const scale = ctm && ctm.a > 0 ? Math.hypot(ctm.a, ctm.b) : Math.max(240, window.innerWidth - 44) / Number(viewBox.split(/\s+/)[2]);
+        return LABEL_PX / scale;
       };
+      scene.drawnWidth = sceneHost.clientWidth;
       scene.minUnits = scene.compact ? minFor(box) : 0;
       scene.render((painter) => def.draw(painter, c), animate);
       if (scene.compact) {
@@ -535,19 +541,17 @@
     });
 
     if ("ResizeObserver" in window) {
-      // Width at the last redraw (0 = drawn while hidden). Only a redraw updates it, so a slow
-      // resize in small steps still triggers a redraw once the total change is large enough.
-      let drawnWidth = 0;
+      // Every render records the width it drew at (scene.drawnWidth). A compact scene is redrawn
+      // whenever its width differs from that, so label sizes always match the current scale.
+      // Height-only changes are ignored.
       new ResizeObserver(([entry]) => {
-        const width = entry.contentRect.width;
+        const width = Math.round(entry.contentRect.width);
         if (!width) return;
         const compact = width < 560;
-        const stale = compact && (drawnWidth === 0 || Math.abs(width - drawnWidth) > 12);
-        if (compact !== scene.compact || stale) {
+        if (compact !== scene.compact || (compact && width !== Math.round(scene.drawnWidth || 0))) {
           scene.compact = compact;
-          drawnWidth = width;
           render(false);
-        } else if (!compact) drawnWidth = width;
+        }
       }).observe(sceneHost);
     }
 

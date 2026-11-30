@@ -389,8 +389,18 @@ await check("Gate 4 RAG: only eligible chunks reach the model; revoke clears sou
 });
 
 // Phone checks (QA A7): readable diagram labels and a step control next to the diagram.
-for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
-  await check(`Phone ${viewport.width}px: every diagram label renders at 11 px or more on every step of lessons 01–14`, async (page) => {
+const minLabel = (page, id) => page.$eval(`#${id} .visual-cell`, (cell) => Math.min(...[...cell.querySelectorAll("svg text, svg tspan")]
+  .filter((t) => !t.children.length && t.textContent.trim() && t.getBoundingClientRect().height > 0)
+  .map((t) => { const m = (t.tagName === "tspan" ? t.parentNode : t).getScreenCTM(); return parseFloat(getComputedStyle(t).fontSize) * Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)); })));
+const markerBalance = (page, id) => page.$eval(`#${id} .visual-cell`, (cell) => {
+  const shown = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden"; };
+  const markers = [...cell.querySelectorAll("svg .sa-marker")].filter(shown).length;
+  const items = [...cell.querySelectorAll(".sa-callouts li")].filter(shown).length;
+  return [markers, items];
+});
+
+for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }, { width: 844, height: 390 }]) {
+  await check(`Narrow ${viewport.width}×${viewport.height}: every diagram label renders at 11 px or more on every step of lessons 01–14`, async (page) => {
     const small = [];
     for (const id of ALL) {
       await open(page, id + "/1");
@@ -398,28 +408,13 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }
       const count = id === "products" ? 1 : await page.$$eval(`#${id} .steps button`, (b) => b.length);
       for (let n = 1; n <= count; n += 1) {
         if (n > 1) { await page.locator(`#${id} .steps button`).nth(n - 1).click(); await page.waitForTimeout(80); }
-        const min = await page.$eval(`#${id} .visual-cell`, (cell) => {
-          const sizes = [...cell.querySelectorAll("svg text, svg tspan")]
-            .filter((t) => !t.children.length && t.textContent.trim() && t.getBoundingClientRect().height > 0)
-            .map((t) => { const svg = t.closest("svg"); return parseFloat(getComputedStyle(t).fontSize) * svg.getBoundingClientRect().width / svg.viewBox.baseVal.width; });
-          return Math.min(...sizes);
-        });
+        const min = await minLabel(page, id);
         if (min < 11) small.push(`${id}/${n}: ${min.toFixed(1)} px`);
       }
     }
     assert(!small.length, "labels under 11 px: " + small.join(", "));
   }, { viewport });
 }
-
-const minLabel = (page, id) => page.$eval(`#${id} .visual-cell`, (cell) => Math.min(...[...cell.querySelectorAll("svg text, svg tspan")]
-  .filter((t) => !t.children.length && t.textContent.trim() && t.getBoundingClientRect().height > 0)
-  .map((t) => { const svg = t.closest("svg"); return parseFloat(getComputedStyle(t).fontSize) * svg.getBoundingClientRect().width / svg.viewBox.baseVal.width; })));
-const markerBalance = (page, id) => page.$eval(`#${id} .visual-cell`, (cell) => {
-  const shown = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden"; };
-  const markers = [...cell.querySelectorAll("svg .sa-marker")].filter(shown).length;
-  const items = [...cell.querySelectorAll(".sa-callouts li")].filter(shown).length;
-  return [markers, items];
-});
 
 for (const width of [390, 681, 844, 1024]) {
   await check(`Every numbered marker has a visible legend item · ${width}px`, async (page) => {
@@ -447,14 +442,28 @@ await check("Labels stay at 11 px or more while the window shrinks 540 → 320 p
     await page.waitForTimeout(80);
     for (let width = 530; width >= 320; width -= 10) {
       await page.setViewportSize({ width, height: 844 });
-      await page.waitForTimeout(30);
+      await page.waitForTimeout(60);
+      const min = await minLabel(page, id);
+      if (min < 11) { small.push(`${id} at ${width}px: ${min.toFixed(1)} px`); break; }
     }
-    await page.waitForTimeout(150);
-    const min = await minLabel(page, id);
-    if (min < 11) small.push(`${id}: ${min.toFixed(1)} px`);
   }
   assert(!small.length, "labels under 11 px after resizing: " + small.join(", "));
 }, { viewport: { width: 540, height: 844 } });
+
+await check("Labels stay at 11 px after widening, a step change, then shrinking 1 px at a time (lesson 05)", async (page) => {
+  await open(page, "stack/1");
+  await page.setViewportSize({ width: 344, height: 844 });
+  await page.waitForTimeout(80);
+  await page.locator("#stack .steps button").nth(2).click();
+  const small = [];
+  for (let width = 343; width >= 320; width -= 1) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.waitForTimeout(50);
+    const min = await minLabel(page, "stack");
+    if (min < 11) small.push(`${width}px: ${min.toFixed(2)} px`);
+  }
+  assert(!small.length, "labels under 11 px: " + small.join(", "));
+}, { viewport: { width: 332, height: 844 } });
 
 await check("Phone 390×844: after Next, the diagram is on screen in all 14 lessons", async (page) => {
   const hidden = [];

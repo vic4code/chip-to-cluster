@@ -321,6 +321,7 @@ button:not(:disabled):active { transform: translateY(1px); }
 footer { margin-top: 17px; }
 #product-grid h3 { font-size: .95rem; margin-bottom: 7px; }
 .phone-steps { display: none; }
+@media (max-width: 880px) { #desk-art:has(.phone-labels) .scene-state { position: static; justify-self: start; margin: 0 8px 8px; } }
 @media (max-width: 680px) {
   .phone-steps { position: sticky; bottom: 0; z-index: 3; display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 8px; margin: 8px -8px -8px; padding: 8px; background: var(--panel); border-top: 1px solid var(--line); box-shadow: 0 -6px 14px #2c282a14; }
   .phone-steps button { min-height: 44px; }
@@ -517,6 +518,7 @@ footer { margin-top: 17px; }
 const $ = (id) => document.getElementById(id);
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const phone = matchMedia("(max-width: 680px)");
+const narrow = matchMedia("(max-width: 880px)");
 function buttons(container, items, select, numbered = false) {
   return items.map((name, index) => {
     const button = document.createElement("button");
@@ -791,7 +793,9 @@ const productButtons = products.map(([brand,name,arch,gb],index)=>{
 });
 // Desktop: one wide row. Phones: a narrower drawing so every label stays at least 12 px.
 function layoutCapacity() {
-  const small = phone.matches;
+  // Narrow container (phones, landscape phones, side-by-side tablets): a compact drawing.
+  const box = $("capacity-art").clientWidth;
+  const small = box > 0 ? box < 600 : phone.matches;
   const track = small ? 260 : 600;
   const set = (id, attrs) => { for (const [k, v] of Object.entries(attrs)) $(id).setAttribute(k, v); };
   $("capacity-art").querySelector("svg").setAttribute("viewBox", small ? "0 0 300 236" : "0 0 640 186");
@@ -830,11 +834,20 @@ function showProduct(index) {
   const fits = gb >= weightsGB;
   $("cap-fit").textContent = fits ? "Weights fit · " + (gb - weightsGB) + " GB left" : "Weights do not fit · " + (weightsGB - gb) + " GB short";
   $("cap-fit").dataset.fit = fits ? "yes" : "no";
-  $("cap-need").textContent = (phone.matches ? "GPUs for the weights: " : "GPUs needed for the weights alone: ") + Math.ceil(weightsGB / gb);
+  $("cap-need").textContent = (track < 600 ? "GPUs for the weights: " : "GPUs needed for the weights alone: ") + Math.ceil(weightsGB / gb);
   press(productButtons,index);
 }
 showProduct(0);
-phone.addEventListener("change", () => showProduct(Math.max(0, productButtons.findIndex((b) => b.getAttribute("aria-pressed") === "true"))));
+{
+  const redraw = () => showProduct(Math.max(0, productButtons.findIndex((b) => b.getAttribute("aria-pressed") === "true")));
+  let wasSmall = null;
+  if ("ResizeObserver" in window) new ResizeObserver(([entry]) => {
+    const width = entry.contentRect.width;
+    if (!width) return;
+    const small = width < 600;
+    if (small !== wasSmall) { wasSmall = small; redraw(); }
+  }).observe($("capacity-art"));
+}
 
 
 function make(tag, className, copy) {
@@ -936,15 +949,19 @@ function phoneLabels(figure) {
   });
   let list = figure.querySelector(".phone-labels");
   const width = drawing.getBoundingClientRect().width;
-  if (!phone.matches || !width || width >= 560) { list?.remove(); return; }
+  // Single-column layouts (phones, landscape phones, small tablets). Desktop stays as drawn.
+  if (!narrow.matches || !width) { list?.remove(); return; }
   const k = width / drawing.viewBox.baseVal.width;
   const items = [];
   for (const text of drawing.querySelectorAll("text")) {
     const box = text.getBoundingClientRect();
     if (!box.height || !text.textContent.trim()) continue;
     const size = parseFloat(getComputedStyle(text).fontSize);
-    if (size * k >= PHONE_LABEL_PX) continue;
-    const wanted = PHONE_LABEL_PX / k;
+    // Real on-screen scale of this label, including its own transform and any height limit.
+    const own = text.getScreenCTM();
+    const scaleText = own ? Math.sqrt(Math.abs(own.a * own.d - own.b * own.c)) : k;
+    if (size * scaleText >= PHONE_LABEL_PX) continue;
+    const wanted = PHONE_LABEL_PX / scaleText;
     // Single letters (thread and task tags) and labels that need little growth are simply enlarged.
     if (wanted / size <= 1.5 || text.textContent.trim().length === 1) {
       text.style.fontSize = wanted + "px";
@@ -966,7 +983,7 @@ function phoneLabels(figure) {
     const parent = text.parentNode;
     const ctm = parent.getScreenCTM();
     const local = new DOMPoint(box.x + box.width / 2, box.y + box.height / 2).matrixTransform(ctm.inverse());
-    const scale = Math.min(k, Math.sqrt(Math.abs(ctm.a * ctm.d - ctm.b * ctm.c)));
+    const scale = Math.sqrt(Math.abs(ctm.a * ctm.d - ctm.b * ctm.c));
     const n = items.length + 1;
     const marker = document.createElementNS("http://www.w3.org/2000/svg", "g");
     marker.setAttribute("class", "phone-marker sa-marker");
@@ -1224,7 +1241,7 @@ function syncStep(lesson) {
     lesson.lastStage = index;
     if (!motion.matches) lesson.panel.animate([{opacity:.65},{opacity:1}],{duration:230,easing:"ease-out"});
   }
-  if (lesson === activeLesson && phone.matches) requestAnimationFrame(() => phoneLabels(lesson.scene));
+  if (lesson === activeLesson && narrow.matches) requestAnimationFrame(() => phoneLabels(lesson.scene));
   if (lesson.id === "context-switch") {
     contextTitle.textContent = ["A runs on the CPU","The OS switches to B","The OS restores A"][index];
     runningThread.textContent = index === 1 ? "On the CPU · Thread B" : "On the CPU · Thread A";
@@ -1302,7 +1319,7 @@ function routeChapter() {
 }
 
 window.addEventListener("hashchange",routeChapter);
-phone.addEventListener("change",() => phoneLabels(activeLesson?.scene));
+narrow.addEventListener("change",() => phoneLabels(activeLesson?.scene));
 // Re-check the hand-drawn scenes whenever their rendered width changes, not only at the 680 px breakpoint.
 if ("ResizeObserver" in window) {
   const labelWidths = new Map();
