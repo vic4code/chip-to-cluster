@@ -1,0 +1,63 @@
+// Shared in-page measurements for the readability checks (run with page.evaluate).
+// Returns the smallest rendered label in a lesson's diagram, and any overlapping markers.
+export function measureLesson(id) {
+  const cell = document.querySelector(`#${id} .visual-cell`);
+  if (!cell) return null;
+  const shown = (el) => {
+    const r = el.getBoundingClientRect();
+    if (!(r.width > 0 && r.height > 0)) return false;
+    for (let n = el; n && n !== cell; n = n.parentElement) {
+      const s = getComputedStyle(n);
+      if (s.display === "none" || s.visibility === "hidden" || Number(s.opacity) === 0) return false;
+    }
+    return true;
+  };
+  const rendered = (t) => {
+    const m = (t.tagName === "tspan" ? t.parentNode : t).getScreenCTM();
+    return parseFloat(getComputedStyle(t).fontSize) * Math.sqrt(Math.abs(m.a * m.d - m.b * m.c));
+  };
+  let min = Infinity, minText = "";
+  for (const t of cell.querySelectorAll("svg text, svg tspan")) {
+    if (t.children.length || !t.textContent.trim() || !shown(t)) continue;
+    if (t.closest("g[aria-hidden]")) continue; // in-flight packet labels are checked separately
+    const px = rendered(t);
+    if (px < min) { min = px; minText = t.textContent.trim().slice(0, 40); }
+  }
+  // Markers: numbered circles must not cover each other or a visible label.
+  const markers = [...cell.querySelectorAll("svg .sa-marker")].filter(shown).map((g) => {
+    const c = g.querySelector("circle").getBoundingClientRect();
+    return { n: g.querySelector("text").textContent, x: c.x + c.width / 2, y: c.y + c.height / 2, r: c.width / 2, box: c, g };
+  });
+  const overlaps = [];
+  for (let i = 0; i < markers.length; i += 1) for (let j = i + 1; j < markers.length; j += 1) {
+    const a = markers[i], b = markers[j];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (d < a.r + b.r - 0.5) overlaps.push(`markers ${a.n}&${b.n} (${Math.round((a.r + b.r - d) / Math.min(a.r, b.r) * 50)}%)`);
+  }
+  // A marker covers a label when a text line passes through the inner part of its circle
+  // (lines measured as their real, possibly slanted, shape).
+  const S = window.SystemsAnatomyScenes;
+  for (const svgEl of cell.querySelectorAll("svg")) {
+    const lines = [];
+    for (const t of svgEl.querySelectorAll("text")) {
+      if (t.closest(".sa-marker") || t.closest("g[aria-hidden]") || !t.textContent.trim() || !shown(t)) continue;
+      const before = lines.length;
+      lines.push(...S.lineQuads({ querySelectorAll: () => [t] }, () => false).map((q) => [q, t.textContent.trim().slice(0, 24)]));
+      if (lines.length === before) continue;
+    }
+    for (const m of markers) {
+      if (!svgEl.contains(m.g)) continue;
+      for (const [q, text] of lines) if (S.quadDistance(m.x, m.y, q) < m.r * 0.55) { overlaps.push(`marker ${m.n} covers "${text}"`); break; }
+    }
+  }
+  // Block labels must stay on their own face (a label spilling over the edge runs into the next object).
+  const spills = [];
+  for (const t of cell.querySelectorAll(".sa-block > .sa-face-text:not(.on-top)")) {
+    if (!shown(t)) continue;
+    const face = t.parentNode.querySelector(".sa-left").getBoundingClientRect();
+    const r = t.getBoundingClientRect();
+    const out = Math.max(face.left - r.left, r.right - face.right, face.top - r.top, r.bottom - face.bottom);
+    if (out > 3) spills.push(`"${t.textContent.trim().slice(0, 24)}" spills ${Math.round(out)} px`);
+  }
+  return { min: Math.round(min * 100) / 100, minText, markers: markers.length, overlaps, spills };
+}

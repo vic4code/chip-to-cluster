@@ -1,7 +1,7 @@
 /* Systems Anatomy · interactive scene lessons (GPU and security tracks).
    Original illustrations drawn at runtime as isometric SVG. */
 
-.sa-canvas { display: grid; align-content: center; padding: 46px 0 50px !important; }
+.sa-canvas { display: grid; align-content: center; padding: 46px 0 8px !important; }
 .sa-canvas .sa-svg { display: block; width: 100%; height: auto; max-height: clamp(330px, 56vh, 560px); margin: 0 auto; overflow: visible; }
 .sa-svg text { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 
@@ -41,6 +41,7 @@
 .sa-block[data-tone="weights"] .sa-face-text, .sa-block[data-tone="kv"] .sa-face-text,
 .sa-block[data-tone="pass"] .sa-face-text, .sa-block[data-tone="stop"] .sa-face-text { fill: #fff9ef; }
 .sa-face-text.on-top { fill: #2c282a !important; }
+.sa-block[data-tone="ink"] .sa-face-text.on-top { fill: #fff9ef !important; }
 
 /* Zones, wires, packets */
 .sa-zone { fill: #efe5d7; fill-opacity: .55; stroke: #a99481; stroke-width: 1.4; stroke-dasharray: 8 6; vector-effect: non-scaling-stroke; }
@@ -100,6 +101,7 @@
 
 /* Change highlight for objects whose state changed in this step */
 .sa-changed { animation: sa-enter 520ms cubic-bezier(.2,.7,.25,1) both; }
+.sa-measuring .sa-changed { animation: none !important; }
 @keyframes sa-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
 /* HTML controls around the scene */
@@ -112,7 +114,9 @@
 .sa-notice { border: 1px solid #e8c3b0; background: #fbeee6; border-radius: 9px; padding: 9px 11px; font-size: .88rem; color: #4d3a31; }
 .sa-notice strong { display: block; font: 750 .68rem/1.5 ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--green); }
 .sa-replay { position: absolute; top: 10px; right: 10px; min-height: 36px; padding: 5px 10px; font-size: .78rem; background: #fffaf2; z-index: 2; }
-.sa-legend { position: absolute; right: 12px; bottom: 12px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 12px; max-width: 60%; font: 600 .72rem/1.3 ui-monospace, monospace; color: var(--quiet); }
+/* Status and legend sit under the drawing (never over it), status on the left, legend on the right. */
+.sa-canvas .scene-state { position: static; justify-self: start; margin: 4px 12px 6px; }
+.sa-legend { position: static; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 12px; padding: 0 12px 6px; font: 600 .78rem/1.3 ui-monospace, monospace; color: var(--quiet); }
 .sa-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .sa-legend i { width: 11px; height: 11px; border-radius: 3px; background: var(--c); display: inline-block; }
 .state-rows > div.sa-flash { animation: sa-flash 900ms ease-out; }

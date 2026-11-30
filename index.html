@@ -321,7 +321,8 @@ button:not(:disabled):active { transform: translateY(1px); }
 footer { margin-top: 17px; }
 #product-grid h3 { font-size: .95rem; margin-bottom: 7px; }
 .phone-steps { display: none; }
-@media (max-width: 880px) { #desk-art:has(.phone-labels) .scene-state { position: static; justify-self: start; margin: 0 8px 8px; } }
+#desk-art:has(.phone-labels) .scene-state { position: static; justify-self: start; margin: 0 8px 8px; }
+.state-rows dt, .state-rows dd { overflow-wrap: anywhere; }
 @media (max-width: 680px) {
   .phone-steps { position: sticky; bottom: 0; z-index: 3; display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 8px; margin: 8px -8px -8px; padding: 8px; background: var(--panel); border-top: 1px solid var(--line); box-shadow: 0 -6px 14px #2c282a14; }
   .phone-steps button { min-height: 44px; }
@@ -410,7 +411,7 @@ footer { margin-top: 17px; }
   .rail a { min-height: 44px; }
   .course-group summary { min-height: 44px; }
   .step-shortcuts { display: none; }
-  .scene-state { inset: auto auto 7px 7px; padding: 4px 7px; font-size: .68rem; }
+  .scene-state { inset: auto auto 7px 7px; padding: 4px 7px; font-size: .78rem; }
 }
 .homework .sheet-a { --anatomy-top:#f4bb9d; --anatomy-paper:#c27050; --anatomy-shade-0:#8d4937;
   --anatomy-shade-1:#a75c44; --anatomy-shade-2:#b46a4e; --anatomy-shade-3:#da9372; --anatomy-hi:#643025; }
@@ -799,9 +800,13 @@ function layoutCapacity() {
   const track = small ? 260 : 600;
   const set = (id, attrs) => { for (const [k, v] of Object.entries(attrs)) $(id).setAttribute(k, v); };
   $("capacity-art").querySelector("svg").setAttribute("viewBox", small ? "0 0 300 236" : "0 0 640 186");
-  $("cap-name").style.fontSize = small ? "15px" : "";
-  $("cap-fit").style.fontSize = small ? "14px" : "";
-  for (const id of ["cap-gb", "cap-mark-l", "cap-need", "cap-scale"]) $(id).style.fontSize = small ? "14px" : "";
+  // Every label at least 12.5 px on screen: units per pixel from the drawing's real width.
+  const svgBox = $("capacity-art").querySelector("svg").getBoundingClientRect().width;
+  const unit = svgBox > 0 ? (small ? 300 : 640) / svgBox : 1;
+  const px = (base) => Math.max(base, 12.5 * unit) + "px";
+  $("cap-name").style.fontSize = px(small ? 15 : 18);
+  $("cap-fit").style.fontSize = px(small ? 14 : 15);
+  for (const id of ["cap-gb", "cap-mark-l", "cap-need", "cap-scale"]) $(id).style.fontSize = px(small ? 14 : 13);
   set("cap-fit", small ? { x: 20, y: 50, "text-anchor": "start" } : { x: 620, y: 26, "text-anchor": "end" });
   set("cap-track", { y: small ? 66 : 52, width: track });
   set("cap-bar", { y: small ? 66 : 52 });
@@ -833,6 +838,8 @@ function showProduct(index) {
   $("cap-name").textContent = name + " · " + arch;
   const fits = gb >= weightsGB;
   $("cap-fit").textContent = fits ? "Weights fit · " + (gb - weightsGB) + " GB left" : "Weights do not fit · " + (weightsGB - gb) + " GB short";
+  // Narrow drawing: the verdict gets its own line under the model name so it never runs off the edge.
+  if (track < 600) $("cap-fit").textContent = fits ? "Fits · " + (gb - weightsGB) + " GB left" : "Does not fit · " + (weightsGB - gb) + " GB short";
   $("cap-fit").dataset.fit = fits ? "yes" : "no";
   $("cap-need").textContent = (track < 600 ? "GPUs for the weights: " : "GPUs needed for the weights alone: ") + Math.ceil(weightsGB / gb);
   press(productButtons,index);
@@ -840,12 +847,13 @@ function showProduct(index) {
 showProduct(0);
 {
   const redraw = () => showProduct(Math.max(0, productButtons.findIndex((b) => b.getAttribute("aria-pressed") === "true")));
-  let wasSmall = null;
-  if ("ResizeObserver" in window) new ResizeObserver(([entry]) => {
-    const width = entry.contentRect.width;
-    if (!width) return;
-    const small = width < 600;
-    if (small !== wasSmall) { wasSmall = small; redraw(); }
+  // Redraw whenever the drawing's real width changes (clientWidth, the same box layoutCapacity reads).
+  let drawnAt = null;
+  if ("ResizeObserver" in window) new ResizeObserver(() => {
+    const width = $("capacity-art").clientWidth;
+    if (!width || width === drawnAt) return;
+    drawnAt = width;
+    redraw();
   }).observe($("capacity-art"));
 }
 
@@ -949,8 +957,8 @@ function phoneLabels(figure) {
   });
   let list = figure.querySelector(".phone-labels");
   const width = drawing.getBoundingClientRect().width;
-  // Single-column layouts (phones, landscape phones, small tablets). Desktop stays as drawn.
-  if (!narrow.matches || !width) { list?.remove(); return; }
+  // Every width: desktop drawings are small too (some labels drew at 3–7 px), so the same rule applies.
+  if (!width) { list?.remove(); return; }
   const k = width / drawing.viewBox.baseVal.width;
   const items = [];
   for (const text of drawing.querySelectorAll("text")) {
@@ -987,6 +995,7 @@ function phoneLabels(figure) {
     const n = items.length + 1;
     const marker = document.createElementNS("http://www.w3.org/2000/svg", "g");
     marker.setAttribute("class", "phone-marker sa-marker");
+    marker.dataset.ax = local.x; marker.dataset.ay = local.y;
     const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
     circle.setAttribute("cx", local.x); circle.setAttribute("cy", local.y); circle.setAttribute("r", PHONE_LABEL_PX * 0.85 / scale);
     const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
@@ -999,6 +1008,7 @@ function phoneLabels(figure) {
     const name = text.textContent.trim();
     items.push(name);
   }
+  scenes.declutter(drawing, [...drawing.querySelectorAll(".phone-marker")]);
   if (!items.length) { list?.remove(); return; }
   if (!list) { list = make("ol", "sa-callouts phone-labels"); list.setAttribute("aria-label", "Labels in the diagram"); figure.append(list); }
   list.replaceChildren(...items.map((text, i) => { const li = make("li"); li.append(make("b", null, String(i + 1)), make("span", null, text)); return li; }));
@@ -1241,7 +1251,7 @@ function syncStep(lesson) {
     lesson.lastStage = index;
     if (!motion.matches) lesson.panel.animate([{opacity:.65},{opacity:1}],{duration:230,easing:"ease-out"});
   }
-  if (lesson === activeLesson && narrow.matches) requestAnimationFrame(() => phoneLabels(lesson.scene));
+  if (lesson === activeLesson) requestAnimationFrame(() => phoneLabels(lesson.scene));
   if (lesson.id === "context-switch") {
     contextTitle.textContent = ["A runs on the CPU","The OS switches to B","The OS restores A"][index];
     runningThread.textContent = index === 1 ? "On the CPU · Thread B" : "On the CPU · Thread A";
@@ -1319,6 +1329,10 @@ function routeChapter() {
 }
 
 window.addEventListener("hashchange",routeChapter);
+// Lesson 03's thread tag slides between stations; re-place the markers once it has arrived.
+flowArt.addEventListener("transitionend",(event) => {
+  if (event.propertyName === "transform" && activeLesson?.scene === flowArt) phoneLabels(flowArt);
+});
 narrow.addEventListener("change",() => phoneLabels(activeLesson?.scene));
 // Re-check the hand-drawn scenes whenever their rendered width changes, not only at the 680 px breakpoint.
 if ("ResizeObserver" in window) {
@@ -1326,7 +1340,7 @@ if ("ResizeObserver" in window) {
   const watcher = new ResizeObserver((entries) => {
     for (const { target, contentRect } of entries) {
       const width = Math.round(contentRect.width);
-      if (!width || Math.abs(width - (labelWidths.get(target) ?? 0)) < 2) continue;
+      if (!width || width === labelWidths.get(target)) continue;
       labelWidths.set(target, width);
       if (activeLesson?.scene === target) phoneLabels(target);
     }

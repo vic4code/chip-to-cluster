@@ -5,6 +5,7 @@ import { chromium } from "playwright";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { serve } from "./serve.mjs";
+import { measureLesson } from "./measure.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 let server;
@@ -20,6 +21,7 @@ const results = [];
 const browser = await chromium.launch();
 
 async function check(name, fn, options = {}) {
+  if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return; // ONLY=regex runs a subset
   const context = await browser.newContext({ viewport: options.viewport ?? { width: 1440, height: 900 }, reducedMotion: options.reducedMotion ?? "no-preference", hasTouch: options.hasTouch ?? false });
   const page = await context.newPage();
   const errors = [];
@@ -46,6 +48,19 @@ const sceneHash = (page, lesson) => page.$eval(`#${lesson} svg`, (svg) => {
   clone.querySelectorAll("[data-key],[data-sig]").forEach((n) => { n.removeAttribute("data-key"); n.removeAttribute("data-sig"); });
   return clone.getAttribute("viewBox") + clone.innerHTML.replace(/ class="sa-changed"| sa-changed/g, "");
 });
+
+// What the diagram says: text drawn in the SVG plus the numbered-marker list under it
+// (a callout that would cover a label is drawn as a marker, with its text in that list).
+const diagramText = (page, id) => page.$eval(`#${id} .visual-cell`, (cell) =>
+  [...cell.querySelectorAll("svg")].map((s) => s.textContent).join(" ") + " | " + [...cell.querySelectorAll(".sa-callouts li span")].map((li) => li.textContent).join(" | "));
+// Text of one keyed callout, whether drawn as a box or as a numbered marker.
+const calloutText = (page, id, key) => page.$eval(`#${id} .visual-cell`, (cell, key) => {
+  const g = cell.querySelector(`svg [data-key="${key}"]`);
+  if (!g) return "";
+  if (!g.classList.contains("sa-marker")) return g.textContent;
+  const n = Number(g.querySelector("text").textContent);
+  return cell.querySelectorAll(".sa-callouts li span")[n - 1]?.textContent ?? "";
+}, key);
 
 // A · Engineering
 await check("A1 lesson count: 14 lessons, numbered, Cookbook stays in Reference", async (page) => {
@@ -150,8 +165,8 @@ await check("A6 reduced motion: no running animations, same end state", async (p
   assert((await readout(page, "gpu-links"))["GPU-to-GPU path"].includes("carrying"), "end state");
 }, { reducedMotion: "reduce" });
 
-for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }]) {
-  await check(`A7 no horizontal overflow, step text next to the diagram · ${viewport.width}px`, async (page) => {
+for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }, { width: 667, height: 375 }, { width: 681, height: 900 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }]) {
+  await check(`A7 no horizontal overflow, step text next to the diagram · ${viewport.width}×${viewport.height}`, async (page) => {
     for (const id of ALL) {
       await open(page, id + "/1");
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -178,7 +193,8 @@ await check("Gate 5 GPU stack: four layers per vendor, queued → running → co
   for (const vendor of ["NVIDIA", "AMD"]) {
     await open(page, "stack/1");
     await toggle(page, "stack", vendor);
-    const labels = await page.$eval("#stack svg", (s) => s.textContent);
+    // Read words as drawn: wrapped lines are separate tspans, so join them with spaces.
+    const labels = await page.$eval("#stack svg", (s) => [...s.querySelectorAll("text")].map((t) => t.children.length ? [...t.children].map((c) => c.textContent).join(" ") : t.textContent).join(" | ")) + (await diagramText(page, "stack"));
     for (const layer of ["Framework", "User-space", "libraries + runtime", "Kernel-mode", "Device"]) assert(labels.includes(layer), vendor + " missing " + layer);
     const states = [];
     for (let n = 1; n <= 5; n += 1) {
@@ -224,7 +240,7 @@ await check("Gate 7 precision: storage vs compute, bytes, scale, rounding, no 4�
   assert(q["Dot product result"] === "−1.439 (FP16 weights: −1.375)", "binary16 operands, FP32 sum: " + q["Dot product result"]);
   assert(q["Rounding · 0.07"].includes("0.1371"), "FP16 scale rounding: " + q["Rounding · 0.07"]);
   await page.locator("#memory-precision .steps button").nth(3).click();
-  const svg = await page.$eval("#memory-precision svg", (s) => s.textContent);
+  const svg = await diagramText(page, "memory-precision");
   assert(svg.includes("WEIGHT STORAGE") && svg.includes("COMPUTE / ACCUMULATION"), "two columns");
   const text = await page.$eval("#memory-precision", (s) => s.innerText);
   assert(!/4×\s*(less|faster|smaller)|guaranteed|same accuracy/i.test(text.replace(/exactly 4×|not guaranteed|guaranteed to run 4× faster|exactly 4× less/gi, "")), "4× claim");
@@ -248,7 +264,7 @@ await check("Gate 8 prefill/decode: one position per step, TTFT and time between
   assert(out.join("|") === "none yet|none yet|fast|fast for|fast for math", "tokens " + out);
   const r = await readout(page, "prefill-decode");
   assert(r["Time to first token"].includes("from request send") && r["Time between tokens"].includes("ms"), "labels");
-  const svg = await page.$eval("#prefill-decode svg", (s) => s.textContent);
+  const svg = await diagramText(page, "prefill-decode");
   assert(svg.includes("time to first token") && svg.includes("time between tokens"), "timeline labels");
 });
 
@@ -265,7 +281,7 @@ await check("Gate 9 interconnect: own memory, link separate, all-reduce 2 + 3 �
   assert(!/2\.0+×|^2×/.test(r["Speed-up"]), "no 2x claim");
   await toggle(page, "gpu-links", "Through PCIe");
   r = await readout(page, "gpu-links");
-  const label = await page.$eval('#gpu-links svg [data-key="link-l"]', (g) => g.textContent);
+  const label = await calloutText(page, "gpu-links", "link-l");
   assert(r["GPU-to-GPU path"].startsWith("PCIe") && label.startsWith("PCIe") && !label.includes("NVLink"), "PCIe labels: " + r["GPU-to-GPU path"] + " / " + label);
   await page.locator("#gpu-links .steps button").nth(1).click();
   const route = await page.$eval("#gpu-links svg g[aria-hidden] path", (p) => p.getAttribute("d").match(/-?[\d.]+/g).map(Number));
@@ -291,7 +307,7 @@ await check("Gate 1 trust and identity: no network trust, read allowed, edit den
     const s3 = await sceneHash(page, "trust-boundaries");
     await page.locator("#trust-boundaries .steps button").nth(3).click();
     assert(await sceneHash(page, "trust-boundaries") !== s3, origin + ": steps 3 and 4 look identical");
-    assert((await page.$eval("#trust-boundaries svg", (s) => s.textContent)).includes("Store not contacted"), origin + ": boundary 2 not marked");
+    assert((await diagramText(page, "trust-boundaries")).includes("Store not contacted"), origin + ": boundary 2 not marked");
   }
   await open(page, "access-control/1");
   const names = await page.$$eval("#access-control .steps button", (b) => b.map((x) => x.lastChild.textContent));
@@ -325,7 +341,7 @@ await check("Gate 2 data protection: transit to TLS termination, next hop separa
     for (let n = 1; n < 5; n += 1) {
       await page.locator("#data-protection .steps button").nth(n).click();
       const rr = await readout(page, "data-protection");
-      const svg = await page.$eval("#data-protection svg", (s) => s.textContent);
+      const svg = await diagramText(page, "data-protection");
       const title = await page.$eval("#data-protection .explanation h2", (h) => h.textContent);
       assert(rr["In transit"].startsWith("No connection") && rr["In use"] === "Document never reached the service", `${choice} step ${n + 1} leaked a connection`);
       assert(!/plaintext|holds it as plain text|at rest · encrypted|service can read/i.test(svg + title), `${choice} step ${n + 1} shows data that never moved`);
@@ -377,21 +393,100 @@ await check("Gate 4 RAG: only eligible chunks reach the model; revoke clears sou
     if (who === "Ava") assert(context === "L-1, L-2" && !context.includes("L-3"), "Ava context " + context);
   }
   await open(page, "rag-isolation/1");
-  const ranks = await page.$eval("#rag-isolation svg", (s) => s.textContent.match(/top match #\d/g));
+  const ranks = (await diagramText(page, "rag-isolation")).match(/top match #\d/g);
   assert(ranks && ranks.sort().join() === "top match #1,top match #2,top match #3", "Harbor ranks " + ranks);
   await open(page, "rag-isolation/6");
   await toggle(page, "rag-isolation", "Ava");
   await toggle(page, "rag-isolation", "Revoked");
   const r = await readout(page, "rag-isolation");
   assert(r["Cited sources"] === "No accessible sources" && r.Cache.includes("cleared"), "revocation");
-  const svg = await page.$eval("#rag-isolation svg", (s) => s.textContent);
+  const svg = await diagramText(page, "rag-isolation");
   assert(!svg.includes("Launch window opens"), "cached quote still visible");
 });
 
-// Phone checks (QA A7): readable diagram labels and a step control next to the diagram.
-const minLabel = (page, id) => page.$eval(`#${id} .visual-cell`, (cell) => Math.min(...[...cell.querySelectorAll("svg text, svg tspan")]
-  .filter((t) => !t.children.length && t.textContent.trim() && t.getBoundingClientRect().height > 0)
-  .map((t) => { const m = (t.tagName === "tspan" ? t.parentNode : t).getScreenCTM(); return parseFloat(getComputedStyle(t).fontSize) * Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)); })));
+// Readability (QA A7, Tech Lead): measured from the real screen transform of every label.
+const stepSel = (id) => (id === "products" ? "#product-grid .name-list button" : `#${id} .steps button`);
+// In-page: optionally click through every step; after each, wait two frames and measure.
+const sweepSteps = (page, id, all) => page.evaluate(async ([id, sel, all, fn]) => {
+  const measure = new Function("return " + fn)();
+  const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const buttons = [...document.querySelectorAll(sel)];
+  const out = [];
+  const current = Math.max(0, buttons.findIndex((b) => b.getAttribute("aria-pressed") === "true"));
+  for (const i of all ? buttons.keys() : [current]) {
+    if (all) { buttons[i].click(); await frames(); }
+    await frames();
+    const m = measure(id);
+    out.push({ step: i + 1, min: m.min, text: m.minText, markers: m.overlaps.filter((o) => o.startsWith("markers ")), spills: m.spills });
+  }
+  return out;
+}, [id, stepSel(id), all, measureLesson.toString()]);
+const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+
+await check("Sweep: every label ≥ 11 px, no stacked markers, no label off its block · 320–900 px every 20 px, heights 844 and 375, on load and after resizing down and up", async (page) => {
+  const bad = [];
+  const note = (where, rows) => { for (const r of rows) {
+    if (r.min < 11) bad.push(`${where}/${r.step}: ${r.min} px "${r.text}"`);
+    for (const o of [...r.markers, ...r.spills]) bad.push(`${where}/${r.step}: ${o}`);
+  } };
+  const widths = []; for (let w = 900; w >= 320; w -= 20) widths.push(w);
+  for (const height of [844, 375]) {
+    for (const id of ALL) {
+      await page.setViewportSize({ width: 900, height });
+      await open(page, id + "/1");
+      note(`${id} load 900×${height}`, await sweepSteps(page, id, true));
+      for (const width of widths.slice(1)) {
+        await page.setViewportSize({ width, height });
+        await settle(page);
+        note(`${id} ↓${width}×${height}`, await sweepSteps(page, id, true));
+      }
+      for (const width of [...widths].reverse().slice(1)) {
+        await page.setViewportSize({ width, height });
+        await settle(page);
+        note(`${id} ↑${width}×${height}`, await sweepSteps(page, id, false));
+      }
+      if (bad.length > 40) break;
+    }
+  }
+  assert(!bad.length, bad.length + " problems: " + bad.slice(0, 25).join("; "));
+}, { viewport: { width: 900, height: 844 } });
+
+for (const viewport of [[1024, 768], [1100, 800], [1200, 800], [1280, 800], [1366, 768], [1440, 900], [1680, 1050], [1920, 1080]].map(([width, height]) => ({ width, height }))) {
+  await check(`Desktop ${viewport.width}×${viewport.height}: every label ≥ 11 px and on its block, every step of lessons 01–14`, async (page) => {
+    const bad = [];
+    for (const id of ALL) {
+      await open(page, id + "/1");
+      for (const r of await sweepSteps(page, id, true)) {
+        if (r.min < 11) bad.push(`${id}/${r.step}: ${r.min} px "${r.text}"`);
+        for (const o of [...r.markers, ...r.spills]) bad.push(`${id}/${r.step}: ${o}`);
+      }
+    }
+    assert(!bad.length, bad.join("; "));
+  }, { viewport });
+}
+
+// Markers must not hide a label. Checked once moving parts (lesson 03's thread tag) have settled.
+for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }, { width: 667, height: 375 }, { width: 844, height: 390 }, { width: 1024, height: 768 }, { width: 1440, height: 900 }]) {
+  await check(`Markers cover no label and no other marker · ${viewport.width}×${viewport.height}`, async (page) => {
+    const bad = [];
+    for (const id of ALL) {
+      await open(page, id + "/1");
+      const count = await page.$$eval(stepSel(id), (b) => b.length);
+      for (let n = 1; n <= count; n += 1) {
+        if (n > 1) await page.locator(stepSel(id)).nth(n - 1).click();
+        await page.waitForTimeout(id === "openbot" ? 650 : 120);
+        const m = await page.evaluate(measureLesson, id);
+        for (const o of m.overlaps) bad.push(`${id}/${n}: ${o}`);
+      }
+    }
+    await open(page, "data-protection/2");
+    await toggle(page, "data-protection", "Expired");
+    await page.waitForTimeout(120);
+    for (const o of (await page.evaluate(measureLesson, "data-protection")).overlaps) bad.push(`data-protection Expired: ${o}`);
+    assert(!bad.length, bad.join("; "));
+  }, { viewport });
+}
+
 const markerBalance = (page, id) => page.$eval(`#${id} .visual-cell`, (cell) => {
   const shown = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden"; };
   const markers = [...cell.querySelectorAll("svg .sa-marker")].filter(shown).length;
@@ -399,24 +494,7 @@ const markerBalance = (page, id) => page.$eval(`#${id} .visual-cell`, (cell) => 
   return [markers, items];
 });
 
-for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }, { width: 844, height: 390 }]) {
-  await check(`Narrow ${viewport.width}×${viewport.height}: every diagram label renders at 11 px or more on every step of lessons 01–14`, async (page) => {
-    const small = [];
-    for (const id of ALL) {
-      await open(page, id + "/1");
-      await page.waitForTimeout(80);
-      const count = id === "products" ? 1 : await page.$$eval(`#${id} .steps button`, (b) => b.length);
-      for (let n = 1; n <= count; n += 1) {
-        if (n > 1) { await page.locator(`#${id} .steps button`).nth(n - 1).click(); await page.waitForTimeout(80); }
-        const min = await minLabel(page, id);
-        if (min < 11) small.push(`${id}/${n}: ${min.toFixed(1)} px`);
-      }
-    }
-    assert(!small.length, "labels under 11 px: " + small.join(", "));
-  }, { viewport });
-}
-
-for (const width of [390, 681, 844, 1024]) {
+for (const width of [390, 681, 844, 1024, 1440]) {
   await check(`Every numbered marker has a visible legend item · ${width}px`, async (page) => {
     const bad = [];
     for (const id of ALL) {
@@ -434,21 +512,23 @@ for (const width of [390, 681, 844, 1024]) {
   }, { viewport: { width, height: width === 844 ? 390 : 900 } });
 }
 
-await check("Labels stay at 11 px or more while the window shrinks 540 → 320 px without reload", async (page) => {
-  const small = [];
-  for (const id of ALL) {
-    await page.setViewportSize({ width: 540, height: 844 });
-    await open(page, id + "/1");
-    await page.waitForTimeout(80);
-    for (let width = 530; width >= 320; width -= 10) {
-      await page.setViewportSize({ width, height: 844 });
-      await page.waitForTimeout(60);
-      const min = await minLabel(page, id);
-      if (min < 11) { small.push(`${id} at ${width}px: ${min.toFixed(1)} px`); break; }
-    }
+await check("Lesson 06 keeps readable labels after 680 → 676 → 320 px without reload (Tech Lead case)", async (page) => {
+  await open(page, "products/1");
+  const sizes = [];
+  for (const width of [676, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await settle(page); await settle(page);
+    sizes.push((await page.evaluate(measureLesson, "products")).min);
   }
-  assert(!small.length, "labels under 11 px after resizing: " + small.join(", "));
-}, { viewport: { width: 540, height: 844 } });
+  assert(sizes.every((s) => s >= 11), "lesson 06 label sizes " + sizes.join(" → "));
+}, { viewport: { width: 680, height: 844 } });
+
+await check("667×375 landscape: lesson 07 step 1 labels are readable (Tech Lead case)", async (page) => {
+  await open(page, "memory-precision/1");
+  await settle(page);
+  const m = await page.evaluate(measureLesson, "memory-precision");
+  assert(m.min >= 11, `min ${m.min} px "${m.minText}"`);
+}, { viewport: { width: 667, height: 375 } });
 
 await check("Labels stay at 11 px after widening, a step change, then shrinking 1 px at a time (lesson 05)", async (page) => {
   await open(page, "stack/1");
@@ -458,9 +538,9 @@ await check("Labels stay at 11 px after widening, a step change, then shrinking 
   const small = [];
   for (let width = 343; width >= 320; width -= 1) {
     await page.setViewportSize({ width, height: 844 });
-    await page.waitForTimeout(50);
-    const min = await minLabel(page, "stack");
-    if (min < 11) small.push(`${width}px: ${min.toFixed(2)} px`);
+    await settle(page);
+    const m = await page.evaluate(measureLesson, "stack");
+    if (m.min < 11) small.push(`${width}px: ${m.min} px`);
   }
   assert(!small.length, "labels under 11 px: " + small.join(", "));
 }, { viewport: { width: 332, height: 844 } });

@@ -247,7 +247,7 @@
     const k = 11;
     const focusFit = c.step === 0;
     // Desktop: memory on the left, transfer on the right. Phone: transfer below.
-    const box = S.place(p.compact ? -80 : -230, p.compact ? -20 : 70, 120, 120, 0);
+    const box = S.place(p.narrow ? -80 : -230, p.narrow ? -20 : 70, 120, 120, 0);
     let z = 0;
     const segs = [["weights", WORK.weights, "Weights · 8 GB"], ["kv", WORK.kv, "KV cache · 3 GB"], ["work", WORK.work, "Workspace · 1 GB"]];
     segs.forEach(([tone, gb, text], i) => {
@@ -261,8 +261,8 @@
     if (!fits) p.line([box.x, box.y + 120, mem * k], [box.x + 120, box.y + 120, mem * k], { key: "cap-line", cls: "sa-wire", sig: "cap" + mem });
     p.pill({ key: "fit", at: [box.x + 60, box.y + 60, 12 * k], dx: 0, dy: -70, text: ["Does it fit?", fits ? "Yes · " + (mem - 12) + " GB free" : "No · " + (12 - mem) + " GB short"], tone: fits ? "pass" : "stop", fs: 14, sig: "fit" + fits });
     // Transfer: HBM → compute, fixed 4 GB.
-    const hb = S.place(p.compact ? -150 : 120, p.compact ? 330 : 70, 70, 70, 54);
-    const cu = S.place(p.compact ? 60 : 330, p.compact ? 330 : 70, 80, 80, 54);
+    const hb = S.place(p.narrow ? -150 : 120, p.narrow ? 330 : 70, 70, 70, 54);
+    const cu = S.place(p.narrow ? 60 : 330, p.narrow ? 330 : 70, 80, 80, 54);
     p.block({ key: "hbm", ...hb, z: 0, tone: c.step === 1 ? "kv" : "base", top: "HBM", fs: 14, dim: focusFit });
     p.block({ key: "compute", ...cu, z: 0, tone: c.step === 1 ? "active" : "base", top: "Compute", fs: 13, dim: focusFit });
     const pipe = [[hb.x + 35, hb.y + 35, 27], [cu.x + 40, cu.y + 40, 27]];
@@ -280,9 +280,9 @@
   function drawPrecision(p, c) {
     const int4 = c.fmt === "int4";
     const compute = c.step === 3;
-    const left = p.compact ? -150 : -250;
+    const left = p.narrow ? -150 : -250;
     p.caption({ key: "h-store", at: [left - 30, -150], text: "WEIGHT STORAGE", tone: "strong", fs: 15, anchor: "middle" });
-    p.caption({ key: "h-comp", at: [p.compact ? 120 : 230, -150], text: "COMPUTE / ACCUMULATION", tone: "strong", fs: 15, anchor: "middle" });
+    p.caption({ key: "h-comp", at: [p.narrow ? 120 : 230, -150], text: "COMPUTE / ACCUMULATION", tone: "strong", fs: 15, anchor: "middle" });
     const cube = (u, v, key, tone, top, sig) => p.block({ key, ...S.place(u, v, 30, 30, 18), z: 0, tone, top, fs: 10, dim: compute, sig });
     const rowV = (row) => -80 + row * 62;
     weights.forEach((w, row) => {
@@ -302,10 +302,10 @@
     }
     p.caption({ key: "bytes", at: [left + 27, rowV(4) + 70], text: int4 ? "2 bytes + 2-byte scale" : "8 bytes · 4 × 2 bytes", tone: "active", fs: 15 });
     // Compute column.
-    const cu = p.compact ? [60, 260] : [150, 320];
+    const cu = p.narrow ? [60, 260] : [150, 320];
     const mul = S.place(cu[0], 30, 90, 90, 46);
     const acc = S.place(cu[1], 30, 70, 70, 46);
-    if (p.compact) { Object.assign(mul, S.place(120, -40, 90, 90, 46)); Object.assign(acc, S.place(120, 150, 70, 70, 46)); }
+    if (p.narrow) { Object.assign(mul, S.place(120, -40, 90, 90, 46)); Object.assign(acc, S.place(120, 150, 70, 70, 46)); }
     p.block({ key: "mul", ...mul, z: 0, tone: compute ? "active" : "base", top: "× FP16", fs: 14, dim: !compute });
     p.block({ key: "acc", ...acc, z: 0, tone: compute ? "ink" : "base", top: "Σ FP32", fs: 14, dim: !compute });
     const from = [...S.iso(left + 90, 40), 9];
@@ -383,7 +383,7 @@
       const KV_V = -205, TOK_V = 205, M_V = 10;
       const busy = c.step >= 1 && c.step <= 4;
       const cube = (key, u, v, h, tone, top, sig) => p.block({ key, ...S.place(u, v, 44, 44, h), z: 0, tone, top, fs: 11, sig });
-      p.caption({ key: "kv-cap", at: p.compact ? [U(0) - 30, KV_V - 50] : [U(0) - 60, KV_V - 6], text: "KV CACHE", tone: "kv", fs: 14, anchor: p.compact ? "start" : "end" });
+      p.caption({ key: "kv-cap", at: p.narrow ? [U(0) - 30, KV_V - 50] : [U(0) - 60, KV_V - 6], text: "KV CACHE", tone: "kv", fs: 14, anchor: p.narrow ? "start" : "end" });
       for (let i = 0; i < 6; i += 1) {
         const on = i < kvCount;
         cube("kv" + i, U(i), KV_V, on ? 26 : 3, on ? "kv" : "ghost", on ? "p" + (i + 1) : null, on ? "on" : "off");
@@ -394,7 +394,7 @@
         const has = i < tokens.length;
         cube("tok" + i, U(i), TOK_V, has ? 16 : 2, has ? (i < 3 ? "base" : "active") : "ghost", has ? tokens[i] : null, has ? tokens[i] : "none");
       }
-      p.caption({ key: "tok-cap", at: p.compact ? [U(0) - 30, TOK_V + 50] : [U(0) - 60, TOK_V - 4], text: "TOKENS", tone: "strong", fs: 14, anchor: p.compact ? "start" : "end" });
+      p.caption({ key: "tok-cap", at: p.narrow ? [U(0) - 30, TOK_V + 50] : [U(0) - 60, TOK_V - 4], text: "TOKENS", tone: "strong", fs: 14, anchor: p.narrow ? "start" : "end" });
       const tokTop = (i) => [...S.iso(U(i), TOK_V), 16];
       const modelTop = (i) => [...S.iso(U(i) * 0.55, M_V), 44];
       const kvTop = (i) => [...S.iso(U(i), KV_V), 26];
@@ -415,7 +415,7 @@
       // Next-token distribution beside the token row.
       if (c.step >= 2 && c.step <= 4) {
         const o = outputs[c.step - 2];
-        const bx = p.compact ? -300 : U(5) + 60, by = p.compact ? TOK_V + 150 : TOK_V - 80;
+        const bx = p.narrow ? -300 : U(5) + 60, by = p.narrow ? TOK_V + 150 : TOK_V - 80;
         p.caption({ key: "dist-cap", at: [bx, by - 12], text: "next token · pick “" + o.token + "”", fs: 12, anchor: "start", sig: o.token });
         o.dist.forEach(([word, prob], i) => {
           p.rect({ key: "bar" + i, x: bx, y: by + i * 26, w: 40 + prob * 200, h: 20, tone: i === 0 ? "active" : "base", text: word + " " + prob.toFixed(2), fs: 12, sig: word });
@@ -428,7 +428,7 @@
           const col = i % 8, row = Math.floor(i / 8);
           p.block({ key: "req" + i, ...S.place(U(5) + 90 + col * 13 - row * 6, TOK_V - 60 + row * 13, 9, 9, 10), z: 0, tone: "active", sig: "b" });
         }
-        p.pill({ key: "batch-l", at: p.compact ? [U(1), TOK_V + 150] : [U(5) + 140, TOK_V - 110], dy: 0, leader: false, text: [n + (n === 1 ? " token" : " tokens") + " per", "weight read"], tone: n === 1 ? "kv" : "active", fs: 13, sig: "n" + n });
+        p.pill({ key: "batch-l", at: p.narrow ? [U(1), TOK_V + 150] : [U(5) + 140, TOK_V - 110], dy: 0, leader: false, text: [n + (n === 1 ? " token" : " tokens") + " per", "weight read"], tone: n === 1 ? "kv" : "active", fs: 13, sig: "n" + n });
       }
       // Timeline below the token row.
       const y0 = TOK_V + 70, x0 = -300, scaleX = 1.7;
@@ -540,7 +540,7 @@
       if (after) p.pill({ key: "sum", at: [260, 80, 60], dx: 0, dy: -120, text: ["2 + 3 = 5 on both"], tone: "pass", fs: 14 });
       // Scaling bars (screen space).
       if (c.step === 5) {
-        const y = p.compact ? 380 : -250, x = p.compact ? -260 : 150, k = 3.4;
+        const y = p.narrow ? 380 : -250, x = p.narrow ? -260 : 150, k = 3.4;
         const comm = c.path === "fast" ? 8 : 30;
         p.caption({ key: "sc1", at: [x, y - 10], text: "1 GPU", fs: 12, anchor: "start" });
         p.rect({ key: "one", x, y, w: 100 * k, h: 18, tone: "ink", text: "compute 100 ms" });
