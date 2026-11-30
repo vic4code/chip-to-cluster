@@ -169,3 +169,9 @@
 .sa-callouts li[data-tone="stop"] b { background: #a5251f; }
 .sa-callouts li[data-tone="log"] b, .sa-callouts li[data-tone="kv"] b { background: #356283; }
 .sa-callouts li[data-tone="light"] b, .sa-callouts li[data-tone="muted"] b { background: #fffaf2; color: var(--ink); border: 1px solid #6f5f53; }
+
+/* Narrow diagram (also in landscape or a side-by-side layout wider than 680 px): stack the status and legend under the drawing. */
+.sa-canvas.sa-compact { padding: 40px 0 0 !important; }
+.sa-canvas.sa-compact .scene-state { position: static; justify-self: start; margin: 0 8px 6px; }
+.sa-canvas.sa-compact .sa-legend { position: static; max-width: none; justify-content: flex-start; padding: 0 8px 8px; }
+.sa-canvas.sa-compact .sa-svg { max-height: none; }

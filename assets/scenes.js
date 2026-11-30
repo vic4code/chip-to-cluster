@@ -473,6 +473,8 @@
       }
       box = String(resolve(box, c));
       scene.svgEl.setAttribute("viewBox", box);
+      if (scene.compact) sceneHost.classList.add("sa-compact");
+      else sceneHost.classList.remove("sa-compact");
       const minFor = (viewBox) => {
         const width = sceneHost.clientWidth || Math.max(240, window.innerWidth - 44);
         return LABEL_PX * Number(viewBox.split(/\s+/)[2]) / width;
