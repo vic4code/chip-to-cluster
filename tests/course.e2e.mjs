@@ -411,6 +411,51 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }
   }, { viewport });
 }
 
+const minLabel = (page, id) => page.$eval(`#${id} .visual-cell`, (cell) => Math.min(...[...cell.querySelectorAll("svg text, svg tspan")]
+  .filter((t) => !t.children.length && t.textContent.trim() && t.getBoundingClientRect().height > 0)
+  .map((t) => { const svg = t.closest("svg"); return parseFloat(getComputedStyle(t).fontSize) * svg.getBoundingClientRect().width / svg.viewBox.baseVal.width; })));
+const markerBalance = (page, id) => page.$eval(`#${id} .visual-cell`, (cell) => {
+  const shown = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden"; };
+  const markers = [...cell.querySelectorAll("svg .sa-marker")].filter(shown).length;
+  const items = [...cell.querySelectorAll(".sa-callouts li")].filter(shown).length;
+  return [markers, items];
+});
+
+for (const width of [390, 681, 844, 1024]) {
+  await check(`Every numbered marker has a visible legend item · ${width}px`, async (page) => {
+    const bad = [];
+    for (const id of ALL) {
+      await open(page, id + "/2");
+      await page.waitForTimeout(80);
+      const [markers, items] = await markerBalance(page, id);
+      if (markers !== items) bad.push(`${id}: ${markers} markers, ${items} legend items`);
+    }
+    await open(page, "data-protection/2");
+    await toggle(page, "data-protection", "Expired");
+    await page.waitForTimeout(80);
+    const [m, i] = await markerBalance(page, "data-protection");
+    if (m !== i) bad.push(`data-protection Expired: ${m} markers, ${i} legend items`);
+    assert(!bad.length, bad.join("; "));
+  }, { viewport: { width, height: width === 844 ? 390 : 900 } });
+}
+
+await check("Labels stay at 11 px or more while the window shrinks 540 → 320 px without reload", async (page) => {
+  const small = [];
+  for (const id of ALL) {
+    await page.setViewportSize({ width: 540, height: 844 });
+    await open(page, id + "/1");
+    await page.waitForTimeout(80);
+    for (let width = 530; width >= 320; width -= 10) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.waitForTimeout(30);
+    }
+    await page.waitForTimeout(150);
+    const min = await minLabel(page, id);
+    if (min < 11) small.push(`${id}: ${min.toFixed(1)} px`);
+  }
+  assert(!small.length, "labels under 11 px after resizing: " + small.join(", "));
+}, { viewport: { width: 540, height: 844 } });
+
 await check("Phone 390×844: after Next, the diagram is on screen in all 14 lessons", async (page) => {
   const hidden = [];
   for (const id of ALL) {

@@ -1303,6 +1303,19 @@ function routeChapter() {
 
 window.addEventListener("hashchange",routeChapter);
 phone.addEventListener("change",() => phoneLabels(activeLesson?.scene));
+// Re-check the hand-drawn scenes whenever their rendered width changes, not only at the 680 px breakpoint.
+if ("ResizeObserver" in window) {
+  const labelWidths = new Map();
+  const watcher = new ResizeObserver((entries) => {
+    for (const { target, contentRect } of entries) {
+      const width = Math.round(contentRect.width);
+      if (!width || Math.abs(width - (labelWidths.get(target) ?? 0)) < 2) continue;
+      labelWidths.set(target, width);
+      if (activeLesson?.scene === target) phoneLabels(target);
+    }
+  });
+  for (const id of toolkitScenes) watcher.observe($(id));
+}
 document.addEventListener("keydown",(event) => {
   if (!activeLesson.getSteps || !["ArrowLeft","ArrowRight"].includes(event.key) ||
       event.altKey || event.metaKey || event.ctrlKey || event.shiftKey ||

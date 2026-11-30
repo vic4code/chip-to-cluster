@@ -533,19 +533,19 @@
     });
 
     if ("ResizeObserver" in window) {
-      let lastWidth = 0;
+      // Width at the last redraw (0 = drawn while hidden). Only a redraw updates it, so a slow
+      // resize in small steps still triggers a redraw once the total change is large enough.
+      let drawnWidth = 0;
       new ResizeObserver(([entry]) => {
         const width = entry.contentRect.width;
-        const compact = width > 0 ? width < 560 : phoneQuery.matches;
-        // Redraw when the layout mode changes, or on phones when the lesson first becomes visible
-        // (hidden lessons cannot be measured, so their labels were sized from the window width).
-        const shown = compact && lastWidth === 0 && width > 0;
-        const resized = compact && lastWidth > 0 && Math.abs(width - lastWidth) > 24;
-        if (width > 0) lastWidth = width;
-        if (compact !== scene.compact || shown || resized) {
+        if (!width) return;
+        const compact = width < 560;
+        const stale = compact && (drawnWidth === 0 || Math.abs(width - drawnWidth) > 12);
+        if (compact !== scene.compact || stale) {
           scene.compact = compact;
+          drawnWidth = width;
           render(false);
-        }
+        } else if (!compact) drawnWidth = width;
       }).observe(sceneHost);
     }
 
