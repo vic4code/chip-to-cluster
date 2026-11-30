@@ -295,10 +295,10 @@
           if (c.step === 1) p.span({ key: "skip-span", from: [-360, 150], to: [-120, 150], tone: "active" });
           if (c.step === 2) p.span({ key: "skip-span", from: [-112, 150], to: [360, 150], tone: "active" });
           const onEdge = skip.node === "edge";
-          p.pill({ key: "skip", at: onEdge ? front(DP.edge, 0) : top(DP[skip.node]), dx: onEdge ? 150 : 70, dy: onEdge ? 170 : -110, rot: onEdge ? { dx: -80, dy: 30, anchor: "end" } : { dx: 70, dy: 0, anchor: "start" }, text: skip.pill, tone: "muted", fs: 13, sig: "skip" + c.step });
+          p.pill({ key: "skip", at: onEdge ? front(DP.edge, 0) : top(DP[skip.node]), dx: onEdge ? 190 : 70, dy: onEdge ? 175 : -110, rot: onEdge ? { dx: -80, dy: 30, anchor: "end" } : { dx: 70, dy: 0, anchor: "start" }, text: skip.pill, tone: "muted", fs: 13, sig: "skip" + c.step });
         }
         p.pill({ key: "cert", at: top(DP.edge), dx: 10, dy: -110, rot: { dx: 60, dy: 0, anchor: "start" }, text: ["certificate", certs[c.cert].label], tone: "stop", fs: 13, sig: c.cert });
-        p.pill({ key: "refused", at: front(DP.browser, 0), dx: 70, dy: 110, rot: { dx: -80, dy: -20, anchor: "end" }, leader: false, text: ["Connection refused by the browser", "Certificate rejected · no application data sent"], tone: "stop", fs: 13, sig: "refused" });
+        p.pill({ key: "refused", at: front(DP.browser, 0), dx: 130, dy: 110, rot: { dx: -80, dy: -20, anchor: "end" }, leader: false, text: ["Connection refused by the browser", "Certificate rejected · no application data sent"], tone: "stop", fs: 13, sig: "refused" });
         return;
       }
       const hop1 = [center(DP.browser, 0), center(DP.edge, 0)];
