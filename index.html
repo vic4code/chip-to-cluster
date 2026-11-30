@@ -23,7 +23,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -->
-<html lang="en" data-type="software"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Systems Anatomy | From CPU to GPU</title><meta name="description" content="Explore CPU scheduling, AI requests, GPU drivers and accelerator generations in seven interactive lessons."><meta name="page-type" content="software"><meta name="site-kind" content="software">
+<html lang="en" data-type="software"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Systems Anatomy | From CPU to GPU</title><meta name="description" content="Explore CPU scheduling, AI requests, the GPU software stack, memory and precision, GPU links, and defensive security in fourteen interactive lessons."><meta name="page-type" content="software"><meta name="site-kind" content="software">
 <style>
 
 
@@ -319,29 +319,11 @@ button:not(:disabled):active { transform: translateY(1px); }
 .footnav #prev-chapter { margin-right: auto; }
 .complete-button[aria-pressed="true"] { background: var(--mint); color: var(--green); border-color: #a3bdb0; }
 footer { margin-top: 17px; }
-.stack-visual { display: grid; justify-items: center; gap: 12px; }
-.stack-visual #layers { width: min(100%,560px); display: grid; padding: 0; overflow: visible; border: 0; background: transparent; gap: 9px; }
-.stack-visual #layers button {
-  min-height: 56px; padding: 10px 14px; box-shadow: 0 4px 0 #b9cabe; border-color: #b4c9be;
-  text-align: left; font-weight: 680;
-}
-.stack-visual #layers button[aria-pressed="true"] { border-color: var(--green); box-shadow: 0 4px 0 #0f4234; }
-.stack-note { margin: 0; }
 #product-grid h3 { font-size: .95rem; margin-bottom: 7px; }
 #product-grid .module { padding: 10px; }
 #product-grid button { min-height: 44px; font-size: .81rem; }
 #product-grid .name-list button span { display: flex; flex-wrap: wrap; }
 #product-grid .name-list button small { font-size: .7rem; }
-.tech-diagram { display: grid; align-content: center; justify-items: stretch; gap: 16px; width: min(100%,480px); margin: auto; }
-.tech-diagram h2 { font-size: 1.45rem; text-align: center; }
-.tech-path { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
-.tech-path li {
-  min-height: 46px; display: grid; place-items: center; position: relative; text-align: center; padding: 8px;
-  background: var(--panel); border: 1px solid #a9c2b5; border-radius: 7px; box-shadow: 0 3px 0 #bbcdc1;
-  font-weight: 680;
-}
-.tech-path li:first-child { background: var(--green); color: white; }
-.tech-path li + li::before { content: ''; position: absolute; width: 2px; height: 10px; bottom: 100%; left: 50%; background: #76a590; }
 .cookbook-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
 .cookbook-grid .subsection { margin: 0; border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 14px; }
 .cookbook-grid .subsection .card { border: 0; padding: 0; }
@@ -418,7 +400,8 @@ footer { margin-top: 17px; }
 .top-links a[aria-current="page"] { background: var(--green); color: white; border-radius: 7px; padding-inline: 15px; min-height: 38px; }
 .top-links a[aria-current="page"]:hover { background: #8f3824; text-decoration: none; }
 @media (max-width: 880px) { .top-links { flex: unset; } }
-</style></head>
+</style>
+<link rel="stylesheet" href="assets/scenes.css"></head>
 <body><div class="wrap">
 <a class="skip-link" id="skip-link" href="#main">Skip to lesson</a>
 <header class="course-top">
@@ -476,8 +459,6 @@ footer { margin-top: 17px; }
 <div class="panel"><p id="gpu-index" class="eyebrow">Step 1 of 5</p><h3 id="gpu-title">Send the order</h3><p id="gpu-copy">The client sends an API request to the AI server.</p><p id="gpu-state"></p><div class="controls"><button id="gpu-back">Back</button><button id="gpu-next">Next step</button><button id="gpu-play" class="primary" aria-pressed="false">Play request</button></div></div>
 </div>
 <div class="steps" id="gpu-steps" aria-label="GPU request steps"></div>
-<div class="subsection"><h3>Same job, two software stacks</h3><div class="controls" id="vendor-steps" aria-label="GPU platform"></div>
-<div class="grid facts"><div class="card module name-list" id="layers"></div><div class="card module"><h3 id="layer-title"></h3><p id="layer-copy"></p><a id="layer-source">Documentation</a></div></div></div>
 <div class="card module subsection"><h3>Where nvdriver fits</h3><p>QuixiAI's third-party Linux kernel driver aims to replace NVIDIA's main kernel module while retaining compatible NVIDIA user-space libraries. The project reports testing on physical Tesla V100s and lists several other GPU families as awaiting physical tests. Its V100 prompt-processing result measures prefill work in one test, so overall latency needs its own measurement.</p><a href="https://github.com/QuixiAI/nvdriver#readme">nvdriver README and benchmarks</a></div>
 <details class="checkpoint"><summary>Checkpoint · Which layer changes when you install nvdriver?</summary><p>The main NVIDIA Linux kernel driver. The physical GPU and the CUDA user-space libraries remain part of the same stack.</p></details>
 </section>
@@ -492,7 +473,6 @@ footer { margin-top: 17px; }
 <div class="card module facts"><h3 id="model-title"></h3><p id="model-copy"></p><a id="model-source">Official specifications</a></div>
 <details class="checkpoint"><summary>Where do GeForce RTX and Radeon fit?</summary><p>GeForce RTX and Radeon RX are desktop graphics lines that can also run supported local AI workloads. Examples include RTX 4090 (Ada Lovelace, 24 GB), RTX 5090 (Blackwell, 32 GB), RX 7900 XTX (RDNA 3, 24 GB), and RX 9070 XT (RDNA 4, 16 GB). Check the exact device and software support.</p><p><a href="https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5090.html">NVIDIA RTX 5090</a> · <a href="https://www.amd.com/en/products/graphics/desktops/radeon/9000-series/amd-radeon-rx-9070xt.html">AMD RX 9070 XT</a></p></details>
 <details class="checkpoint"><summary>What are Vera Rubin NVL72 and AMD Helios?</summary><p>Rack-scale systems combine GPUs, CPUs, GPU links, networking and cooling. NVLink and UALink connect GPUs inside supported systems. A rack system name refers to a group of parts, while a GPU model identifies one accelerator.</p><p><a href="https://www.nvidia.com/en-gb/data-center/vera-rubin-nvl72/">Vera Rubin NVL72</a> · <a href="https://newsroom.amd.com/news/amd-advances-instinct-mi400-series-ai-scientific-computing/">AMD Helios and MI400</a></p></details>
-<div class="subsection"><h3>Choose a technology</h3><div class="controls" id="tech-steps"></div><div class="card module facts"><h3 id="tech-title"></h3><p id="tech-copy"></p><a id="tech-source">Documentation</a></div></div>
 <details class="checkpoint"><summary>Checkpoint · The model does not fit. What do you look up first?</summary><p>Memory capacity in GB. A 70B model at two bytes per parameter needs about 140 GB for its weights alone. The KV cache and runtime need additional memory. Bandwidth in TB/s describes how quickly memory can feed work to the chip.</p></details>
 </section>
 
@@ -500,8 +480,8 @@ footer { margin-top: 17px; }
 <div class="lesson-head"><p class="eyebrow">Learning cookbook</p><h2>Learn one mechanism at a time</h2><p>Start with one question you can answer after a short lesson. Use the same structure for systems, AI infrastructure, and security.</p></div>
 <div class="card module"><h3>Recipe for a new lesson</h3><ol><li>Write one learning goal and list any prerequisites.</li><li>Pick a familiar analogy. State where it stops matching reality.</li><li>Draw one system and show three to five changes in its state.</li><li>Explain one real case and give one measure that could test the explanation.</li><li>Answer a checkpoint from memory, then cite the primary sources.</li></ol><p><a href="https://github.com/vic4code/systems-anatomy/blob/main/Learning%20Recipe%20Template.md">Reusable learning recipe template</a></p></div>
 <div class="subsection"><h3>CPU &amp; operating systems</h3><div class="card module"><p>Start with process, scheduling, address space, and concurrency in <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/">Operating Systems: Three Easy Pieces</a>. Use <a href="https://www.nand2tetris.org/">Nand to Tetris</a> if you want to see how a CPU is built from logic. The <a href="https://training.linuxfoundation.org/certification/linux-foundation-certified-sysadmin-lfcs/">LFCS objectives</a> give you a practical Linux operations track.</p></div></div>
-<div class="subsection"><h3>GPU &amp; AI infrastructure</h3><div class="card module"><p>Read the <a href="https://www.nvidia.com/en-gb/learn/certification/ai-infrastructure-operations-associate/">NVIDIA NCA-AIIO blueprint</a> for accelerated computing, architecture, software, and operations. Pair it with the <a href="https://www.amd.com/en/developer/resources/technical-articles/2026/announcing-the-rocm-certification-program.html">AMD ROCm Associate curriculum</a> for GPU programming, profiling, and multi-GPU work.</p></div></div>
-<div class="subsection"><h3>Security foundations and defense</h3><div class="card module"><ol>
+<div class="subsection"><h3>GPU &amp; AI infrastructure</h3><div class="card module"><p>Read the <a href="https://www.nvidia.com/en-gb/learn/certification/ai-infrastructure-operations-associate/">NVIDIA NCA-AIIO blueprint</a> for accelerated computing, architecture, software, and operations. Pair it with the <a href="https://www.amd.com/en/developer/resources/technical-articles/2026/announcing-the-rocm-certification-program.html">AMD ROCm Associate curriculum</a> for GPU programming, profiling, and multi-GPU work.</p><p>Practise in order: <a href="#/stack/1">the GPU software stack</a>, <a href="#/memory-precision/1">memory, bandwidth and precision</a>, <a href="#/prefill-decode/1">prefill and decode</a>, then <a href="#/gpu-links/1">two GPUs on one job</a>.</p></div></div>
+<div class="subsection"><h3>Security foundations and defense</h3><div class="card module"><p>Interactive lessons 10–14 follow one fictional document-sharing service: <a href="#/trust-boundaries/1">trust boundaries</a>, <a href="#/access-control/1">sign-in and permission</a>, <a href="#/data-protection/1">data in transit, in use and at rest</a>, <a href="#/incident-response/1">incident response</a> and <a href="#/rag-isolation/1">RAG isolation</a>. Defensive concepts only.</p><ol>
 <li><strong>Network and OS.</strong> Trace DNS, TCP, and HTTP using <a href="https://cs144.github.io/">Stanford CS144</a> and study protection in <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/">OSTEP</a>.</li>
 <li><strong>Core domains.</strong> Use the <a href="https://www.isc2.org/certifications/cc/cc-certification-exam-outline">ISC2 CC outline</a> to organize identity, access, network, cloud, and security operations.</li>
 <li><strong>Web defense.</strong> Turn a security control into a testable requirement with <a href="https://asvs.owasp.org/">OWASP ASVS</a>. Example output: a checklist for who may read or change a shared document.</li>
@@ -511,6 +491,9 @@ footer { margin-top: 17px; }
 <nav class="footnav" id="lesson-navigation" aria-label="Previous and next chapter"><a id="prev-chapter"></a><a id="next-chapter"></a></nav>
 <footer>Hardware positions and timing are teaching illustrations. <a href="https://github.com/wheresryan22/anatomy">Anatomy toolkit</a><a href="https://byte-sized-algorithms.vercel.app/">Lesson inspiration: Algo Lab</a><a href="https://github.com/vic4code/systems-anatomy">Source repository</a></footer>
 </main></div></div>
+<script src="assets/scenes.js"></script>
+<script src="assets/lessons-gpu.js"></script>
+<script src="assets/lessons-security.js"></script>
 <script>const trace={"duration":1200,"core":[[0,20,"w1"],[110,200,"b"],[300,350,"b"],[470,500,"b"],[500,520,"w2"],[520,530,"tool"],[550,620,"tool"],[640,650,"w2"],[730,790,"b"],[900,905,"w1"],[1195,1200,"w2"]],"net":[[20,30,"net"],[476,490,"net"],[640,650,"net"],[889,900,"net"],[1182,1195,"net"]],"cloudWork":[[50,476,"cloud"],[670,889,"cloud"],[901,1182,"cloud"]],"diskWork":[[530,550,"tool"]],"control":{"terminal":[0,0],"cpu":[113.18529962702826,29.25374741246614],"ram":[219.4690565938718,56.72372973880621],"disk":[325.7528135607154,84.19371206514634],"network":[440.31842171978053,113.80421249483763],"cloud":[596.2932858399536,154.11730344128486]}};
 const $ = (id) => document.getElementById(id);
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -657,7 +640,7 @@ function showTime(time) {
   const [x,y] = trace.control[station];
   carriage.style.transform = "translate("+x+"px,"+y+"px)";
   flowArt.querySelectorAll("[data-station]").forEach((node)=>node.classList.toggle("current",node.dataset.station===station));
-  $("time").textContent = time.toLocaleString("en-US") + " ms";
+  $("time").textContent = "t = " + time.toLocaleString("en-US") + " ms since send";
   $("request-title").textContent = title;
   $("request-copy").textContent = copy;
   $("request-state").textContent = "Local logical CPU: " + (runners[runner] ?? "idle or doing other work");
@@ -751,39 +734,9 @@ $("gpu-play").addEventListener("click",()=>{
 });
 showGpu(0,false);
 
-const cuda = "https://docs.nvidia.com/cuda/cuda-programming-guide/01-introduction/cuda-platform.html";
-const hip = "https://rocm.docs.amd.com/projects/HIP/en/latest/what_is_hip.html";
-const vllm = "https://docs.vllm.ai/en/latest/getting_started/installation/gpu/";
 const hgx = "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/components.html";
 const mi = "https://rocm.docs.amd.com/projects/ai-ecosystem/en/latest/optimization/workload-optimization.html";
-const cdna = "https://www.amd.com/en/technologies/cdna.html";
 const rubin = "https://developer.nvidia.com/blog/inside-nvidia-rubin-gpu-architecture-powering-the-era-of-agentic-ai/";
-const host = ["Inference engine / framework","vLLM or PyTorch","vLLM serves an LLM. PyTorch is a framework for defining and running model operations. Both need builds suited to the selected GPU software stack.",vllm];
-const layers = [
-  [host,["GPU software platform","CUDA","CUDA provides NVIDIA's GPU programming interface, runtime, compiler, and libraries.",cuda],["Linux kernel driver","NVIDIA GPU kernel module","This layer manages GPU resources. nvdriver is an alternative for the main NVIDIA kernel module. NVIDIA also publishes its official open GPU kernel modules.","https://github.com/NVIDIA/open-gpu-kernel-modules"],["Accelerator","NVIDIA GPU","A physical GPU such as H100 or B200 does the compute. Dedicated GPU memory holds its data.",hgx]],
-  [host,["GPU software platform","ROCm and HIP","ROCm is AMD's GPU software platform. HIP is one programming interface and can help developers port source code written for CUDA.",hip],["Linux kernel driver","amdgpu","Linux uses amdgpu to manage supported AMD GPU hardware, including compute support via KFD.","https://docs.kernel.org/gpu/amdgpu/index.html"],["Accelerator","AMD GPU","AMD Instinct is the data-center accelerator family. MI300X and MI355X are examples.",cdna]]
-];
-let vendor = 0;
-let layerIndex = 2;
-let layerButtons = [];
-const vendorButtons = buttons("vendor-steps",["NVIDIA","AMD"],showVendor);
-function showLayer(index) {
-  layerIndex = index;
-  const [kind,name,description,link] = layers[vendor][index];
-  $("layer-title").textContent = name + " · " + kind;
-  $("layer-copy").textContent = description;
-  $("layer-source").href = link;
-  press(layerButtons,index);
-}
-function showVendor(index) {
-  vendor = index;
-  board.dataset.vendor = index === 1 ? "amd" : "nvidia";
-  press(vendorButtons,index);
-  $("layers").replaceChildren();
-  layerButtons = buttons("layers",layers[vendor].map(([kind,name])=>kind+" · "+name),showLayer);
-  showLayer(layerIndex);
-}
-showVendor(0);
 
 const products = [
   ["nvidia","V100","Volta",32,"HBM2","Volta introduced Tensor Cores for matrix operations. The nvdriver project tested physical V100s. This entry uses the 32 GB variant.","https://images.nvidia.com/content/technologies/volta/pdf/tesla-volta-v100-datasheet.pdf"],
@@ -825,23 +778,6 @@ function showProduct(index) {
 }
 showProduct(0);
 
-const topics = [
-  ["VRAM & HBM","Does the work fit?","VRAM is GPU memory. HBM is a high-bandwidth stacked memory technology. Capacity in GB tells you what fits. Bandwidth in TB/s tells you how much data can move per second.",hgx],
-  ["Matrix hardware","How quickly can it do the math?","NVIDIA Tensor Cores and AMD Matrix Cores are specialized hardware for operations such as matrix multiplication. Supported precision and throughput depend on the GPU.",cdna],
-  ["FP8 / FP4","Can each number take less space?","Lower precision can reduce memory use and improve throughput where hardware and software support the format. NVFP4 and MXFP4 are distinct formats. Measure model quality as well as speed.",mi],
-  ["GPU links","Can several GPUs share the job?","NVLink, xGMI and UALink move data between GPUs in compatible systems. NCCL and RCCL organize exchanges such as reductions and broadcasts. The link and the library solve different parts of the problem.","https://rocm.docs.amd.com/projects/rccl/en/latest/"],
-  ["Prefill / decode","Why does the first token feel different?","Prefill reads the prompt and builds the KV cache. Decode reuses that cache to generate tokens one step at a time. Measure time to first token and output tokens per second separately.",rubin],
-  ["Partitioning","How can several jobs share one GPU?","NVIDIA MIG allocates isolated GPU instances on supported devices. AMD Instinct also offers model-specific compute and memory partitioning options.","https://www.nvidia.com/en-gb/technologies/multi-instance-gpu/"],
-];
-const techButtons = buttons("tech-steps",topics.map(([name])=>name),showTech);
-function showTech(index) {
-  const [,title,copy,link] = topics[index];
-  $("tech-title").textContent = title;
-  $("tech-copy").textContent = copy;
-  $("tech-source").href = link;
-  press(techButtons,index);
-}
-showTech(0);
 
 function make(tag, className, copy) {
   const element = document.createElement(tag);
@@ -867,40 +803,29 @@ $("silicon-art").append(runningThread);
 contextPanel.prepend(contextTitle);
 newLesson("context-switch", contextBlock);
 
-const stackBlock = $("vendor-steps").closest(".subsection");
-const stackPanel = $("layer-copy").parentElement;
-stackPanel.classList.add("panel");
-stackPanel.prepend($("vendor-steps"));
-const stackVisual = make("div", "stack-visual");
-stackVisual.append(make("p", "workbench-step stack-note", "From software to hardware"), $("layers"));
-newLesson("stack", stackBlock);
 const nvdriverNote = $("gpu").querySelector(".card.module.subsection");
-
-const practiceBlock = $("tech-steps").closest(".subsection");
-const practicePanel = $("tech-copy").parentElement;
-practicePanel.classList.add("panel");
-const techVisual = make("div", "tech-diagram");
-const techHeading = make("h2");
-const techPath = make("ol", "tech-path");
-techVisual.append(techHeading, techPath);
-const techExamples = [
-  ["Memory capacity", "Model weights", "KV cache", "Free space for more work"],
-  ["Matrix multiplication", "Input numbers", "Matrix hardware", "Output numbers"],
-  ["Number formats", "FP16 · 16 bits", "FP8 · 8 bits", "FP4 · 4 bits"],
-  ["Two GPUs, one job", "GPU A", "GPU link", "GPU B"],
-  ["Generating a reply", "Prompt tokens", "Prefill builds the KV cache", "Decode generates output tokens"],
-  ["Sharing an accelerator", "One physical GPU", "Instance A · Job A", "Instance B · Job B"],
-];
-newLesson("gpu-technologies", practiceBlock);
+const scenes = window.SystemsAnatomyScenes;
+const mounted = {};
+for (const id of ["stack","memory-precision","prefill-decode","gpu-links","trust-boundaries","access-control","data-protection","incident-response","rag-isolation"]) {
+  mounted[id] = scenes.mount(scenes.lessons[id]);
+  $("main").insertBefore(mounted[id].section, $("lesson-navigation"));
+}
 
 const lessons = [
   {id:"cpu", title:"One desk, two workbooks", goal:"See how one logical CPU gives two threads a turn.", scene:$("desk-art"), steps:$("desk-steps"), panel:$("desk-copy").parentElement},
   {id:"context-switch", title:"What does the CPU save?", goal:"Follow a thread’s saved position between CPU registers and memory.", scene:$("silicon-art"), steps:$("silicon-steps"), panel:contextPanel},
   {id:"openbot", title:"Follow one AI request", goal:"See what your CPU does while the cloud model works.", scene:$("flow-art"), steps:$("flow-steps"), panel:$("request-copy").parentElement},
   {id:"gpu", title:"Watch work reach the GPU", goal:"Follow a prompt through the server, from the network card to GPU memory and back.", scene:$("board-art"), steps:$("gpu-steps"), panel:$("gpu-copy").parentElement},
-  {id:"stack", title:"CUDA, ROCm, and drivers", goal:"Trace the same job through NVIDIA and AMD software.", scene:stackVisual, panel:stackPanel, getSteps:()=>layerButtons},
+  mounted.stack,
   {id:"products", title:"NVIDIA and AMD generations", goal:"Compare memory capacity across data-center GPU models.", scene:$("product-grid"), panel:$("model-copy").parentElement},
-  {id:"gpu-technologies", title:"GPU memory, math, and links", goal:"Tell which GPU feature helps with which bottleneck.", scene:techVisual, steps:$("tech-steps"), panel:practicePanel},
+  mounted["memory-precision"],
+  mounted["prefill-decode"],
+  mounted["gpu-links"],
+  mounted["trust-boundaries"],
+  mounted["access-control"],
+  mounted["data-protection"],
+  mounted["incident-response"],
+  mounted["rag-isolation"],
   {id:"cookbook", title:"Learning Cookbook", goal:"Use a repeatable lesson template for systems, GPU infrastructure, and security."},
 ];
 
@@ -959,13 +884,16 @@ const deskStatus = makeStateCard("Scheduler state");
 
 localCpuState.setAttribute("role","status");
 
-for (const [index, lesson] of lessons.entries()) {
+const stepLessons = lessons.filter((lesson) => lesson.scene);
+const lessonTotal = String(stepLessons.length).padStart(2,"0");
+for (const lesson of lessons) {
   const section = $(lesson.id);
+  const index = stepLessons.indexOf(lesson);
   section.querySelector(".lesson-head")?.remove();
   const heading = make("header","lesson-head");
   heading.append(
     make("h1",null,lesson.title),
-    make("p","eyebrow lesson-meta",index < 7 ? "Lesson " + String(index + 1).padStart(2,"0") + " / 07" : "Study paths and template"),
+    make("p","eyebrow lesson-meta",index >= 0 ? "Lesson " + String(index + 1).padStart(2,"0") + " / " + lessonTotal : "Study paths and template"),
     make("p",null,lesson.goal),
   );
   if (!lesson.scene) {
@@ -1009,7 +937,7 @@ for (const [index, lesson] of lessons.entries()) {
   lesson.count = make("p","workbench-step");
   lesson.panel.prepend(lesson.count);
   lesson.panel.querySelectorAll("h3").forEach((title) => elevateHeading(title,"h2"));
-  if (!["cpu","gpu","products","stack"].includes(lesson.id)) lesson.controls = makeControls(lesson);
+  if (!["cpu","gpu","products"].includes(lesson.id)) lesson.controls = makeControls(lesson);
   if (lesson.id === "cpu") {
     lesson.panel.querySelector("#desk-back").parentElement.classList.add("step-switch");
     explanation.append(deskStatus.card);
@@ -1022,9 +950,10 @@ for (const [index, lesson] of lessons.entries()) {
     lesson.panel.querySelector("#" + id).hidden = true;
   }
   section.querySelectorAll(":scope > .checkpoint").forEach((item) => explanation.append(item));
+  if (lesson.extras) explanation.append(...lesson.extras);
   if (lesson.id === "stack") explanation.append(nvdriverNote);
   boardLayout.append(explanation);
-  const discard = [contextBlock,stackBlock,practiceBlock];
+  const discard = [contextBlock];
   for (const remaining of [...section.children]) {
     if (remaining.classList.contains("stage") || discard.includes(remaining)) remaining.remove();
     else notes.append(remaining);
@@ -1033,11 +962,13 @@ for (const [index, lesson] of lessons.entries()) {
   if (notes.childElementCount) explanation.append(notes);
 }
 
+const byId = (ids) => ids.map((id) => lessons.find((lesson) => lesson.id === id));
 const groups = [
-  ["CPU & operating systems",lessons.slice(0,2)],
-  ["AI requests & drivers",lessons.slice(2,5)],
-  ["GPU generations & technology",lessons.slice(5,7)],
-  ["Reference",lessons.slice(7)],
+  ["CPU & operating systems",byId(["cpu","context-switch"])],
+  ["AI requests & drivers",byId(["openbot","gpu","stack"])],
+  ["GPU generations & technology",byId(["products","memory-precision","prefill-decode","gpu-links"])],
+  ["Security foundations · defense",byId(["trust-boundaries","access-control","data-protection","incident-response","rag-isolation"])],
+  ["Reference",byId(["cookbook"])],
 ];
 const courseNav = $("course-nav");
 const navigationTitle = make("p","rail-title","Course contents");
@@ -1065,7 +996,7 @@ for (const [label, members] of groups) {
 
 const progressText = make("span");
 const progress = make("progress");
-progress.max = lessons.length - 1;
+progress.max = stepLessons.length;
 progress.setAttribute("aria-label","Lessons completed");
 const progressRow = make("div","course-progress");
 progressRow.append(progressText,progress);
@@ -1075,7 +1006,9 @@ $("next-chapter").before(completeButton);
 const progressKey = "systems-anatomy.completed";
 let stored;
 try { stored = JSON.parse(localStorage.getItem(progressKey)); } catch {}
-const completed = new Set(lessons.filter((lesson) => lesson.getSteps && Array.isArray(stored) && stored.includes(lesson.id)).map((lesson) => lesson.id));
+const legacyIds = {"gpu-technologies":"memory-precision"};
+const storedIds = Array.isArray(stored) ? stored.map((id) => legacyIds[id] ?? id) : [];
+const completed = new Set(lessons.filter((lesson) => lesson.getSteps && storedIds.includes(lesson.id)).map((lesson) => lesson.id));
 let activeLesson;
 
 function showProgress() {
@@ -1130,13 +1063,6 @@ function syncStep(lesson) {
     contextTitle.textContent = ["A runs on the CPU","The OS switches to B","The OS restores A"][index];
     runningThread.textContent = index === 1 ? "On the CPU · Thread B" : "On the CPU · Thread A";
   }
-  if (lesson.id === "gpu-technologies") {
-    const [title,...stages] = techExamples[index];
-    if (techHeading.textContent !== title) {
-      techHeading.textContent = title;
-      techPath.replaceChildren(...stages.map((text) => make("li",null,text)));
-    }
-  }
   if (lesson === activeLesson && location.hash !== lessonHash(lesson,index)) {
     history.replaceState(null,"",lessonHash(lesson,index));
   }
@@ -1163,8 +1089,18 @@ function setChapterLink(link, lesson, prefix) {
   link.textContent = prefix + lesson.title;
 }
 
+// Old 7-lesson links: lesson 07 "GPU memory, math, and links" was split into three lessons.
+const legacyRoutes = {
+  "gpu-technologies": [["memory-precision",1],["memory-precision",4],["memory-precision",3],["gpu-links",1],["prefill-decode",1],["memory-precision",5]],
+};
 function routeChapter() {
-  const [target, step] = location.hash.slice(1).replace(/^\//,"").split("/");
+  let [target, step] = location.hash.slice(1).replace(/^\//,"").split("/");
+  if (legacyRoutes[target]) {
+    const map = legacyRoutes[target];
+    const [id, position] = map[Math.min(map.length, Math.max(1, Number(step) || 1)) - 1];
+    history.replaceState(null,"","#/" + id + "/" + position);
+    [target, step] = [id, String(position)];
+  }
   const lesson = lessons.find((item) => item.id === target) ?? lessons[0];
   const changed = activeLesson !== lesson;
   if (changed) stopGpu();
@@ -1185,7 +1121,7 @@ function routeChapter() {
     } else link.removeAttribute("aria-current");
   }
   if (lesson.getSteps && /^\d+$/.test(step ?? "")) {
-    const position = Number(step) - 1;
+    const position = Math.min(lesson.getSteps().length, Math.max(1, Number(step))) - 1;
     if (position !== selectedStep(lesson)) lesson.getSteps()[position]?.click();
   }
   if (lesson.id === "gpu" && changed) showGpu(stageIndex,false);

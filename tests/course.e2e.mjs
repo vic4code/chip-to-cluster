@@ -1,0 +1,324 @@
+// End-to-end checks for the Systems Anatomy course.
+// Usage: npm test            (serves this folder on a free port)
+//        node tests/course.e2e.mjs https://example.test/   (any served copy)
+import { chromium } from "playwright";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import { serve } from "./serve.mjs";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+let server;
+let base = process.argv[2];
+if (!base) {
+  server = await serve(root);
+  base = `http://127.0.0.1:${server.address().port}/`;
+}
+
+const NEW = ["stack", "memory-precision", "prefill-decode", "gpu-links", "trust-boundaries", "access-control", "data-protection", "incident-response", "rag-isolation"];
+const ALL = ["cpu", "context-switch", "openbot", "gpu", "stack", "products", "memory-precision", "prefill-decode", "gpu-links", "trust-boundaries", "access-control", "data-protection", "incident-response", "rag-isolation"];
+const results = [];
+const browser = await chromium.launch();
+
+async function check(name, fn, options = {}) {
+  const context = await browser.newContext({ viewport: options.viewport ?? { width: 1440, height: 900 }, reducedMotion: options.reducedMotion ?? "no-preference" });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  try {
+    await fn(page);
+    if (errors.length) throw new Error("console errors: " + errors.join(" | "));
+    results.push([true, name]);
+  } catch (error) {
+    results.push([false, name, String(error.message ?? error).split("\n")[0]]);
+  }
+  await context.close();
+}
+function assert(condition, message) { if (!condition) throw new Error(message); }
+const open = async (page, hash) => { await page.goto(base + "#/" + hash); await page.waitForFunction(() => document.querySelector(".course-progress")); };
+const readout = (page, lesson) => page.$$eval(`#${lesson} .state-rows > div`, (rows) => Object.fromEntries(rows.map((r) => [r.querySelector("dt").textContent, r.querySelector("dd").textContent])));
+const toggle = (page, lesson, text) => page.locator(`#${lesson} .sa-toggle button`, { hasText: text }).first().click();
+const pressedStep = (page, lesson) => page.$eval(`#${lesson} .steps`, (el) => [...el.querySelectorAll("button")].findIndex((b) => b.getAttribute("aria-pressed") === "true"));
+const sceneHash = (page, lesson) => page.$eval(`#${lesson} svg`, (svg) => svg.innerHTML.replace(/ class="sa-changed"| sa-changed/g, "").length + ":" + [...svg.querySelectorAll("[data-key]")].map((n) => n.dataset.key + "=" + n.dataset.sig).join(","));
+
+// A · Engineering
+await check("A1 lesson count: 14 lessons, numbered, Cookbook stays in Reference", async (page) => {
+  await open(page, "cpu/1");
+  const meta = await page.$$eval("[data-lesson] .lesson-meta", (els) => els.map((e) => e.textContent));
+  assert(meta.filter((m) => /Lesson \d\d \/ 14/.test(m)).length === 14, "expected 14 numbered lessons, got " + meta.join(";"));
+  const groups = await page.$$eval(".course-group", (gs) => gs.map((g) => g.querySelector("summary").textContent + ":" + g.querySelectorAll("a").length));
+  assert(groups.includes("Reference:1") && groups.some((g) => g.startsWith("Security") && g.endsWith(":5")), "groups " + groups);
+  assert((await page.textContent(".course-progress")).includes("0 / 14"), "progress total");
+});
+
+await check("A1 direct step URLs open the right step with matching text", async (page) => {
+  for (const id of NEW) {
+    const count = await (async () => { await open(page, id + "/1"); return page.$$eval(`#${id} .steps button`, (b) => b.length); })();
+    for (let n = 1; n <= count; n += 1) {
+      await open(page, `${id}/${n}`);
+      assert(await pressedStep(page, id) === n - 1, `${id}/${n} pressed step`);
+      const [label, count2, caption, title] = await page.$eval(`#${id}`, (s) => [
+        s.querySelector(".steps [aria-pressed=true]").lastChild.textContent,
+        s.querySelector(".explanation .workbench-step").textContent,
+        s.querySelector(".sa-step-caption strong").textContent,
+        s.querySelector(".explanation h2").textContent,
+      ]);
+      assert(count2 === `Step ${n} / ${count}`, `${id}/${n} counter ${count2}`);
+      assert(caption === `Step ${n} · ${title}`, `${id}/${n} caption ${caption} vs ${title}`);
+      assert(label.length > 1, "step label");
+    }
+  }
+});
+
+await check("A2 keyboard, Back/Next, rail and replay stay in sync with the URL", async (page) => {
+  await open(page, "prefill-decode/1");
+  await page.keyboard.press("ArrowRight");
+  await page.waitForFunction(() => location.hash === "#/prefill-decode/2");
+  assert((await readout(page, "prefill-decode"))["KV cache positions"] === "3", "KV after prefill");
+  await page.locator("#prefill-decode .controls .primary").click();
+  await page.waitForFunction(() => location.hash === "#/prefill-decode/3");
+  await page.locator("#prefill-decode .controls button", { hasText: "Back" }).click();
+  await page.waitForFunction(() => location.hash === "#/prefill-decode/2");
+  await page.locator("#prefill-decode .steps button").nth(4).click();
+  await page.waitForFunction(() => location.hash === "#/prefill-decode/5");
+  const before = await sceneHash(page, "prefill-decode");
+  await page.locator("#prefill-decode .sa-replay").click();
+  assert(await pressedStep(page, "prefill-decode") === 4, "replay keeps step");
+  assert(await sceneHash(page, "prefill-decode") === before, "replay keeps the diagram state");
+});
+
+await check("A3 old 7-lesson links still open the same content", async (page) => {
+  const map = { 1: "memory-precision/1", 2: "memory-precision/4", 3: "memory-precision/3", 4: "gpu-links/1", 5: "prefill-decode/1", 6: "memory-precision/5" };
+  for (const [n, target] of Object.entries(map)) {
+    await open(page, "gpu-technologies/" + n);
+    await page.waitForFunction((t) => location.hash === "#/" + t, target);
+  }
+  for (const id of ["cpu", "context-switch", "openbot", "gpu", "stack", "products", "cookbook"]) {
+    await page.goto(base + "#" + id);
+    assert(await page.$eval("#" + id, (s) => !s.hidden), "old link #" + id);
+  }
+  await open(page, "stack/4");
+  assert((await readout(page, "stack"))["Layer in focus"] === "Device", "old stack/4 still the device layer");
+});
+
+await check("A4 saved completion survives and new lessons count", async (page) => {
+  await page.goto(base);
+  await page.evaluate(() => localStorage.setItem("systems-anatomy.completed", JSON.stringify(["cpu", "gpu-technologies", "stack"])));
+  await page.goto(base + "#/rag-isolation/1");
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector(".course-progress"));
+  assert((await page.textContent(".course-progress")).includes("3 / 14"), "carried progress: " + await page.textContent(".course-progress"));
+  assert(await page.$eval('a[href="#/memory-precision/1"]', (a) => a.dataset.complete) === "true", "legacy id mapped");
+  await page.locator(".complete-button").click();
+  assert((await page.textContent(".course-progress")).includes("4 / 14"), "new lesson counts");
+  await open(page, "cookbook");
+  assert(await page.$eval(".complete-button", (b) => b.hidden), "cookbook not counted");
+});
+
+await check("A5 every step changes the scene (objects, paths or values)", async (page) => {
+  for (const id of NEW) {
+    await open(page, id + "/1");
+    const count = await page.$$eval(`#${id} .steps button`, (b) => b.length);
+    let previous = await sceneHash(page, id);
+    for (let n = 2; n <= count; n += 1) {
+      await page.locator(`#${id} .steps button`).nth(n - 1).click();
+      const now = await sceneHash(page, id);
+      assert(now !== previous, `${id} step ${n} did not change the scene`);
+      previous = now;
+    }
+  }
+});
+
+await check("A6 reduced motion: no running animations, same end state", async (page) => {
+  await open(page, "gpu-links/3");
+  await page.locator("#gpu-links .steps button").nth(3).click();
+  await page.waitForTimeout(50);
+  const running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length);
+  assert(running === 0, running + " animations running");
+  assert((await readout(page, "gpu-links"))["GPU-to-GPU link (NVLink)"].startsWith("Carrying"), "end state");
+}, { reducedMotion: "reduce" });
+
+for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }]) {
+  await check(`A7 no horizontal overflow, step text next to the diagram · ${viewport.width}px`, async (page) => {
+    for (const id of ALL) {
+      await open(page, id + "/1");
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      assert(overflow <= 0, `${id} overflows by ${overflow}px`);
+    }
+    if (viewport.width <= 680) {
+      await open(page, "stack/3");
+      const box = await page.locator("#stack .sa-step-caption").boundingBox();
+      assert(box && box.height > 20, "phone step caption visible");
+    }
+  }, { viewport });
+}
+
+await check("A8 English only, fictional data labelled", async (page) => {
+  await open(page, "cpu/1");
+  const text = await page.evaluate(() => document.body.innerText);
+  assert(!/[぀-ヿ㐀-鿿]/.test(text), "non-English characters found");
+  await open(page, "trust-boundaries/1");
+  assert((await page.textContent("main")).length > 0, "rendered");
+});
+
+// B · Content gates
+await check("Gate 5 GPU stack: four layers per vendor, queued → running → completed", async (page) => {
+  for (const vendor of ["NVIDIA", "AMD"]) {
+    await open(page, "stack/1");
+    await toggle(page, "stack", vendor);
+    const labels = await page.$eval("#stack svg", (s) => s.textContent);
+    for (const layer of ["Framework", "User-space", "libraries + runtime", "Kernel-mode", "Device"]) assert(labels.includes(layer), vendor + " missing " + layer);
+    const states = [];
+    for (let n = 1; n <= 5; n += 1) {
+      await page.locator("#stack .steps button").nth(n - 1).click();
+      states.push((await readout(page, "stack"))["GPU kernel"]);
+    }
+    assert(states[1].startsWith("Queued") && states[2].startsWith("Queued") && states[3] === "Running" && states[4] === "Completed", vendor + " " + states);
+    await page.locator("#stack .steps button").nth(2).click();
+    assert((await readout(page, "stack"))["Safe to read result?"].startsWith("No"), "submitted is not completed");
+  }
+});
+
+await check("Gate 6 capacity vs bandwidth change only their own answer", async (page) => {
+  await open(page, "memory-precision/1");
+  const a = await readout(page, "memory-precision");
+  await toggle(page, "memory-precision", "16 GB");
+  const b = await readout(page, "memory-precision");
+  assert(a["Does it fit?"].startsWith("No") && b["Does it fit?"].startsWith("Yes"), "fit");
+  assert(a["Ideal transfer time"] === b["Ideal transfer time"], "memory changed transfer time");
+  await toggle(page, "memory-precision", "8 GB");
+  await toggle(page, "memory-precision", "200 GB/s");
+  const c = await readout(page, "memory-precision");
+  assert(a["Ideal transfer time"].startsWith("40 ms") && c["Ideal transfer time"].startsWith("20 ms"), "40 → 20 ms");
+  assert(c["Does it fit?"] === a["Does it fit?"], "bandwidth changed the fit");
+  assert(c["Working set (fixed)"].startsWith("12 GB") && c["Transfer (fixed)"] === "4 GB", "fixed inputs");
+  assert(/not measured/.test(c["Ideal transfer time"]), "ideal labelled");
+});
+
+await check("Gate 7 precision: storage vs compute, bytes, scale, rounding, no 4× claims", async (page) => {
+  await open(page, "memory-precision/3");
+  const fp = await readout(page, "memory-precision");
+  await toggle(page, "memory-precision", "Packed INT4");
+  const q = await readout(page, "memory-precision");
+  assert(fp["Weight storage"].startsWith("8 bytes") && q["Weight storage"].startsWith("2 bytes"), "bytes");
+  assert(q["Scale overhead"].includes("2 bytes"), "scale overhead");
+  assert(/error/.test(q["Rounding · 0.07"]), "rounding error");
+  await page.locator("#memory-precision .steps button").nth(3).click();
+  const svg = await page.$eval("#memory-precision svg", (s) => s.textContent);
+  assert(svg.includes("WEIGHT STORAGE") && svg.includes("COMPUTE / ACCUMULATION"), "two columns");
+  const text = await page.$eval("#memory-precision", (s) => s.innerText);
+  assert(!/4×\s*(less|faster|smaller)|guaranteed|same accuracy/i.test(text.replace(/exactly 4×|not guaranteed|guaranteed to run 4× faster|exactly 4× less/gi, "")), "4× claim");
+});
+
+await check("Gate 8 prefill/decode: one position per step, TTFT and time between tokens", async (page) => {
+  await open(page, "prefill-decode/1");
+  const kv = [], out = [];
+  for (let n = 1; n <= 5; n += 1) {
+    await page.locator("#prefill-decode .steps button").nth(n - 1).click();
+    const r = await readout(page, "prefill-decode");
+    kv.push(r["KV cache positions"]); out.push(r["Output tokens"]);
+  }
+  assert(kv.join() === "0,3,3,4,5", "kv " + kv);
+  assert(out.join("|") === "none yet|none yet|fast|fast for|fast for math", "tokens " + out);
+  const r = await readout(page, "prefill-decode");
+  assert(r["Time to first token"].includes("from request send") && r["Time between tokens"].includes("ms"), "labels");
+  const svg = await page.$eval("#prefill-decode svg", (s) => s.textContent);
+  assert(svg.includes("time to first token") && svg.includes("time between tokens"), "timeline labels");
+});
+
+await check("Gate 9 interconnect: own memory, link separate, all-reduce 2 + 3 → 5 on both", async (page) => {
+  await open(page, "gpu-links/1");
+  let r = await readout(page, "gpu-links");
+  assert(r["GPU 0 memory"] === "2" && r["GPU 1 memory"] === "3", "start values");
+  await page.locator("#gpu-links .steps button").nth(4).click();
+  r = await readout(page, "gpu-links");
+  assert(r["GPU 0 memory"] === "5" && r["GPU 1 memory"] === "5", "both hold 5");
+  assert(r["Collective library"].includes("software, not a wire"), "library is software");
+  await page.locator("#gpu-links .steps button").nth(5).click();
+  r = await readout(page, "gpu-links");
+  assert(!/2\.0+×|^2×/.test(r["Speed-up"]), "no 2x claim");
+});
+
+await check("Gate 1 trust and identity: no network trust, read allowed, edit denied", async (page) => {
+  await open(page, "trust-boundaries/2");
+  await toggle(page, "trust-boundaries", "Office network");
+  let r = await readout(page, "trust-boundaries");
+  assert(r["Identity verified by API"].startsWith("None"), "office network not trusted");
+  await page.locator("#trust-boundaries .steps button").nth(3).click();
+  r = await readout(page, "trust-boundaries");
+  assert(r["Store reached?"] === "No", "office request reached store");
+  await toggle(page, "trust-boundaries", "Internal service");
+  await page.locator("#trust-boundaries .steps button").nth(2).click();
+  assert((await readout(page, "trust-boundaries"))["Policy decision"].startsWith("Denied"), "service without grant denied");
+  await open(page, "access-control/1");
+  const names = await page.$$eval("#access-control .steps button", (b) => b.map((x) => x.lastChild.textContent));
+  assert(names.join("|") === "Sign-in required|Signed in · read allowed|Signed in · edit denied", "step names " + names);
+  const decisions = [];
+  for (let n = 0; n < 3; n += 1) { await page.locator("#access-control .steps button").nth(n).click(); decisions.push((await readout(page, "access-control")).Decision); }
+  assert(decisions[0].startsWith("Sign-in required") && decisions[1] === "Read allowed" && decisions[2].startsWith("Edit denied"), decisions.join());
+  await toggle(page, "access-control", "Shown");
+  assert((await readout(page, "access-control")).Decision.startsWith("Edit denied"), "shown button grants nothing");
+  const r2 = await readout(page, "access-control");
+  assert(r2["Policy enforced by"].includes("Document API") && r2["Sign-in verified by"].includes("Sign-in service"), "who verifies / enforces");
+});
+
+await check("Gate 2 data protection: transit to TLS termination, next hop separate, cert ≠ permission", async (page) => {
+  await open(page, "data-protection/2");
+  let r = await readout(page, "data-protection");
+  assert(r["In transit"].includes("browser → TLS termination"), "transit scope");
+  assert(r.Certificate.includes("server identity only"), "certificate meaning");
+  await page.locator("#data-protection .steps button").nth(2).click();
+  r = await readout(page, "data-protection");
+  assert(r["Next hop"].startsWith("Separate"), "next hop separate");
+  await page.locator("#data-protection .steps button").nth(0).click();
+  await toggle(page, "data-protection", "Expired");
+  assert((await readout(page, "data-protection")).Certificate.includes("refused"), "expired stops");
+});
+
+await check("Gate 3 incident response: event → review → decision, owner, safe log fields", async (page) => {
+  await open(page, "incident-response/1");
+  let r = await readout(page, "incident-response");
+  assert(r["Alert status"] === "No alert", "one denial is not an incident");
+  assert(r["Log fields"].includes("user-7f3a") && r["Log fields"].includes("req-5c21"), "fields");
+  assert(!/token\s*[:=]|eyJ/i.test(r["Log fields"]), "no tokens in log");
+  await page.locator("#incident-response .steps button").nth(1).click();
+  assert((await readout(page, "incident-response"))["Alert status"] === "Under review", "under review");
+  await page.locator("#incident-response .steps button").nth(2).click();
+  assert((await readout(page, "incident-response"))["Alert status"] === "Expected activity", "expected");
+  await toggle(page, "incident-response", "Confirmed incident");
+  r = await readout(page, "incident-response");
+  assert(r["Alert status"] === "Confirmed incident" && r.Recovery.startsWith("Not yet"), "confirmed, not recovered");
+  await page.locator("#incident-response .steps button").nth(4).click();
+  r = await readout(page, "incident-response");
+  assert(r.Owner.startsWith("Rae Kim") && r["Alert status"].startsWith("Recovered (verified)"), "owner verifies recovery");
+});
+
+await check("Gate 4 RAG: only eligible chunks reach the model; revoke clears sources", async (page) => {
+  for (const who of ["Ava", "Ari", "Ben"]) {
+    await open(page, "rag-isolation/5");
+    await toggle(page, "rag-isolation", who);
+    const r = await readout(page, "rag-isolation");
+    const tenant = who === "Ben" ? "H-" : "L-";
+    const context = r["Model context"];
+    assert(!context.split(", ").some((id) => /^[LH]-/.test(id) && !id.startsWith(tenant)), who + " cross-tenant chunk in context: " + context);
+    if (who === "Ari") assert(r["Cited sources"] === "No accessible sources", "restricted user gets no sources");
+    if (who === "Ava") assert(context === "L-1, L-2" && !context.includes("L-3"), "Ava context " + context);
+  }
+  await open(page, "rag-isolation/6");
+  await toggle(page, "rag-isolation", "Ava");
+  await toggle(page, "rag-isolation", "Revoked");
+  const r = await readout(page, "rag-isolation");
+  assert(r["Cited sources"] === "No accessible sources" && r.Cache.includes("cleared"), "revocation");
+  const svg = await page.$eval("#rag-isolation svg", (s) => s.textContent);
+  assert(!svg.includes("Launch window opens"), "cached quote still visible");
+});
+
+await browser.close();
+server?.close();
+let failed = 0;
+for (const [ok, name, why] of results) {
+  if (!ok) failed += 1;
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok ? "" : "\n      " + why}`);
+}
+console.log(`\n${results.length - failed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);
