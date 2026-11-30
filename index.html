@@ -203,65 +203,69 @@ footer a{display:inline-block;margin-right:10px}
 @media(max-width:760px){.layout{grid-template-columns:1fr;gap:15px;margin-top:16px}.rail{position:static;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.rail a{padding:7px 8px}.rail a:first-of-type{grid-column:auto}.stage{grid-template-columns:1fr}.panel{border-left:0;border-top:1px solid var(--line);padding:12px}.steps{grid-template-columns:repeat(3,minmax(0,1fr))}.module{padding:10px}button{min-height:44px}.name-list button span{display:grid;gap:2px}.scene .iso-svg{max-height:275px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 :root {
-  --paper: #ecf0ed; --panel: #fbfcf8; --line: #d2dbd6; --ink: #1b2925;
-  --quiet: #4c6259; --green: #145c49; --mint: #dcebe1; --blue: #216c9d;
-  --rail: #182c27; --rail-text: #e4eee8; --rail-muted: #adcbc0;
+  --paper: #f4efe6; --panel: #faf6ed; --line: #d9cfc0; --ink: #2c282a;
+  --quiet: #625850; --green: #a84028; --mint: #f2d6c6; --blue: #356283;
+  --rail: #f4efe6; --rail-text: #332d2b; --rail-muted: #655951;
   font-synthesis: none;
 }
 body { font-size: 15px; }
 .wrap { width: auto; padding: 0; }
 .course-top {
   min-height: 64px; display: flex; align-items: center; justify-content: space-between;
-  gap: 12px; padding: 8px 24px; border-bottom: 1px solid var(--line);
+  gap: 12px; padding: 8px 20px; border-bottom: 1px solid var(--line);
   background: var(--panel);
 }
 .course-top a { text-decoration: none; }
 .wordmark { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); font-size: 17px; font-weight: 750; white-space: nowrap; }
 .wordmark-icon { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 7px; color: white; background: var(--green); }
 .wordmark-icon svg { width: 19px; }
-.top-links { display: flex; align-items: center; gap: 18px; }
+.top-links { display: flex; align-items: center; gap: 14px; margin-right: auto; margin-left: clamp(18px,8vw,130px); }
 .top-links a { display: grid; place-items: center; min-height: 44px; color: var(--quiet); font-weight: 650; }
 .top-links a:hover { color: var(--green); text-decoration: underline; }
 .skip-link { position: absolute; left: 12px; top: 12px; z-index: 4; background: var(--panel); padding: 10px; transform: translateY(-150%); }
 .skip-link:focus { transform: translateY(0); }
 .layout {
-  grid-template-columns: 244px minmax(0,1fr); gap: 0; margin: 0; align-items: stretch;
+  grid-template-columns: clamp(212px,15vw,285px) minmax(0,1fr); gap: 0; margin: 0; align-items: stretch;
   min-height: calc(100dvh - 64px);
 }
 .rail {
-  top: 0; align-self: start; min-height: calc(100dvh - 64px); padding: 24px 14px 15px;
+  top: 0; align-self: start; min-height: calc(100dvh - 64px); padding: 17px 12px 12px;
   background: var(--rail); color: var(--rail-text); display: flex; flex-direction: column; gap: 6px;
 }
 .rail-title { padding: 0 9px 10px; font-weight: 750; font-size: 17px; }
-.course-group { margin: 8px 0; display: grid; gap: 2px; }
-.course-group p { margin: 0 9px 3px; color: var(--rail-muted); font-size: 11px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
-.rail a { color: var(--rail-text); display: flex; gap: 9px; align-items: center; min-height: 44px; padding: 7px 8px; }
-.rail a:hover { background: #254039; }
-.rail a[aria-current="page"] { background: #dcebe1; border-color: transparent; color: #174433; font-weight: 750; }
+.course-group { margin: 5px 0; }
+.course-group summary { cursor: pointer; padding: 7px 8px; min-height: 36px; font-weight: 720; font-size: .86rem; border-radius: 6px; }
+.group-items { margin-left: 13px; padding-left: 5px; border-left: 1px solid var(--line); }
+
+.rail a { color: var(--rail-text); display: flex; gap: 9px; align-items: center; min-height: 38px; padding: 6px 8px; }
+.rail a:hover { background: #ebe0d2; }
+.rail a[aria-current="page"] { background: #f2d6c6; border-color: transparent; color: #712e20; font-weight: 750; }
 .lesson-number { flex: 0 0 23px; font: 650 11px/1.4 ui-monospace, monospace; opacity: .82; }
 .rail a[data-complete="true"] .lesson-number::after { content: ' ✓'; }
-.course-progress { display: grid; gap: 6px; padding: 10px 9px; margin-top: auto; color: var(--rail-muted); font-size: 12px; }
-.course-progress progress { width: 100%; height: 7px; accent-color: #9fe0bc; }
+.course-progress { display: grid; gap: 6px; padding: 10px 12px; margin-top: auto; color: var(--rail-muted); font-size: 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
+.course-progress progress { width: 100%; height: 7px; accent-color: var(--green); }
 .course-toggle { display: none; }
-main { min-width: 0; width: min(1680px,100%); margin: 0 auto; padding: 23px clamp(16px,2vw,34px) 16px; }
-.lesson-head { display: grid; gap: 6px; margin: 0 0 17px; }
-.lesson-head h1 { font-size: clamp(1.8rem,3.1vw,3.15rem); letter-spacing: -.048em; }
+main { min-width: 0; width: 100%; margin: 0 auto; padding: 12px 12px 16px 0; }
+.lesson-head { display: grid; gap: 4px; margin: 0 0 12px; }
+.visual-cell > .lesson-head { padding: 4px 4px 2px; grid-template-columns: minmax(0,1fr) auto; align-items: center; column-gap: 14px; }
+.visual-cell > .lesson-head p:last-child { grid-column: 1 / -1; font-size: .87rem; }
+.lesson-meta { background: #ede3d6; color: var(--quiet); padding: 3px 7px; border-radius: 4px; white-space: nowrap; }
+.lesson-head h1 { font-size: clamp(1.6rem,2.2vw,2.6rem); letter-spacing: -.048em; }
 .lesson-head p { max-width: 60ch; }
 .eyebrow, .workbench-step { color: var(--green); }
 .workbench {
-  display: grid; grid-template-columns: minmax(0,1fr) minmax(264px,32%); gap: 14px;
-  grid-template-areas: 'visual explanation' 'steps explanation'; align-items: start;
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(290px,27.5%); gap: 14px;
+  align-items: start;
 }
-.visual-cell { grid-area: visual; min-width: 0; }
-.workbench > .steps { grid-area: steps; }
-.explanation { grid-area: explanation; display: grid; min-width: 0; gap: 12px; }
+.visual-cell { min-width: 0; border: 1px solid var(--line); border-radius: 13px; padding: 13px; background: #f8f3ea; }
+.explanation { display: grid; min-width: 0; gap: 12px; }
 .canvas {
-  min-height: clamp(325px,52vh,610px); overflow: hidden; border-radius: 13px;
-  border: 1px solid #c9d5cd; background-color: #edf2ea;
-  background-image: linear-gradient(30deg,transparent 48%,#cdd9ce 49%,#cdd9ce 50%,transparent 51%),
-    linear-gradient(-30deg,transparent 48%,#cdd9ce 49%,#cdd9ce 50%,transparent 51%);
-  background-size: 54px 31px;
-  box-shadow: inset 0 0 90px #f5f8f1;
+  min-height: clamp(420px,66vh,660px); overflow: hidden; border-radius: 9px;
+  border: 1px solid #d8cdbd; background-color: #f7f1e6;
+  background-image: radial-gradient(ellipse at 50% 52%,transparent 26%,#f7f1e6 91%),
+    linear-gradient(26.5deg,transparent 48%,#d7c8b7 49%,#d7c8b7 50%,transparent 51%),
+    linear-gradient(-26.5deg,transparent 48%,#d7c8b7 49%,#d7c8b7 50%,transparent 51%);
+  background-size: auto, 66px 33px, 66px 33px;
   position: relative;
 }
 .scene-label {
@@ -269,29 +273,40 @@ main { min-width: 0; width: min(1680px,100%); margin: 0 auto; padding: 23px clam
   background: var(--green); color: white; font-size: .8rem; font-weight: 680;
 }
 #silicon-art[data-current="b"] .scene-label { background: var(--blue); }
-.canvas .iso-svg { max-height: clamp(320px,56vh,610px); padding: 15px 0; }
+.canvas .iso-svg { width: 86%; margin-inline: auto; max-height: clamp(380px,59vh,590px); padding: 12px 0; }
 .canvas:not(.scene) { padding: 22px; align-content: center; }
 .canvas .card, .explanation .card { box-shadow: none; }
 .explanation .panel { border: 1px solid var(--line); border-radius: 13px; padding: clamp(13px,1.35vw,22px); background: var(--panel); align-content: start; gap: 10px; }
-.explanation h2 { line-height: 1.14; font-size: clamp(1.32rem,2.1vw,1.87rem); }
+.explanation h2 { line-height: 1.14; font-size: clamp(1.23rem,1.55vw,1.62rem); }
 .explanation a { min-height: 32px; align-content: center; }
 .panel h3 { font-size: 1.3rem; }
 .workbench-step { font: 720 11px/1.4 ui-monospace,monospace; letter-spacing: .08em; text-transform: uppercase; }
 .panel .eyebrow:empty { display: none; }
 .steps {
-  margin: 0; padding: 11px; border: 1px solid var(--line); background: var(--panel); border-radius: 12px;
-  display: grid; grid-template-columns: repeat(var(--columns,3),minmax(0,1fr)); gap: 5px;
+  margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--columns,3),minmax(0,1fr));
+  position: relative;
 }
-.steps button { display: grid; justify-items: center; align-content: start; gap: 3px; text-align: center; font-size: .74rem; min-height: 56px; padding: 5px 4px; border-color: transparent; }
-.steps small { display: grid; place-items: center; width: 22px; height: 22px; margin: 0; border-radius: 50%; background: var(--mint); color: var(--green); font: 700 11px ui-monospace,monospace; }
-.steps button[aria-pressed="true"] small { background: #fff; }
+.step-strip { margin-top: 12px; padding: 11px 12px 8px; border: 1px solid var(--line); background: var(--panel); border-radius: 9px; }
+.step-bar { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; margin-bottom: 6px; }
+.step-shortcuts { color: var(--quiet); font: 650 .72rem ui-monospace, monospace; }
+.steps::before { content: ''; height: 1px; background: #c3b3a0; position: absolute; top: 19px; inset-inline: calc(50% / var(--columns,3)); }
+.steps button { display: grid; justify-items: center; align-content: start; gap: 5px; text-align: center; font-size: .76rem; min-height: 55px; padding: 5px 3px; border: 0; border-radius: 6px; background: transparent; color: var(--quiet); position: relative; }
+.steps button:hover { background: #a8402810; }
+.steps button[aria-pressed="true"] { color: var(--ink); font-weight: 740; background: transparent; }
+.steps small { display: grid; place-items: center; width: 28px; height: 28px; margin: 0; border-radius: 50%; border: 1px solid #bdac97; background: var(--panel); color: var(--ink); font: 700 11px ui-monospace,monospace; }
+.steps button[aria-pressed="true"] small { background: var(--green); border-color: var(--green); color: white; box-shadow: 0 0 0 3px var(--mint); }
+.step-switch { display: grid; grid-template-columns: auto minmax(0,1fr); }
+.step-switch .primary { text-align: left; }
 .controls { gap: 7px; }
 .controls button, .complete-button { min-height: 44px; }
-button.primary:hover { background: #1d725a; }
+button.primary:hover { background: #8f3824; }
 button:not(:disabled) { transition: background-color .16s, transform .16s; }
 button:not(:disabled):active { transform: translateY(1px); }
-.secondary-notes { margin-top: 14px; }
-.secondary-notes .subsection { margin-top: 14px; }
+.secondary-notes { display: grid; gap: 11px; }
+.secondary-notes .subsection { margin-top: 0; }
+.secondary-notes .grid { grid-template-columns: 1fr; }
+.explanation .subsection { margin-top: 0; }
+.explanation .module h3 { margin-bottom: 5px; }
 .explanation .checkpoint { margin: 0; }
 .checkpoint summary { padding: 5px 0; min-height: 34px; }
 .checkpoint p { font-size: .92rem; }
@@ -333,7 +348,7 @@ footer { margin-top: 17px; }
 .cookbook-grid ol { padding-left: 20px; }
 @media(max-width: 1080px) {
   .layout { grid-template-columns: 195px minmax(0,1fr); }
-  .workbench { grid-template-columns: minmax(0,1fr) minmax(230px,36%); }
+  .workbench { grid-template-columns: minmax(0,1fr) minmax(230px,34%); }
 }
 @media(max-width: 880px) {
   .course-top { padding-inline: 12px; }
@@ -341,18 +356,25 @@ footer { margin-top: 17px; }
   .course-toggle { display: inline-block; min-height: 44px; font-weight: 700; }
   .top-links a { display: none; }
   .rail { display: none; position: static; min-height: auto; padding: 13px; }
-  .rail[data-open="true"] { display: flex; }
+  .rail[data-open="true"] { display: flex; border-bottom: 1px solid var(--line); }
+  .top-links { margin: 0; }
+  main { padding-left: 12px; }
 }
 @media(max-width: 680px) {
   main { padding: 13px 12px; }
-  .workbench { gap: 9px; grid-template-columns: minmax(0,1fr); grid-template-areas: 'visual' 'steps' 'explanation'; }
+  .workbench { gap: 9px; grid-template-columns: minmax(0,1fr); }
+  .visual-cell { padding: 8px; }
+  .visual-cell > .lesson-head { grid-template-columns: minmax(0,1fr); }
+  .visual-cell > .lesson-head .lesson-meta { grid-row: 1; justify-self: start; }
   .lesson-head { gap: 3px; margin-bottom: 10px; }
   .lesson-head h1 { font-size: clamp(1.65rem,7vw,2rem); }
   .lesson-head p { font-size: .88rem; }
-  .canvas { min-height: 216px; box-shadow: inset 0 0 45px #f5f8f1; }
-  .canvas .iso-svg { max-height: 248px; padding: 0; }
+  .canvas { min-height: 208px; }
+  .canvas .iso-svg { width: 100%; max-height: 248px; padding: 0; }
   .canvas:not(.scene) { padding: 10px; }
-  .steps { padding: 4px; grid-template-columns: repeat(var(--columns,3),minmax(0,1fr)); }
+  .steps { grid-template-columns: repeat(var(--columns,3),minmax(0,1fr)); }
+  .step-strip { margin-top: 7px; padding: 6px 5px; }
+  .steps.wide-steps::before { display: none; }
   .steps button { font-size: .68rem; min-height: 49px; }
   .steps.wide-steps { grid-template-columns: repeat(4,minmax(0,1fr)); }
   .explanation .panel { gap: 6px; }
@@ -366,12 +388,42 @@ footer { margin-top: 17px; }
   .top-links { gap: 5px; }
   .lane { grid-template-columns: 87px minmax(0,1fr); }
 }
+
+.lesson-state { padding: 0; overflow: hidden; background: #302c30; color: #fff9ef; }
+.lesson-state h2 { margin: 0; padding: 12px 15px; font-size: .96rem; background: var(--panel); color: var(--ink); }
+.state-rows { margin: 0; padding: 9px 15px 12px; font: 540 .78rem/1.45 ui-monospace, monospace; }
+.state-rows > div { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.25fr); gap: 6px; padding: 8px 0; border-bottom: 1px solid #fff3; }
+.state-rows > div:last-child { border-bottom: 0; }
+.state-rows dt, .state-rows dd { margin: 0; }
+.state-rows dt { color: #e5b7a1; }
+.canvas .motion-track { stroke: #b65137; }
+.canvas .motion-dot { fill: #a84028; }
+#board-art [data-zone].lit .iso-top { fill: #dda184; }
+#board-art[data-vendor="amd"] [data-zone].lit .iso-top { fill: #86afa5; }
+.scene-state {
+  position: absolute; inset: auto auto 14px 14px; border-left: 3px solid #d78363; border-radius: 5px;
+  padding: 6px 10px; background: #302c30; color: #fff9ef;
+  font: 620 .77rem/1.4 ui-monospace,monospace;
+}
+@media (max-width: 680px) {
+  .rail a { min-height: 44px; }
+  .course-group summary { min-height: 44px; }
+  .step-shortcuts { display: none; }
+  .scene-state { inset: auto auto 7px 7px; padding: 4px 7px; font-size: .68rem; }
+}
+.homework .sheet-a { --anatomy-top:#f4bb9d; --anatomy-paper:#c27050; --anatomy-shade-0:#8d4937;
+  --anatomy-shade-1:#a75c44; --anatomy-shade-2:#b46a4e; --anatomy-shade-3:#da9372; --anatomy-hi:#643025; }
+.top-links { flex: 1; }
+.top-links a:last-of-type { margin-left: auto; }
+.top-links a[aria-current="page"] { background: var(--green); color: white; border-radius: 7px; padding-inline: 15px; min-height: 38px; }
+.top-links a[aria-current="page"]:hover { background: #8f3824; text-decoration: none; }
+@media (max-width: 880px) { .top-links { flex: unset; } }
 </style></head>
 <body><div class="wrap">
 <a class="skip-link" id="skip-link" href="#main">Skip to lesson</a>
 <header class="course-top">
   <a class="wordmark" href="#/cpu/1"><span class="wordmark-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg></span>Systems Anatomy</a>
-  <nav class="top-links" aria-label="Site"><a href="#/cpu/1">Lessons</a><a href="#/cookbook">Learning Cookbook</a><a href="https://github.com/vic4code/systems-anatomy">GitHub ↗</a><button class="course-toggle" id="course-toggle" aria-controls="course-nav" aria-expanded="false">Course contents</button></nav>
+  <nav class="top-links" aria-label="Site"><a href="#/cpu/1" data-route="lessons">Lessons</a><a href="#/cookbook" data-route="reference">Learning Cookbook</a><a href="https://github.com/vic4code/systems-anatomy">GitHub ↗</a><button class="course-toggle" id="course-toggle" aria-controls="course-nav" aria-expanded="false">Course contents</button></nav>
 </header>
 <noscript><p>This course uses JavaScript for the animations. Open the HTML in a browser with JavaScript enabled. The illustrations and notes are available below.</p></noscript>
 <div class="layout">
@@ -502,7 +554,16 @@ function selectDesk(index) {
     if (!matrix?.a || !matrix?.d) return;
     const x = (previous.left - next.left) / matrix.a;
     const y = (previous.top - next.top) / matrix.d;
-    sheet.animate([{transform:"translate("+x+"px,"+y+"px)"},{transform:"translate(0,0)"}],{duration:780,easing:"ease-out"});
+    const firstToMove = index === 1 ? 0 : 1;
+    const lift = Math.min(26,Math.hypot(x,y)*.12);
+    if (lift < 1) return;
+    sheet.animate([
+      {transform:`translate(${x}px,${y}px)`,offset:0},
+      {transform:`translate(${x*.72}px,${y*.72-lift}px)`,offset:.3},
+      {transform:`translate(${x*.15}px,${y*.15-lift*.42}px)`,offset:.81},
+      {transform:"translate(0,0)",offset:1},
+    ],{duration:650,delay:position === firstToMove ? 0 : 125,easing:"cubic-bezier(.2,.65,.32,1)",fill:"backwards"});
+
   });
   deskIndex = index;
   $("desk-index").textContent = "Step " + (index + 1) + " of " + desk.length;
@@ -871,6 +932,31 @@ const scrubPanel = $("scrub").closest(".module");
 scrubPanel.classList.add("scrub-panel");
 scrubPanel.querySelector("label").append($("time"));
 const localCpuState = $("request-state");
+const deskScene = make("div","scene-state");
+$("desk-art").append(deskScene);
+const deskStates = [
+  ["Thread A", "Thread B", "Empty"],
+  ["Thread B", "Empty", "A · question 2"],
+  ["Thread A · question 2", "Empty", "Empty"],
+];
+
+function makeStateCard(title) {
+  const card = make("div","card lesson-state");
+  const rows = make("dl","state-rows");
+  card.append(make("h2",null,title),rows);
+  return {card,rows};
+}
+
+function showStateRows(rows, pairs) {
+  rows.replaceChildren(...pairs.map(([label,value]) => {
+    const line = make("div");
+    line.append(make("dt",null,label),make("dd",null,value));
+    return line;
+  }));
+}
+
+const deskStatus = makeStateCard("Scheduler state");
+
 localCpuState.setAttribute("role","status");
 
 for (const [index, lesson] of lessons.entries()) {
@@ -878,8 +964,8 @@ for (const [index, lesson] of lessons.entries()) {
   section.querySelector(".lesson-head")?.remove();
   const heading = make("header","lesson-head");
   heading.append(
-    make("p","eyebrow",index < 7 ? "Lesson " + String(index + 1).padStart(2,"0") + " / 07" : "Study paths and template"),
     make("h1",null,lesson.title),
+    make("p","eyebrow lesson-meta",index < 7 ? "Lesson " + String(index + 1).padStart(2,"0") + " / 07" : "Study paths and template"),
     make("p",null,lesson.goal),
   );
   if (!lesson.scene) {
@@ -896,8 +982,7 @@ for (const [index, lesson] of lessons.entries()) {
   const explanation = make("div","explanation");
   const notes = make("div","secondary-notes");
   lesson.scene.classList.add("canvas");
-  canvas.append(lesson.scene);
-  if (lesson.id === "openbot") canvas.append(scrubPanel);
+  canvas.append(heading,lesson.scene);
   explanation.append(lesson.panel);
   boardLayout.append(canvas);
 
@@ -910,15 +995,29 @@ for (const [index, lesson] of lessons.entries()) {
     items.forEach((button, i) => {
       if (!button.querySelector("small")) button.prepend(make("small", null, i + 1));
     });
-    boardLayout.append(lesson.steps);
+    const strip = make("div","step-strip");
+    const bar = make("div","step-bar");
+    lesson.stripCount = make("span","step-shortcuts");
+    bar.append(make("span","workbench-step","Lesson steps"),lesson.stripCount);
+    strip.append(bar,lesson.steps);
+    canvas.append(strip);
     lesson.getSteps = () => items;
   }
+  if (lesson.id === "openbot") canvas.append(scrubPanel);
   if (lesson.id === "products") lesson.getSteps = () => productButtons;
 
   lesson.count = make("p","workbench-step");
   lesson.panel.prepend(lesson.count);
   lesson.panel.querySelectorAll("h3").forEach((title) => elevateHeading(title,"h2"));
   if (!["cpu","gpu","products","stack"].includes(lesson.id)) lesson.controls = makeControls(lesson);
+  if (lesson.id === "cpu") {
+    lesson.panel.querySelector("#desk-back").parentElement.classList.add("step-switch");
+    explanation.append(deskStatus.card);
+  }
+  if (lesson.controls) {
+    lesson.controls.back.parentElement.classList.add("step-switch");
+    lesson.controls.next.classList.add("primary");
+  }
   for (const id of lesson.id === "cpu" ? ["desk-index"] : lesson.id === "gpu" ? ["gpu-index"] : []) {
     lesson.panel.querySelector("#" + id).hidden = true;
   }
@@ -930,8 +1029,8 @@ for (const [index, lesson] of lessons.entries()) {
     if (remaining.classList.contains("stage") || discard.includes(remaining)) remaining.remove();
     else notes.append(remaining);
   }
-  section.append(heading,boardLayout);
-  if (notes.childElementCount) section.append(notes);
+  section.append(boardLayout);
+  if (notes.childElementCount) explanation.append(notes);
 }
 
 const groups = [
@@ -948,15 +1047,17 @@ function lessonHash(lesson,index = 0) {
   return "#/" + lesson.id + (lesson.getSteps ? "/" + (index + 1) : "");
 }
 for (const [label, members] of groups) {
-  const group = make("div","course-group");
-  group.append(make("p",null,label));
+  const group = make("details","course-group");
+  const list = make("div","group-items");
+  group.append(make("summary",null,label),list);
+  group.open = label === groups[0][0];
   for (const lesson of members) {
     const link = make("a");
     const number = lessons.indexOf(lesson) + 1;
     link.href = lessonHash(lesson);
     if (lesson.getSteps) link.append(make("span","lesson-number",String(number).padStart(2,"0")));
     link.append(make("span",null,lesson.title));
-    group.append(link);
+    list.append(link);
     navLinks.set(lesson.id,link);
   }
   courseNav.append(group);
@@ -1003,9 +1104,27 @@ function syncStep(lesson) {
   const steps = lesson.getSteps();
   const index = selectedStep(lesson);
   lesson.count.textContent = lesson.id === "products" ? "Model " + (index + 1) + " / " + steps.length : "Step " + (index + 1) + " / " + steps.length;
+  if (lesson.stripCount) lesson.stripCount.textContent = "← / → · " + (index + 1) + " of " + steps.length;
+  if (lesson.id === "cpu") {
+    const [running,ready,waiting] = deskStates[index];
+    const next = $("desk-next");
+    next.textContent = index < desk.length - 1 ? "Next: " + desk[index + 1][0] + " →" : "Start over ↻";
+    showStateRows(deskStatus.rows,[["Logical CPU",running],["Ready queue",ready],["Waiting",waiting]]);
+    const label = index === 1 ? "B has the desk" : "A has the desk";
+    if (deskScene.textContent !== label || lesson.lastStage !== index) {
+      deskScene.textContent = label;
+      if (!motion.matches) deskScene.animate([{opacity:.25,transform:"translateY(5px)"},{opacity:1,transform:"none"}],{duration:340,easing:"ease-out"});
+    }
+  }
   if (lesson.controls) {
     lesson.controls.back.disabled = index === 0;
     lesson.controls.next.disabled = index === steps.length - 1;
+    const following = steps[index + 1];
+    lesson.controls.next.textContent = following ? "Next: " + following.lastChild.textContent.trim() + " →" : "Last step";
+  }
+  if (lesson.lastStage !== index) {
+    lesson.lastStage = index;
+    if (!motion.matches) lesson.panel.animate([{opacity:.65},{opacity:1}],{duration:230,easing:"ease-out"});
   }
   if (lesson.id === "context-switch") {
     contextTitle.textContent = ["A runs on the CPU","The OS switches to B","The OS restores A"][index];
@@ -1050,13 +1169,20 @@ function routeChapter() {
   const changed = activeLesson !== lesson;
   if (changed) stopGpu();
   activeLesson = lesson;
+  document.querySelectorAll(".top-links a[data-route]").forEach((link) => {
+    const selected = link.dataset.route === (lesson.id === "cookbook" ? "reference" : "lessons");
+    if (selected) link.setAttribute("aria-current","page");
+    else link.removeAttribute("aria-current");
+  });
   const index = lessons.indexOf(lesson);
   for (const item of lessons) {
     const current = item === lesson;
     $(item.id).hidden = !current;
     const link = navLinks.get(item.id);
-    if (current) link.setAttribute("aria-current","page");
-    else link.removeAttribute("aria-current");
+    if (current) {
+      link.setAttribute("aria-current","page");
+      link.closest("details").open = true;
+    } else link.removeAttribute("aria-current");
   }
   if (lesson.getSteps && /^\d+$/.test(step ?? "")) {
     const position = Number(step) - 1;
