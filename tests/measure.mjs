@@ -50,6 +50,26 @@ export function measureLesson(id) {
       for (const [q, text] of lines) if (S.quadDistance(m.x, m.y, q) < m.r * 0.55) { overlaps.push(`marker ${m.n} covers "${text}"`); break; }
     }
   }
+  // A packet resting on a marker hides its number.
+  for (const dot of cell.querySelectorAll("svg g[aria-hidden] .sa-packet")) {
+    const c = dot.getBoundingClientRect();
+    if (!c.width || Number(getComputedStyle(dot.parentNode).opacity) === 0) continue;
+    const x = c.x + c.width / 2, y = c.y + c.height / 2, r = c.width / 2;
+    for (const m of markers) if (Math.hypot(m.x - x, m.y - y) < (m.r + r) * 0.8) overlaps.push(`packet covers marker ${m.n}`);
+  }
+  // Labels cut off by the canvas (the nearest box that clips its contents).
+  const clipped = [];
+  for (const svgEl of cell.querySelectorAll("svg")) {
+    let clip = svgEl.parentElement;
+    while (clip && clip !== cell && getComputedStyle(clip).overflow === "visible") clip = clip.parentElement;
+    const frame = (clip ?? cell).getBoundingClientRect();
+    for (const t of svgEl.querySelectorAll("text")) {
+      if (t.closest("g[aria-hidden]") || !t.textContent.trim() || !shown(t)) continue;
+      const r = t.getBoundingClientRect();
+      const out = Math.max(frame.left - r.left, r.right - frame.right, frame.top - r.top, r.bottom - frame.bottom);
+      if (out > 2) clipped.push(`"${t.textContent.trim().slice(0, 24)}" cut off by ${Math.round(out)} px`);
+    }
+  }
   // Block labels must stay on their own face (a label spilling over the edge runs into the next object).
   const spills = [];
   for (const t of cell.querySelectorAll(".sa-block > .sa-face-text:not(.on-top)")) {
@@ -59,5 +79,5 @@ export function measureLesson(id) {
     const out = Math.max(face.left - r.left, r.right - face.right, face.top - r.top, r.bottom - face.bottom);
     if (out > 3) spills.push(`"${t.textContent.trim().slice(0, 24)}" spills ${Math.round(out)} px`);
   }
-  return { min: Math.round(min * 100) / 100, minText, markers: markers.length, overlaps, spills };
+  return { min: Math.round(min * 100) / 100, minText, markers: markers.length, overlaps, spills: [...spills, ...clipped] };
 }

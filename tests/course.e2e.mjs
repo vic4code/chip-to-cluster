@@ -474,7 +474,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }
       const count = await page.$$eval(stepSel(id), (b) => b.length);
       for (let n = 1; n <= count; n += 1) {
         if (n > 1) await page.locator(stepSel(id)).nth(n - 1).click();
-        await page.waitForTimeout(id === "openbot" ? 650 : 120);
+        await page.waitForTimeout(120);
         const m = await page.evaluate(measureLesson, id);
         for (const o of m.overlaps) bad.push(`${id}/${n}: ${o}`);
       }
@@ -484,6 +484,45 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }
     await page.waitForTimeout(120);
     for (const o of (await page.evaluate(measureLesson, "data-protection")).overlaps) bad.push(`data-protection Expired: ${o}`);
     assert(!bad.length, bad.join("; "));
+  }, { viewport, reducedMotion: "reduce" }); // reduced motion: packets and the thread tag at rest
+}
+
+// Lesson 03: the moving thread tag must pass under the marker numbers, never hide one (Side Projects QA).
+for (const viewport of [{ width: 1200, height: 800 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }, { width: 390, height: 844 }]) {
+  await check(`Lesson 03 markers stay on top while the thread tag moves · ${viewport.width}×${viewport.height}`, async (page) => {
+    const bad = [];
+    await open(page, "openbot/1");
+    await page.waitForTimeout(300);
+    for (const n of [2, 3, 4]) {
+      await page.locator("#openbot .steps button").nth(n - 1).click();
+      for (let t = 0; t <= 900; t += 100) {
+        const hidden = await page.$$eval("#flow-art .sa-marker", (ms) => ms.filter((m) => {
+          const r = m.querySelector("circle").getBoundingClientRect();
+          if (!r.width) return false;
+          const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+          return !(hit && m.contains(hit));
+        }).map((m) => m.querySelector("text").textContent));
+        if (hidden.length) bad.push(`step ${n} at ${t} ms: marker ${hidden.join(",")} hidden`);
+        await page.waitForTimeout(100);
+      }
+    }
+    assert(!bad.length, bad.slice(0, 8).join("; "));
+  }, { viewport });
+}
+
+// Each step highlights what changed, also when the layout needed extra passes (Side Projects Tech Lead).
+for (const viewport of [{ width: 1440, height: 900 }, { width: 1200, height: 800 }, { width: 390, height: 844 }]) {
+  await check(`Change highlights survive layout passes · ${viewport.width}×${viewport.height}`, async (page) => {
+    const bad = [];
+    for (const id of NEW) {
+      await open(page, id + "/1");
+      const count = await page.$$eval(`#${id} .steps button`, (b) => b.length);
+      for (let n = 2; n <= count; n += 1) {
+        await page.locator(`#${id} .steps button`).nth(n - 1).click();
+        if (!(await page.$$eval(`#${id} svg .sa-changed`, (x) => x.length))) bad.push(`${id}/${n}`);
+      }
+    }
+    assert(!bad.length, "no change highlight on " + bad.join(", "));
   }, { viewport });
 }
 
@@ -545,24 +584,32 @@ await check("Labels stay at 11 px after widening, a step change, then shrinking 
   assert(!small.length, "labels under 11 px: " + small.join(", "));
 }, { viewport: { width: 332, height: 844 } });
 
-await check("Phone 390×844: after Next, the diagram is on screen in all 14 lessons", async (page) => {
-  const hidden = [];
-  for (const id of ALL) {
-    await open(page, id + "/1");
-    const next = page.locator(`#${id}`).getByRole("button", { name: /^Next/ }).first();
-    assert(await next.count(), id + " has no Next button");
-    await next.scrollIntoViewIfNeeded();
-    await next.tap();
-    await page.waitForTimeout(700);
-    const share = await page.$eval(`#${id} .visual-cell`, (cell) => {
+for (const viewport of [{ width: 390, height: 844 }, { width: 667, height: 375 }, { width: 844, height: 390 }]) {
+  await check(`Phone ${viewport.width}×${viewport.height}: after Next and after Back, ≥ 80% of the diagram is visible above the sticky bar in all 14 lessons`, async (page) => {
+    const hidden = [];
+    const share = (id) => page.$eval(`#${id} .visual-cell`, (cell) => {
       const box = (cell.querySelector("svg") ?? cell).getBoundingClientRect();
-      return Math.max(0, Math.min(box.bottom, innerHeight) - Math.max(box.top, 0)) / box.height;
+      const bar = cell.closest("section").querySelector(".phone-steps");
+      const barTop = bar && getComputedStyle(bar).display !== "none" ? Math.min(innerHeight, bar.getBoundingClientRect().top) : innerHeight;
+      return Math.max(0, Math.min(box.bottom, barTop) - Math.max(box.top, 0)) / box.height;
     });
-    const stepped = await page.evaluate((lesson) => location.hash.endsWith("/2"), id);
-    if (share < 0.8 || !stepped) hidden.push(`${id}: ${(share * 100).toFixed(0)}% visible, hash ${await page.evaluate(() => location.hash)}`);
-  }
-  assert(!hidden.length, hidden.join("; "));
-}, { viewport: { width: 390, height: 844 }, hasTouch: true });
+    // Lesson 06 is driven by its model buttons; it has Next/Back only in the phone bar (≤ 680 px).
+    for (const id of viewport.width > 680 ? ALL.filter((x) => x !== "products") : ALL) {
+      await open(page, id + "/1");
+      for (const [name, hash] of [["Next", "/2"], ["Back", "/1"]]) {
+        const button = page.locator(`#${id}`).getByRole("button", { name: new RegExp("^(← )?" + name) }).first();
+        assert(await button.count(), `${id} has no ${name} button`);
+        await button.scrollIntoViewIfNeeded();
+        await button.tap();
+        await page.waitForTimeout(700);
+        const seen = await share(id);
+        const at = await page.evaluate(() => location.hash);
+        if (seen < 0.8 || !at.endsWith(hash)) hidden.push(`${id} after ${name}: ${(seen * 100).toFixed(0)}% visible, ${at}`);
+      }
+    }
+    assert(!hidden.length, hidden.join("; "));
+  }, { viewport, hasTouch: true });
+}
 
 await check("Lesson 06: selecting a model changes the capacity diagram numerically", async (page) => {
   await open(page, "products/1");

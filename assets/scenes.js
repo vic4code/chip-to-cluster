@@ -249,7 +249,16 @@
 
     caption({ key, at, text, tone, fs = 15, anchor = "middle", sig }) {
       if (this.compact && text.length > 18) return this.marker({ key, at, lines: [text], tone: tone === "stop" ? "stop" : tone === "kv" ? "kv" : tone === "pass" ? "pass" : "light", sig, leader: false });
-      const [x, y] = this.mapAt(at);
+      let [x, y] = this.mapAt(at);
+      const markerTone = tone === "stop" ? "stop" : tone === "kv" ? "kv" : tone === "pass" ? "pass" : "light";
+      if (this.box) {
+        // The canvas clips anything past the lesson's view box: keep the caption inside it.
+        const [bx, , bw] = this.box;
+        const size = Math.max(15, this.min), width = text.length * size * 0.62;
+        if (width > bw - 16) return this.marker({ key, at, lines: [text], tone: markerTone, sig, leader: false });
+        const left = anchor === "start" ? x : anchor === "end" ? x - width : x - width / 2;
+        x += Math.max(bx + 8 - left, 0) - Math.max(left + width - (bx + bw - 8), 0);
+      }
       const t = this.keyed(svg("text", { class: "sa-caption", "data-tone": tone, x: round(x), y: round(y), "font-size": this.sz(fs), "text-anchor": anchor }, this.g), key, sig ?? [tone, text].join("|"));
       this.phoneSize(t, fs, 15);
       t.textContent = text;
@@ -325,6 +334,7 @@
       this.before = this.prev;
       this.prev = next;
       this.callouts = painter.callouts;
+      this.restingPackets = [];
       for (const travel of painter.travels) this.run(travel, animate && !motion.matches);
     }
     run({ path, tone, label, delay, duration, keep, r }, animate) {
@@ -339,6 +349,7 @@
         t.textContent = label;
       }
       if (label && labelSize > 13) dot.querySelector("circle").setAttribute("r", Math.max(r, labelSize * (0.3 * label.length + 0.3)));
+      if (keep) { const [ex, ey] = P(...path[path.length - 1]); this.restingPackets.push({ x: ex, y: ey, r: Number(dot.querySelector("circle").getAttribute("r")) + 2 }); }
       let length = 0;
       try { length = route.getTotalLength(); } catch { length = 0; }
       const place = (progress) => {
@@ -397,10 +408,13 @@
   /* Move numbered markers so none covers another marker or a visible label. Works in screen space,
      so it serves both the scene engine and the hand-drawn scenes in lessons 01–04. Each marker keeps
      a leader line to the point it labels. */
-  function declutter(svgEl, markers) {
+  function declutter(svgEl, markers, packets = []) {
     if (!markers.length) return;
     const frame = svgEl.getBoundingClientRect();
     if (!frame.width) return;
+    // Packets that stay on screen (final positions, in drawing units) block markers like labels do.
+    const root = svgEl.getScreenCTM();
+    const blockers = root ? packets.map(({ x, y, r }) => { const p = new DOMPoint(x, y).matrixTransform(root); return { x: p.x, y: p.y, r: r * Math.hypot(root.a, root.b) }; }) : [];
     // Measure where labels will rest, not where a step's entry animation currently has them.
     svgEl.classList.add("sa-measuring");
     const quads = lineQuads(svgEl, (t) => t.closest(".sa-marker") || t.closest("g[aria-hidden]"));
@@ -424,7 +438,7 @@
         let s = 0;
         if (x - r < frame.left || x + r > frame.right || y - r < frame.top || y + r > frame.bottom) s += 1e6;
         for (const q of quads) { const d = quadDistance(x, y, q); if (d < r) s += (r - d) * (r - d) + (d === 0 ? r * r : 0); }
-        for (const p of placed) { const d = Math.hypot(p.x - x, p.y - y); if (d < p.r + r) s += 4 * (p.r + r - d) * (p.r + r - d); }
+        for (const p of [...placed, ...blockers]) { const d = Math.hypot(p.x - x, p.y - y); if (d < p.r + r) s += 4 * (p.r + r - d) * (p.r + r - d); }
         return s;
       };
       const base = Math.atan2(here.y - anchor.y, here.x - anchor.x);
@@ -626,6 +640,9 @@
       scene.minUnits = minFor(box);
       scene.box = scene.compact ? null : box.split(/\s+/).map(Number);
       scene.asMarker = new Set();
+      const previous = scene.prev;
+      // Later layout passes compare against the previous step too, so change highlights survive.
+      const redraw = () => { scene.prev = previous; scene.render((painter) => def.draw(painter, c), animate); };
       scene.render((painter) => def.draw(painter, c), animate);
       // Wider screens: a callout box that would cover another label becomes a numbered marker
       // (its text goes to the list under the diagram). Repeat until no callout covers a label.
@@ -634,7 +651,7 @@
           const covering = coveringPills();
           if (!covering.length) break;
           covering.forEach((k) => scene.asMarker.add(k));
-          scene.render((painter) => def.draw(painter, c), animate);
+          redraw();
         }
       }
       // Phones: fit the drawing; if the view box had to grow, redraw with larger labels and fit
@@ -646,11 +663,11 @@
           const grown = fitCompact(box);
           if (!grown || minFor(grown) <= scene.minUnits * 1.01) break;
           scene.minUnits = minFor(grown) * 1.02;
-          scene.render((painter) => def.draw(painter, c), animate);
+          redraw();
         }
         fitCompact(box);
       }
-      declutter(scene.svgEl, [...scene.layer.querySelectorAll(".sa-marker")]);
+      declutter(scene.svgEl, [...scene.layer.querySelectorAll(".sa-marker")], scene.restingPackets);
       scene.drawnScale = sceneScale();
       calloutList.replaceChildren(...scene.callouts.map(({ n, text, tone }) => {
         const li = html("li");

@@ -943,7 +943,7 @@ const toolkitScenes = ["desk-art", "silicon-art", "flow-art", "board-art"];
 function phoneLabels(figure) {
   if (!figure || !toolkitScenes.includes(figure.id)) return;
   const drawing = figure.querySelector("svg");
-  figure.querySelectorAll(".phone-marker").forEach((node) => node.remove());
+  figure.querySelectorAll(".phone-marker, .phone-marker-layer").forEach((node) => node.remove());
   drawing.querySelectorAll("text[data-phone-hidden]").forEach((text) => { text.removeAttribute("data-phone-hidden"); text.style.display = ""; });
   drawing.querySelectorAll("text[data-phone-size]").forEach((text) => {
     text.style.fontSize = "";
@@ -987,8 +987,10 @@ function phoneLabels(figure) {
       }
       continue;
     }
-    // Replace with a numbered marker drawn in the label's own coordinate space, so it moves with it.
-    const parent = text.parentNode;
+    // Replace with a numbered marker in a top layer of the drawing, so moving parts (lesson 03's
+    // thread tag) pass under the number instead of hiding it.
+    let parent = drawing.querySelector(":scope > .phone-marker-layer");
+    if (!parent) { parent = document.createElementNS("http://www.w3.org/2000/svg", "g"); parent.setAttribute("class", "phone-marker-layer"); drawing.append(parent); }
     const ctm = parent.getScreenCTM();
     const local = new DOMPoint(box.x + box.width / 2, box.y + box.height / 2).matrixTransform(ctm.inverse());
     const scale = Math.sqrt(Math.abs(ctm.a * ctm.d - ctm.b * ctm.c));
@@ -1002,7 +1004,7 @@ function phoneLabels(figure) {
     label.setAttribute("x", local.x); label.setAttribute("y", local.y); label.setAttribute("font-size", PHONE_LABEL_PX / scale);
     label.textContent = String(n);
     marker.append(circle, label);
-    parent.insertBefore(marker, text.nextSibling);
+    parent.append(marker);
     text.dataset.phoneHidden = "1";
     text.style.display = "none";
     const name = text.textContent.trim();
@@ -1014,10 +1016,14 @@ function phoneLabels(figure) {
   list.replaceChildren(...items.map((text, i) => { const li = make("li"); li.append(make("b", null, String(i + 1)), make("span", null, text)); return li; }));
 }
 
+// After a step change from a control below or beside the diagram, scroll the diagram back into
+// view on phones and on short landscape screens (where the Next button sits below the fold).
 function revealScene(lesson) {
-  if (!phone.matches || !lesson.scene) return;
-  const box = lesson.scene.getBoundingClientRect();
-  const visible = Math.max(0, Math.min(box.bottom, innerHeight - 64) - Math.max(box.top, 0));
+  if ((!phone.matches && innerHeight > 520) || !lesson.scene) return;
+  const drawing = lesson.scene.querySelector("svg") ?? lesson.scene;
+  const box = drawing.getBoundingClientRect();
+  const bottom = innerHeight - (phone.matches ? 64 : 0);
+  const visible = Math.max(0, Math.min(box.bottom, bottom) - Math.max(box.top, 0));
   if (visible < box.height * 0.8) lesson.scene.scrollIntoView({ block: "start", behavior: motion.matches ? "auto" : "smooth" });
 }
 

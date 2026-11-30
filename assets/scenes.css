@@ -179,3 +179,8 @@
 .sa-canvas.sa-compact .scene-state { position: static; justify-self: start; margin: 0 8px 6px; }
 .sa-canvas.sa-compact .sa-legend { position: static; max-width: none; justify-content: flex-start; padding: 0 8px 8px; }
 .sa-canvas.sa-compact .sa-svg { max-height: none; }
+/* Landscape phones: the whole drawing fits above the sticky Back / Next bar (labels are sized
+   from the real scale, so they stay readable). */
+@media (max-height: 520px) and (orientation: landscape) {
+  .sa-canvas.sa-compact .sa-svg { max-height: calc(100vh - 136px); max-height: calc(100svh - 136px); }
+}
