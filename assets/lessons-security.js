@@ -234,6 +234,16 @@
     other: { label: "Issued for another name", ok: false, why: "the certificate names a different host" },
   };
 
+  // When the certificate check fails, each later step names the stage that was skipped.
+  const skipped = [
+    null,
+    { title: "In transit · no application data sent", copy: "Only the TLS hello messages were exchanged before the browser stopped. No request and no document travel between the browser and TLS termination.", node: "edge", pill: ["In transit", "no application data sent"] },
+    { title: "Next hop · never opened", copy: "TLS termination never received a request, so it never opened a connection to the Document service, and the service never contacted storage.", node: "service", pill: ["Next hop", "never opened"] },
+    { title: "In use · document never reached the service", copy: "The Document service never received the request, so doc-1042 was never loaded into its memory.", node: "service", pill: ["In use", "document never reached the service"] },
+    { title: "At rest · no write occurred", copy: "Nothing reached storage, so no data was written and no encryption key was requested from the key service.", node: "storage", pill: ["At rest", "no write occurred"] },
+  ];
+  const retry = " Switch the certificate to Valid to retry.";
+
   L["data-protection"] = {
     id: "data-protection",
     title: "In transit, in use, at rest",
@@ -246,21 +256,21 @@
       { name: "Handshake", tag: "TLS 1.3", title: "Open a TLS 1.3 connection",
         copy: (c) => certs[c.cert].ok
           ? "The browser sends ClientHello with a key share. TLS termination answers with ServerHello, then Certificate, CertificateVerify and Finished: an ordinary 1-RTT handshake. The certificate chain checks out for paperlane.example and the signature verifies, so the connection is used."
-          : `The browser checks the certificate and stops: ${certs[c.cert].why}. No request and no document data are sent. Switch the certificate to Valid to retry.`,
+          : `The browser checks the certificate and stops: ${certs[c.cert].why}. The TLS hello messages were exchanged, but no application data was sent: no request and no document.` + retry,
         note: ["Certificate vs CertificateVerify", "The certificate binds the name paperlane.example to a public key. CertificateVerify is a signature proving the server holds the matching private key. Neither says what Ava may read."] },
-      { name: "In transit", tag: "Browser → TLS termination", title: "In transit: encrypted to the TLS termination point",
+      { name: "In transit", tag: "Browser → TLS termination", title: (c) => certs[c.cert].ok ? "In transit: encrypted to the TLS termination point" : skipped[1].title,
         copy: (c) => certs[c.cert].ok
           ? "The request and the document travel encrypted between the browser and TLS termination. Someone on the network still sees IP addresses, timing and sizes, but not the path, headers or document text."
-          : "No connection was made, so nothing reaches this point. Switch the certificate to Valid to retry." },
-      { name: "Next hop", tag: "Backend", title: "The next hop is a separate connection",
-        copy: (c) => certs[c.cert].ok ? "TLS ends at the termination point. The hop to the Document service, and the hop from the service to storage, are separate connections that need their own protection, such as TLS with service identities. The first lock does not cover them." : "No connection was made, so nothing reaches this point. Switch the certificate to Valid to retry." },
-      { name: "In use", tag: "In use", title: "In use: the service can read the document",
-        copy: (c) => certs[c.cert].ok ? "To work on doc-1042, the Document service holds it as plain text in memory. Limit who and what can run there, and keep document text out of logs." : "No connection was made, so nothing reaches this point. Switch the certificate to Valid to retry." },
-      { name: "At rest", tag: "At rest", title: "At rest: storage is encrypted separately",
-        copy: (c) => certs[c.cert].ok ? "Storage keeps doc-1042 encrypted on disk. The encryption keys live in a separate key service, so a copy of the storage alone does not reveal the text. Key access is controlled and logged." : "No connection was made, so nothing reaches this point. Switch the certificate to Valid to retry." },
+          : skipped[1].copy + retry },
+      { name: "Next hop", tag: "Backend", title: (c) => certs[c.cert].ok ? "The next hop is a separate connection" : skipped[2].title,
+        copy: (c) => certs[c.cert].ok ? "TLS ends at the termination point. The hop to the Document service, and the hop from the service to storage, are separate connections that need their own protection, such as TLS with service identities. The first lock does not cover them." : skipped[2].copy + retry },
+      { name: "In use", tag: "In use", title: (c) => certs[c.cert].ok ? "In use: the service can read the document" : skipped[3].title,
+        copy: (c) => certs[c.cert].ok ? "To work on doc-1042, the Document service holds it as plain text in memory. Limit who and what can run there, and keep document text out of logs." : skipped[3].copy + retry },
+      { name: "At rest", tag: "At rest", title: (c) => certs[c.cert].ok ? "At rest: storage is encrypted separately" : skipped[4].title,
+        copy: (c) => certs[c.cert].ok ? "Storage keeps doc-1042 encrypted on disk. The encryption keys live in a separate key service, so a copy of the storage alone does not reveal the text. Key access is controlled and logged." : skipped[4].copy + retry },
     ],
     status: (c) => {
-      if (!certs[c.cert].ok) return "Connection refused by browser · nothing sent";
+      if (!certs[c.cert].ok) return c.step === 0 ? "Connection refused by browser · no application data sent" : skipped[c.step].title;
       return ["Handshake complete", "In transit · encrypted", "Next hop · separate connection", "In use · plaintext in memory", "At rest · encrypted, keys elsewhere"][c.step];
     },
     draw(p, c) {
@@ -278,8 +288,17 @@
         p.wire({ key: "hop1", path: [center(DP.browser, 0), center(DP.edge, 0)], state: "stop" });
         if (c.step === 0) p.travel({ path: [top(DP.browser), top(DP.edge)], label: "CH", tone: "kv", duration: 900, keep: false });
         p.travel({ path: [top(DP.edge), at(-240, -10, 50)], label: "SH", tone: "stop", delay: c.step === 0 ? 950 : 0, duration: 700 });
+        const skip = skipped[c.step];
+        if (skip) {
+          p.block({ key: "skip-mark", ...DP[skip.node], z: 0, tone: "ghost", label: DP[skip.node].label, sig: "skip" + c.step });
+          // Mark the hop that never carried traffic for this stage.
+          if (c.step === 1) p.span({ key: "skip-span", from: [-360, 150], to: [-120, 150], tone: "active" });
+          if (c.step === 2) p.span({ key: "skip-span", from: [-112, 150], to: [360, 150], tone: "active" });
+          const onEdge = skip.node === "edge";
+          p.pill({ key: "skip", at: onEdge ? front(DP.edge, 0) : top(DP[skip.node]), dx: onEdge ? 150 : 70, dy: onEdge ? 170 : -110, rot: onEdge ? { dx: -80, dy: 30, anchor: "end" } : { dx: 70, dy: 0, anchor: "start" }, text: skip.pill, tone: "muted", fs: 13, sig: "skip" + c.step });
+        }
         p.pill({ key: "cert", at: top(DP.edge), dx: 10, dy: -110, rot: { dx: 60, dy: 0, anchor: "start" }, text: ["certificate", certs[c.cert].label], tone: "stop", fs: 13, sig: c.cert });
-        p.pill({ key: "refused", at: [0, 150], dy: 40, leader: false, text: ["Connection refused by the browser", "no request · no document data sent"], tone: "stop", fs: 13, sig: "refused" + c.step });
+        p.pill({ key: "refused", at: front(DP.browser, 0), dx: 70, dy: 110, rot: { dx: -80, dy: -20, anchor: "end" }, leader: false, text: ["Connection refused by the browser", "TLS hello only · no application data sent"], tone: "stop", fs: 13, sig: "refused" });
         return;
       }
       const hop1 = [center(DP.browser, 0), center(DP.edge, 0)];
@@ -324,10 +343,10 @@
       return [
         ["Certificate", certs[c.cert].label + (ok ? " · binds the name to a public key" : " · connection refused"), ok ? "pass" : "stop"],
         ["CertificateVerify", ok ? "Signature valid · server holds the private key" : "Not reached", ok ? "pass" : null],
-        ["In transit", ok ? "Encrypted · browser → TLS termination" : "No connection · nothing sent", ok ? "pass" : "stop"],
-        ["Next hop", !ok ? "Nothing sent" : c.step >= 2 ? "Separate connections · edge → service → storage" : "—"],
-        ["In use", !ok ? "Nothing sent" : c.step >= 3 ? "Service memory holds plain text" : "—"],
-        ["At rest", !ok ? "Nothing sent" : c.step >= 4 ? "Encrypted on disk" : "—", ok && c.step >= 4 ? "log" : null],
+        ["In transit", ok ? "Encrypted · browser → TLS termination" : "No connection · no application data sent", ok ? "pass" : "stop"],
+        ["Next hop", !ok ? "Never opened" : c.step >= 2 ? "Separate connections · edge → service → storage" : "—"],
+        ["In use", !ok ? "Document never reached the service" : c.step >= 3 ? "Service memory holds plain text" : "—"],
+        ["At rest", !ok ? "No write occurred" : c.step >= 4 ? "Encrypted on disk" : "—", ok && c.step >= 4 ? "log" : null],
         ["Encryption keys", ok && c.step >= 4 ? "Separate key service · access logged" : "—"],
       ];
     },

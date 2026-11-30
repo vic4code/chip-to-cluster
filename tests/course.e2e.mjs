@@ -42,7 +42,9 @@ const pressedStep = (page, lesson) => page.$eval(`#${lesson} .steps`, (el) => [.
 const sceneHash = (page, lesson) => page.$eval(`#${lesson} svg`, (svg) => {
   const clone = svg.cloneNode(true);
   clone.querySelectorAll("g[aria-hidden]").forEach((g) => g.replaceChildren()); // in-flight packets
-  return clone.innerHTML.replace(/ class="sa-changed"| sa-changed/g, "");
+  // Hash only what is drawn: drop bookkeeping attributes that are never rendered.
+  clone.querySelectorAll("[data-key],[data-sig]").forEach((n) => { n.removeAttribute("data-key"); n.removeAttribute("data-sig"); });
+  return clone.getAttribute("viewBox") + clone.innerHTML.replace(/ class="sa-changed"| sa-changed/g, "");
 });
 
 // A · Engineering
@@ -314,19 +316,31 @@ await check("Gate 2 data protection: transit to TLS termination, next hop separa
   await page.locator("#data-protection .steps button").nth(0).click();
   await toggle(page, "data-protection", "Expired");
   assert((await readout(page, "data-protection")).Certificate.includes("refused"), "expired stops");
-  // The failed state must hold on every later step, and the control must stay available to retry.
-  for (let n = 1; n < 5; n += 1) {
-    await page.locator("#data-protection .steps button").nth(n).click();
-    const rr = await readout(page, "data-protection");
-    const svg = await page.$eval("#data-protection svg", (s) => s.textContent);
-    assert(rr["In transit"].startsWith("No connection") && rr["In use"] === "Nothing sent", "step " + (n + 1) + " leaked a connection");
-    assert(!/plaintext|in transit|at rest · encrypted/.test(svg) && svg.includes("Connection refused"), "step " + (n + 1) + " diagram shows data");
-    assert(await page.locator("#data-protection .sa-toggle").isVisible(), "certificate control hidden on step " + (n + 1));
+  // The failed state must hold on every later step, each step must name its skipped stage,
+  // and the certificate control must stay available to retry.
+  const expectSkipped = [null, "no application data sent", "never opened", "document never reached the service", "no write occurred"];
+  for (const choice of ["Expired", "Other name"]) {
+    await toggle(page, "data-protection", choice);
+    const seen = new Set();
+    for (let n = 1; n < 5; n += 1) {
+      await page.locator("#data-protection .steps button").nth(n).click();
+      const rr = await readout(page, "data-protection");
+      const svg = await page.$eval("#data-protection svg", (s) => s.textContent);
+      const title = await page.$eval("#data-protection .explanation h2", (h) => h.textContent);
+      assert(rr["In transit"].startsWith("No connection") && rr["In use"] === "Document never reached the service", `${choice} step ${n + 1} leaked a connection`);
+      assert(!/plaintext|holds it as plain text|at rest · encrypted|service can read/i.test(svg + title), `${choice} step ${n + 1} shows data that never moved`);
+      assert(svg.includes(expectSkipped[n]) && title.includes(expectSkipped[n]), `${choice} step ${n + 1} does not name the skipped stage`);
+      assert(svg.includes("Connection refused"), `${choice} step ${n + 1} lost the refused state`);
+      seen.add(await sceneHash(page, "data-protection"));
+      assert(await page.locator("#data-protection .sa-toggle").isVisible(), "certificate control hidden on step " + (n + 1));
+    }
+    assert(seen.size === 4, `${choice}: denied steps 2–5 are not visually distinct`);
   }
+  await toggle(page, "data-protection", "Expired");
   await toggle(page, "data-protection", "Valid");
   assert((await readout(page, "data-protection"))["At rest"] === "Encrypted on disk", "retry works");
   await toggle(page, "data-protection", "Other name");
-  assert((await readout(page, "data-protection"))["At rest"] === "Nothing sent", "other name holds at last step");
+  assert((await readout(page, "data-protection"))["At rest"] === "No write occurred", "other name holds at last step");
 });
 
 await check("Gate 3 incident response: event → review → decision, owner, safe log fields", async (page) => {
