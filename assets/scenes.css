@@ -149,3 +149,24 @@
   .sa-wire[data-state="flow"], .sa-wire[data-state="kv"] { animation: none; }
   .sa-changed, .state-rows > div.sa-flash { animation: none; }
 }
+
+/* Phones: numbered markers in the scene, their text listed under the diagram. */
+.sa-marker circle { fill: #302c30; stroke: #fff9ef; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.sa-marker text { fill: #fff9ef; font-weight: 750; text-anchor: middle; dominant-baseline: central; }
+.sa-marker[data-tone="active"] circle { fill: #a84028; }
+.sa-marker[data-tone="pass"] circle { fill: #2e7556; }
+.sa-marker[data-tone="stop"] circle { fill: #a5251f; }
+.sa-marker[data-tone="log"] circle, .sa-marker[data-tone="kv"] circle { fill: #356283; }
+.sa-marker[data-tone="light"] circle, .sa-marker[data-tone="muted"] circle { fill: #fffaf2; stroke: #6f5f53; }
+.sa-marker[data-tone="light"] text, .sa-marker[data-tone="muted"] text { fill: #2c282a; }
+.sa-callouts { display: none; }
+@media (max-width: 680px) {
+  .sa-callouts:not([hidden]) { display: grid; gap: 4px; margin: 0; padding: 6px 10px 8px; list-style: none; border-top: 1px solid #e3d6c5; background: #fffaf2; font: 600 .8rem/1.35 ui-monospace, monospace; color: var(--ink); }
+  .sa-callouts li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 7px; align-items: start; }
+  .sa-callouts b { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #302c30; color: #fff9ef; font-size: .72rem; }
+  .sa-callouts li[data-tone="active"] b { background: #a84028; }
+  .sa-callouts li[data-tone="pass"] b { background: #2e7556; }
+  .sa-callouts li[data-tone="stop"] b { background: #a5251f; }
+  .sa-callouts li[data-tone="log"] b, .sa-callouts li[data-tone="kv"] b { background: #356283; }
+  .sa-callouts li[data-tone="light"] b, .sa-callouts li[data-tone="muted"] b { background: #fffaf2; color: var(--ink); border: 1px solid #6f5f53; }
+}

@@ -320,6 +320,13 @@ button:not(:disabled):active { transform: translateY(1px); }
 .complete-button[aria-pressed="true"] { background: var(--mint); color: var(--green); border-color: #a3bdb0; }
 footer { margin-top: 17px; }
 #product-grid h3 { font-size: .95rem; margin-bottom: 7px; }
+.phone-steps { display: none; }
+@media (max-width: 680px) {
+  .phone-steps { position: sticky; bottom: 0; z-index: 3; display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 8px; margin: 8px -8px -8px; padding: 8px; background: var(--panel); border-top: 1px solid var(--line); box-shadow: 0 -6px 14px #2c282a14; }
+  .phone-steps button { min-height: 44px; }
+  .phone-steps-count { text-align: center; font: 650 .78rem ui-monospace, monospace; color: var(--quiet); }
+  .canvas { scroll-margin-top: 8px; }
+}
 .capacity-view { grid-column: 1 / -1; margin: 0; border: 1px solid var(--line); border-radius: 9px; background: #fffaf2; padding: 4px 6px; }
 .capacity-svg { display: block; width: 100%; height: auto; font-family: ui-monospace, monospace; }
 .capacity-svg .cap-strong { font-size: 18px; font-weight: 750; fill: var(--ink); }
@@ -476,7 +483,7 @@ footer { margin-top: 17px; }
 <section data-lesson="products" id="products">
 <div class="lesson-head"><p class="eyebrow">Lesson 04</p><h2>Read a GPU spec sheet</h2><p>Goal · Separate a GPU's model, architecture, memory capacity, and memory speed.</p></div>
 <div class="grid" id="product-grid">
-<figure class="capacity-view" id="capacity-art"><svg viewBox="0 0 640 186" class="capacity-svg" role="img" aria-labelledby="capacity-title"><title id="capacity-title">Selected GPU memory compared with a 140 GB set of model weights</title><text id="cap-name" x="20" y="26" class="cap-strong">V100</text><text id="cap-fit" x="620" y="26" text-anchor="end" class="cap-fit">Weights fit? No</text><rect x="20" y="52" width="600" height="34" rx="5" class="cap-track"/><rect id="cap-bar" x="20" y="52" width="44" height="34" rx="5" class="cap-bar"/><text id="cap-gb" x="28" y="74" class="cap-in">32 GB</text><line id="cap-mark" x1="214" x2="214" y1="40" y2="98" class="cap-mark"/><text id="cap-mark-l" x="214" y="116" text-anchor="middle" class="cap-note">70B weights at FP16 ≈ 140 GB</text><text id="cap-need" x="20" y="148" class="cap-note">GPUs needed for the weights alone: 5</text><text x="20" y="172" class="cap-note">Shared scale 0–432 GB · weights only: KV cache and runtime need more</text></svg></figure>
+<figure class="capacity-view" id="capacity-art"><svg viewBox="0 0 640 186" class="capacity-svg" role="img" aria-labelledby="capacity-title"><title id="capacity-title">Selected GPU memory compared with a 140 GB set of model weights</title><text id="cap-name" x="20" y="26" class="cap-strong">V100</text><text id="cap-fit" x="620" y="26" text-anchor="end" class="cap-fit">Weights fit? No</text><rect id="cap-track" x="20" y="52" width="600" height="34" rx="5" class="cap-track"/><rect id="cap-bar" x="20" y="52" width="44" height="34" rx="5" class="cap-bar"/><text id="cap-gb" x="28" y="74" class="cap-in">32 GB</text><line id="cap-mark" x1="214" x2="214" y1="40" y2="98" class="cap-mark"/><text id="cap-mark-l" x="214" y="116" text-anchor="middle" class="cap-note">70B weights at FP16 ≈ 140 GB</text><text id="cap-need" x="20" y="148" class="cap-note">GPUs needed for the weights alone: 5</text><text id="cap-scale" x="20" y="172" class="cap-note">Shared scale 0–432 GB · weights only: KV cache and runtime need more</text></svg></figure>
 <div class="card module name-list" id="nvidia"><h3>NVIDIA data center</h3></div>
 <div class="card module name-list" id="amd"><h3>AMD Instinct</h3></div>
 </div>
@@ -508,6 +515,7 @@ footer { margin-top: 17px; }
 <script>const trace={"duration":1200,"core":[[0,20,"w1"],[110,200,"b"],[300,350,"b"],[470,500,"b"],[500,520,"w2"],[520,530,"tool"],[550,620,"tool"],[640,650,"w2"],[730,790,"b"],[900,905,"w1"],[1195,1200,"w2"]],"net":[[20,30,"net"],[476,490,"net"],[640,650,"net"],[889,900,"net"],[1182,1195,"net"]],"cloudWork":[[50,476,"cloud"],[670,889,"cloud"],[901,1182,"cloud"]],"diskWork":[[530,550,"tool"]],"control":{"terminal":[0,0],"cpu":[113.18529962702826,29.25374741246614],"ram":[219.4690565938718,56.72372973880621],"disk":[325.7528135607154,84.19371206514634],"network":[440.31842171978053,113.80421249483763],"cloud":[596.2932858399536,154.11730344128486]}};
 const $ = (id) => document.getElementById(id);
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
+const phone = matchMedia("(max-width: 680px)");
 function buttons(container, items, select, numbered = false) {
   return items.map((name, index) => {
     const button = document.createElement("button");
@@ -780,13 +788,38 @@ const productButtons = products.map(([brand,name,arch,gb],index)=>{
   $(brand).append(button);
   return button;
 });
+// Desktop: one wide row. Phones: a narrower drawing so every label stays at least 12 px.
+function layoutCapacity() {
+  const small = phone.matches;
+  const track = small ? 260 : 600;
+  const set = (id, attrs) => { for (const [k, v] of Object.entries(attrs)) $(id).setAttribute(k, v); };
+  $("capacity-art").querySelector("svg").setAttribute("viewBox", small ? "0 0 300 236" : "0 0 640 186");
+  $("cap-name").style.fontSize = small ? "15px" : "";
+  $("cap-fit").style.fontSize = small ? "14px" : "";
+  for (const id of ["cap-gb", "cap-mark-l", "cap-need", "cap-scale"]) $(id).style.fontSize = small ? "14px" : "";
+  set("cap-fit", small ? { x: 20, y: 50, "text-anchor": "start" } : { x: 620, y: 26, "text-anchor": "end" });
+  set("cap-track", { y: small ? 66 : 52, width: track });
+  set("cap-bar", { y: small ? 66 : 52 });
+  set("cap-gb", { y: small ? 87 : 74 });
+  const markX = Math.round(20 + 140 / 432 * track);
+  set("cap-mark", { x1: markX, x2: markX, y1: small ? 56 : 40, y2: small ? 108 : 98 });
+  set("cap-mark-l", { x: small ? 20 : markX, y: small ? 128 : 116, "text-anchor": small ? "start" : "middle" });
+  $("cap-mark-l").textContent = small ? "┆ 70B weights, FP16 ≈ 140 GB" : "70B weights at FP16 ≈ 140 GB";
+  set("cap-need", { y: small ? 156 : 148 });
+  $("cap-need").textContent = $("cap-need").textContent.replace(/^GPUs needed for the weights alone|^GPUs for the weights/, small ? "GPUs for the weights" : "GPUs needed for the weights alone");
+  set("cap-scale", { y: small ? 184 : 172 });
+  $("cap-scale").textContent = small ? "Scale 0–432 GB · weights only" : "Shared scale 0–432 GB · weights only: KV cache and runtime need more";
+  return track;
+}
+
 function showProduct(index) {
   const [,name,arch,gb,memory,description,link] = products[index];
   $("model-title").textContent = name+" · "+arch+" · "+gb+" GB "+memory;
   $("model-copy").textContent = description;
   $("model-source").href = link;
   // Capacity diagram: the selected model against a fixed 140 GB of FP16 weights (70B × 2 bytes).
-  const weightsGB = 140, track = 600, scaleGB = 432;
+  const weightsGB = 140, scaleGB = 432;
+  const track = layoutCapacity();
   const width = Math.max(4, gb / scaleGB * track);
   $("cap-bar").setAttribute("width", width.toFixed(1));
   $("cap-gb").textContent = gb + " GB " + memory;
@@ -796,10 +829,11 @@ function showProduct(index) {
   const fits = gb >= weightsGB;
   $("cap-fit").textContent = fits ? "Weights fit · " + (gb - weightsGB) + " GB left" : "Weights do not fit · " + (weightsGB - gb) + " GB short";
   $("cap-fit").dataset.fit = fits ? "yes" : "no";
-  $("cap-need").textContent = "GPUs needed for the weights alone: " + Math.ceil(weightsGB / gb);
+  $("cap-need").textContent = (phone.matches ? "GPUs for the weights: " : "GPUs needed for the weights alone: ") + Math.ceil(weightsGB / gb);
   press(productButtons,index);
 }
 showProduct(0);
+phone.addEventListener("change", () => showProduct(Math.max(0, productButtons.findIndex((b) => b.getAttribute("aria-pressed") === "true"))));
 
 
 function make(tag, className, copy) {
@@ -858,6 +892,33 @@ function elevateHeading(element, level) {
   heading.id = element.id;
   heading.append(...element.childNodes);
   element.replaceWith(heading);
+}
+
+// Phones: a Back / Next bar that stays at the bottom of the screen while the diagram is in view.
+function makePhoneSteps(lesson) {
+  const bar = make("div", "phone-steps");
+  bar.setAttribute("role", "group");
+  bar.setAttribute("aria-label", "Step controls");
+  const back = make("button", null, "← Back");
+  const label = make("span", "phone-steps-count");
+  const next = make("button", "primary", "Next step →");
+  back.type = next.type = "button";
+  const go = (delta) => {
+    const steps = lesson.getSteps();
+    const index = steps.findIndex((item) => item.getAttribute("aria-pressed") === "true");
+    steps[index + delta]?.click();
+  };
+  back.addEventListener("click", () => go(-1));
+  next.addEventListener("click", () => go(1));
+  bar.append(back, label, next);
+  lesson.phoneSteps = { back, next, label };
+  return bar;
+}
+function revealScene(lesson) {
+  if (!phone.matches || !lesson.scene) return;
+  const box = lesson.scene.getBoundingClientRect();
+  const visible = Math.max(0, Math.min(box.bottom, innerHeight - 64) - Math.max(box.top, 0));
+  if (visible < box.height * 0.8) lesson.scene.scrollIntoView({ block: "start", behavior: motion.matches ? "auto" : "smooth" });
 }
 
 function makeControls(lesson) {
@@ -956,6 +1017,7 @@ for (const lesson of lessons) {
   }
   if (lesson.id === "openbot") canvas.append(scrubPanel);
   if (lesson.id === "products") lesson.getSteps = () => productButtons;
+  if (lesson.getSteps) canvas.append(makePhoneSteps(lesson));
 
   lesson.count = make("p","workbench-step");
   lesson.panel.prepend(lesson.count);
@@ -1078,6 +1140,13 @@ function syncStep(lesson) {
     const following = steps[index + 1];
     lesson.controls.next.textContent = following ? "Next: " + following.lastChild.textContent.trim() + " →" : "Last step";
   }
+  if (lesson.phoneSteps) {
+    lesson.phoneSteps.back.disabled = index === 0;
+    lesson.phoneSteps.next.disabled = index === steps.length - 1;
+    lesson.phoneSteps.label.textContent = (lesson.id === "products" ? "Model " : "Step ") + (index + 1) + " / " + steps.length;
+  }
+  // On phones, keep the diagram on screen after a step change from a control below it.
+  if (lesson.lastStage !== undefined && lesson.lastStage !== index && lesson === activeLesson) revealScene(lesson);
   if (lesson.lastStage !== index) {
     lesson.lastStage = index;
     if (!motion.matches) lesson.panel.animate([{opacity:.65},{opacity:1}],{duration:230,easing:"ease-out"});

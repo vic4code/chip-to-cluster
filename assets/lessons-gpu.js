@@ -39,7 +39,7 @@
     title: "CUDA, ROCm, and drivers",
     goal: "Follow one GPU job down the software stack and see when it is queued, running, and completed.",
     viewBox: "-420 -500 900 790",
-    compactViewBox: "-400 -500 860 800",
+    compactViewBox: "-200 -480 510 770",
     toggles: [{ id: "vendor", label: "Platform", options: [["nvidia", "NVIDIA"], ["amd", "AMD"]] }],
     steps: [
       { name: "Call", tag: "Framework", title: "The framework receives the call",
@@ -159,7 +159,7 @@
     title: "Memory, bandwidth, and precision",
     goal: "Check whether work fits, what bandwidth changes, and what storing weights in fewer bits really saves.",
     viewBox: (c) => (c.step <= 1 ? "-440 -260 900 540" : c.step <= 3 ? "-520 -230 960 500" : "-360 -200 720 480"),
-    compactViewBox: (c) => (c.step <= 1 ? "-330 -290 640 760" : c.step <= 3 ? "-420 -240 680 560" : "-340 -200 680 480"),
+    compactViewBox: (c) => (c.step <= 1 ? "-240 -260 480 740" : c.step <= 3 ? "-300 -200 560 560" : "-300 -180 600 460"),
     legend: [["Weights", "#a84028"], ["KV cache", "#356283"], ["Workspace", "#a87a25"]],
     toggles: [
       { id: "mem", label: "GPU memory", steps: [0, 1], options: [["8", "8 GB"], ["16", "16 GB"]] },
@@ -352,7 +352,7 @@
     title: "Prefill and decode",
     goal: "Watch one request turn three prompt tokens into a first token, then add one position per decode step.",
     viewBox: "-420 -300 900 620",
-    compactViewBox: "-400 -300 880 640",
+    compactViewBox: "-290 -300 580 760",
     legend: [["Prompt token", "#efe3d3"], ["Output token", "#a84028"], ["KV cache position", "#356283"]],
     toggles: [{ id: "batch", label: "Requests decoding together", steps: [5], options: [["1", "1 request"], ["32", "32 requests"]] }],
     steps: [
@@ -383,7 +383,7 @@
       const KV_V = -205, TOK_V = 205, M_V = 10;
       const busy = c.step >= 1 && c.step <= 4;
       const cube = (key, u, v, h, tone, top, sig) => p.block({ key, ...S.place(u, v, 44, 44, h), z: 0, tone, top, fs: 11, sig });
-      p.caption({ key: "kv-cap", at: [U(0) - 60, KV_V - 6], text: "KV CACHE", tone: "kv", fs: 14, anchor: "end" });
+      p.caption({ key: "kv-cap", at: p.compact ? [U(0) - 30, KV_V - 50] : [U(0) - 60, KV_V - 6], text: "KV CACHE", tone: "kv", fs: 14, anchor: p.compact ? "start" : "end" });
       for (let i = 0; i < 6; i += 1) {
         const on = i < kvCount;
         cube("kv" + i, U(i), KV_V, on ? 26 : 3, on ? "kv" : "ghost", on ? "p" + (i + 1) : null, on ? "on" : "off");
@@ -394,7 +394,7 @@
         const has = i < tokens.length;
         cube("tok" + i, U(i), TOK_V, has ? 16 : 2, has ? (i < 3 ? "base" : "active") : "ghost", has ? tokens[i] : null, has ? tokens[i] : "none");
       }
-      p.caption({ key: "tok-cap", at: [U(0) - 60, TOK_V - 4], text: "TOKENS", tone: "strong", fs: 14, anchor: "end" });
+      p.caption({ key: "tok-cap", at: p.compact ? [U(0) - 30, TOK_V + 50] : [U(0) - 60, TOK_V - 4], text: "TOKENS", tone: "strong", fs: 14, anchor: p.compact ? "start" : "end" });
       const tokTop = (i) => [...S.iso(U(i), TOK_V), 16];
       const modelTop = (i) => [...S.iso(U(i) * 0.55, M_V), 44];
       const kvTop = (i) => [...S.iso(U(i), KV_V), 26];
@@ -481,7 +481,7 @@
     title: "Two GPUs, one job",
     goal: "Separate each GPU's path to its own memory from the link between GPUs, then watch an all-reduce.",
     viewBox: "-280 -290 840 620",
-    compactViewBox: "-280 -290 760 760",
+    compactViewBox: "-180 -280 650 700",
     legend: [["Local memory path", "#356283"], ["GPU-to-GPU link", "#a84028"]],
     toggles: [
       { id: "vendor", label: "Platform", options: [["nvidia", "NVIDIA"], ["amd", "AMD"]] },

@@ -20,7 +20,7 @@ const results = [];
 const browser = await chromium.launch();
 
 async function check(name, fn, options = {}) {
-  const context = await browser.newContext({ viewport: options.viewport ?? { width: 1440, height: 900 }, reducedMotion: options.reducedMotion ?? "no-preference" });
+  const context = await browser.newContext({ viewport: options.viewport ?? { width: 1440, height: 900 }, reducedMotion: options.reducedMotion ?? "no-preference", hasTouch: options.hasTouch ?? false });
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
@@ -387,6 +387,48 @@ await check("Gate 4 RAG: only eligible chunks reach the model; revoke clears sou
   const svg = await page.$eval("#rag-isolation svg", (s) => s.textContent);
   assert(!svg.includes("Launch window opens"), "cached quote still visible");
 });
+
+// Phone checks (QA A7): readable diagram labels and a step control next to the diagram.
+const SCENE_LESSONS = ["stack", "products", "memory-precision", "prefill-decode", "gpu-links", "trust-boundaries", "access-control", "data-protection", "incident-response", "rag-isolation"];
+for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
+  await check(`Phone ${viewport.width}px: every diagram label renders at 11 px or more on every step`, async (page) => {
+    const small = [];
+    for (const id of SCENE_LESSONS) {
+      await open(page, id + "/1");
+      const count = id === "products" ? 1 : await page.$$eval(`#${id} .steps button`, (b) => b.length);
+      for (let n = 1; n <= count; n += 1) {
+        if (n > 1) await page.locator(`#${id} .steps button`).nth(n - 1).click();
+        const min = await page.$eval(`#${id} .visual-cell`, (cell) => {
+          const sizes = [...cell.querySelectorAll("svg text, svg tspan")]
+            .filter((t) => !t.children.length && t.textContent.trim() && t.getBoundingClientRect().height > 0)
+            .map((t) => { const svg = t.closest("svg"); return parseFloat(getComputedStyle(t).fontSize) * svg.getBoundingClientRect().width / svg.viewBox.baseVal.width; });
+          return Math.min(...sizes);
+        });
+        if (min < 11) small.push(`${id}/${n}: ${min.toFixed(1)} px`);
+      }
+    }
+    assert(!small.length, "labels under 11 px: " + small.join(", "));
+  }, { viewport });
+}
+
+await check("Phone 390×844: after Next, the diagram is on screen in all 14 lessons", async (page) => {
+  const hidden = [];
+  for (const id of ALL) {
+    await open(page, id + "/1");
+    const next = page.locator(`#${id}`).getByRole("button", { name: /^Next/ }).first();
+    assert(await next.count(), id + " has no Next button");
+    await next.scrollIntoViewIfNeeded();
+    await next.tap();
+    await page.waitForTimeout(700);
+    const share = await page.$eval(`#${id} .visual-cell`, (cell) => {
+      const box = (cell.querySelector("svg") ?? cell).getBoundingClientRect();
+      return Math.max(0, Math.min(box.bottom, innerHeight) - Math.max(box.top, 0)) / box.height;
+    });
+    const stepped = await page.evaluate((lesson) => location.hash.endsWith("/2"), id);
+    if (share < 0.8 || !stepped) hidden.push(`${id}: ${(share * 100).toFixed(0)}% visible, hash ${await page.evaluate(() => location.hash)}`);
+  }
+  assert(!hidden.length, hidden.join("; "));
+}, { viewport: { width: 390, height: 844 }, hasTouch: true });
 
 await check("Lesson 06: selecting a model changes the capacity diagram numerically", async (page) => {
   await open(page, "products/1");

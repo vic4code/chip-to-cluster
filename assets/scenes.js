@@ -17,6 +17,8 @@
     return { x: cx - w / 2, y: cy - d / 2, w, d, h, ...extra };
   };
   const ROT = { u: 0.95, v: 0.8 };
+  const phoneQuery = matchMedia("(max-width: 600px)");
+  const LABEL_PX = 12.5; // minimum rendered label size on phones
   const resolve = (value, ctx) => (typeof value === "function" ? value(ctx) : value);
 
   function svg(tag, attrs = {}, parent) {
@@ -41,6 +43,27 @@
       this.travels = [];
       this.compact = scene.compact;
       this.rot = scene.compact && scene.rotate;
+      // On phones every label is drawn at least this many view-box units tall (about 12 px on screen).
+      this.min = scene.compact ? scene.minUnits || 0 : 0;
+      this.callouts = [];
+    }
+    sz(fs) { return this.compact ? Math.max(fs * this.fs, this.min) : fs; }
+    /* Some label classes have a CSS font size for desktop; on phones an inline size wins. */
+    phoneSize(node, fs) { if (this.compact) node.style.fontSize = this.sz(fs) + "px"; return node; }
+    /* Phones: wrap a label into lines that fit a given width at a given size. */
+    wrap(lines, size, width) {
+      if (!this.compact) return lines;
+      const max = Math.max(4, Math.floor(width / (size * 0.6)));
+      const out = [];
+      for (const line of lines) {
+        let cur = "";
+        for (const word of line.split(" ")) {
+          if (cur && (cur + " " + word).length > max) { out.push(cur); cur = word; }
+          else cur = cur ? cur + " " + word : word;
+        }
+        if (cur) out.push(cur);
+      }
+      return out;
     }
     /* Phone layout for horizontal flows: rotate placement 90° so the flow runs top to bottom.
        Objects keep their isometric look; only their positions move. */
@@ -72,10 +95,10 @@
       svg("polygon", { class: "sa-face sa-left", points: points([D, C, Cb, Db]) }, g);
       svg("polygon", { class: "sa-face sa-right", points: points([C, B, Bb, Cb]) }, g);
       svg("polygon", { class: "sa-face sa-top", points: points([A, B, C, D]) }, g);
-      const size = fs * this.fs;
-      if (label && h >= size * 0.9) {
+      const size = this.sz(fs);
+      if (label && (this.compact || h >= size * 0.9)) {
         const [cx, cy] = P(x + w / 2, y + d, z + h / 2);
-        const lines = Array.isArray(label) ? label : [label];
+        const lines = this.wrap(Array.isArray(label) ? label : [label], size, w + d * 0.4);
         const t = svg("text", { class: "sa-face-text", transform: `matrix(${COS},0.5,0,1,${round(cx)},${round(cy)})`, "text-anchor": "middle", "font-size": size }, g);
         lines.forEach((line, index) => {
           svg("tspan", { x: 0, y: round((index - (lines.length - 1) / 2) * size * 1.15 + size * 0.36) }, t).textContent = line;
@@ -83,7 +106,7 @@
       }
       if (top) {
         const [cx, cy] = P(x + w / 2, y + d / 2, z + h);
-        const t = svg("text", { class: "sa-face-text on-top", transform: `matrix(${COS},0.5,${-COS},0.5,${round(cx)},${round(cy)})`, "text-anchor": "middle", "font-size": size * 0.9 }, g);
+        const t = svg("text", { class: "sa-face-text on-top", transform: `matrix(${COS},0.5,${-COS},0.5,${round(cx)},${round(cy)})`, "text-anchor": "middle", "font-size": this.compact ? size : size * 0.9 }, g);
         t.setAttribute("y", round(size * 0.32));
         t.textContent = top;
       }
@@ -99,7 +122,7 @@
       const g = this.group(key, sig ?? [tone, label].join("|"));
       const c = [[u1, v1], [u2, v1], [u2, v2], [u1, v2]].map(([u, v]) => P(...iso(u, v)));
       svg("polygon", { class: "sa-zone", "data-tone": tone, points: points(c) }, g);
-      if (label) svg("text", { class: "sa-zone-label", x: round(u1 + 12), y: round(v2 - 10), "font-size": 14 * this.fs }, g).textContent = label;
+      if (label) this.phoneSize(svg("text", { class: "sa-zone-label", x: round(u1 + 12), y: round(v2 - 10), "font-size": this.sz(14) }, g), 14).textContent = label;
       return g;
     }
 
@@ -109,7 +132,7 @@
       svg("polygon", { class: "sa-zone", "data-tone": tone, points: points([P(x, y, z), P(x + w, y, z), P(x + w, y + d, z), P(x, y + d, z)]) }, g);
       if (label) {
         const [lx, ly] = P(x + 10, y + d - 12, z);
-        const t = svg("text", { class: "sa-zone-label", transform: `matrix(${COS},0.5,${-COS},0.5,${round(lx)},${round(ly)})`, "font-size": 15 * this.fs }, g);
+        const t = this.phoneSize(svg("text", { class: "sa-zone-label", transform: `matrix(${COS},0.5,${-COS},0.5,${round(lx)},${round(ly)})`, "font-size": this.sz(15) }, g), 15);
         t.textContent = label;
       }
       return g;
@@ -128,6 +151,7 @@
     pill({ key, at, dx = 0, dy = -60, text, tone = "dark", fs = 15, sig, leader = true, anchor = "middle", rot }) {
       if (this.rot && rot) ({ dx = dx, dy = dy, anchor = anchor } = rot);
       const lines = Array.isArray(text) ? text : [text];
+      if (this.compact) return this.marker({ key, at, dx, dy, lines, tone, sig, leader });
       const size = fs * this.fs;
       const width = Math.max(...lines.map((l) => l.length)) * size * 0.61 + size * 1.4;
       const height = lines.length * size * 1.25 + size * 0.75;
@@ -153,16 +177,37 @@
       return g;
     }
 
+    /* Phones: a numbered marker in the scene; its text goes to the list under the diagram. */
+    marker({ key, at, dx = 0, dy = 0, lines, tone = "dark", sig, leader = true }) {
+      const n = this.callouts.length + 1;
+      this.callouts.push({ n, text: lines.join(" · "), tone });
+      const [ax, ay] = this.mapAt(at);
+      const r = this.min * 0.82;
+      const len = Math.hypot(dx, dy);
+      const far = leader && len > 0;
+      const mx = far ? ax + dx / len * r * 2.6 : ax;
+      const my = far ? ay + dy / len * r * 2.6 : ay;
+      const g = this.group(key, sig ?? [tone, ...lines].join("|"));
+      g.setAttribute("class", "sa-marker");
+      g.dataset.tone = tone;
+      if (far) svg("path", { class: "sa-leader", d: `M${round(ax)} ${round(ay)}L${round(mx)} ${round(my)}` }, g);
+      svg("circle", { cx: round(mx), cy: round(my), r: round(r) }, g);
+      svg("text", { x: round(mx), y: round(my), "font-size": round(this.min) }, g).textContent = String(n);
+      return g;
+    }
+
     caption({ key, at, text, tone, fs = 15, anchor = "middle", sig }) {
+      if (this.compact && text.length > 18) return this.marker({ key, at, lines: [text], tone: tone === "stop" ? "stop" : tone === "kv" ? "kv" : tone === "pass" ? "pass" : "light", sig, leader: false });
       const [x, y] = this.mapAt(at);
-      const t = this.keyed(svg("text", { class: "sa-caption", "data-tone": tone, x: round(x), y: round(y), "font-size": fs * this.fs, "text-anchor": anchor }, this.g), key, sig ?? [tone, text].join("|"));
+      const t = this.keyed(svg("text", { class: "sa-caption", "data-tone": tone, x: round(x), y: round(y), "font-size": this.sz(fs), "text-anchor": anchor }, this.g), key, sig ?? [tone, text].join("|"));
+      this.phoneSize(t, fs);
       t.textContent = text;
       return t;
     }
 
     lock({ key, at, tone, sig }) {
       const [x, y] = this.mapAt(at);
-      const s = this.fs;
+      const s = this.compact ? Math.max(this.fs, this.min / 12) : 1;
       const g = this.group(key, sig ?? "lock" + (tone || ""));
       g.setAttribute("class", "sa-lock");
       g.setAttribute("transform", `translate(${round(x)},${round(y)}) scale(${s})`);
@@ -183,9 +228,10 @@
       const g = this.group(key, sig ?? [tone, text, round(w)].join("|"));
       g.setAttribute("class", "sa-bar");
       g.dataset.tone = tone;
+      if (this.compact && text) h = Math.max(h, this.min * 1.4);
       svg("rect", { x: round(x), y: round(y), width: round(Math.max(w, 1)), height: round(h), rx: 4 }, g);
       if (text) {
-        const t = svg("text", { x: round(x + 8 * this.fs), y: round(y + h / 2), "font-size": fs * this.fs }, g);
+        const t = svg("text", { x: round(x + 8 * this.fs), y: round(y + h / 2), "font-size": this.sz(fs) }, g);
         t.textContent = text;
       }
       return g;
@@ -227,13 +273,19 @@
       });
       this.before = this.prev;
       this.prev = next;
+      this.callouts = painter.callouts;
       for (const travel of painter.travels) this.run(travel, animate && !motion.matches);
     }
     run({ path, tone, label, delay, duration, keep, r }, animate) {
       const route = svg("path", { d: path.map((p, i) => (i ? "L" : "M") + P(...p).map(round).join(" ")).join(""), fill: "none", stroke: "none" }, this.motionLayer);
       const dot = svg("g", {}, this.motionLayer);
       svg("circle", { class: "sa-packet", "data-tone": tone, r }, dot);
-      if (label) svg("text", { class: "sa-packet-label", "font-size": 11 * (this.compact ? 1.3 : 1) }, dot).textContent = label;
+      if (label) {
+        const t = svg("text", { class: "sa-packet-label", "font-size": 11 }, dot);
+        if (this.compact) t.style.fontSize = Math.max(14, this.minUnits || 0) + "px";
+        t.textContent = label;
+      }
+      if (label && this.compact) dot.querySelector("circle").setAttribute("r", Math.max(r, (this.minUnits || 0) * 1.1));
       let length = 0;
       try { length = route.getTotalLength(); } catch { length = 0; }
       const place = (progress) => {
@@ -286,6 +338,10 @@
       sceneHost.append(legend);
     }
     // On phones the explanation panel sits below the step rail; repeat the step text next to the diagram.
+    const calloutList = html("ol", "sa-callouts");
+    calloutList.setAttribute("aria-label", "Labels in the diagram");
+    calloutList.hidden = true;
+    sceneHost.append(calloutList);
     const caption = html("div", "sa-step-caption");
     caption.setAttribute("aria-hidden", "true");
     const captionTitle = html("strong");
@@ -413,11 +469,32 @@
       if (scene.compact && def.compactViewBox) box = def.compactViewBox;
       else if (scene.compact && def.compactRotate) {
         const [u0, v0, w, h] = String(resolve(def.viewBox, c)).split(/\s+/).map(Number);
-        box = [v0 * ROT.u - 90, u0 * ROT.v - 20, h * ROT.u + 180, w * ROT.v + 40].map(Math.round).join(" ");
+        box = [v0 * ROT.u - 30, u0 * ROT.v - 20, h * ROT.u + 60, w * ROT.v + 40].map(Math.round).join(" ");
       }
-      scene.svgEl.setAttribute("viewBox", resolve(box, c));
+      box = String(resolve(box, c));
+      scene.svgEl.setAttribute("viewBox", box);
+      const minFor = (viewBox) => {
+        const width = sceneHost.clientWidth || Math.max(240, window.innerWidth - 44);
+        return LABEL_PX * Number(viewBox.split(/\s+/)[2]) / width;
+      };
+      scene.minUnits = scene.compact ? minFor(box) : 0;
       scene.render((painter) => def.draw(painter, c), animate);
-      if (scene.compact) fitCompact(String(resolve(box, c)));
+      if (scene.compact) {
+        // Fit the drawing; if the view box had to grow, redraw once with larger labels, then fit again.
+        const grown = fitCompact(box);
+        if (grown && minFor(grown) > scene.minUnits * 1.04) {
+          scene.minUnits = minFor(grown);
+          scene.render((painter) => def.draw(painter, c), animate);
+          fitCompact(box);
+        }
+      }
+      calloutList.replaceChildren(...(scene.compact ? scene.callouts : []).map(({ n, text, tone }) => {
+        const li = html("li");
+        li.dataset.tone = tone;
+        li.append(html("b", null, String(n)), html("span", null, text));
+        return li;
+      }));
+      calloutList.hidden = !scene.compact || !scene.callouts.length;
       status.textContent = resolve(def.status, c) ?? "";
       const pairs = def.readouts(c);
       rows.replaceChildren(...pairs.map(([label, value, tone]) => {
@@ -434,12 +511,14 @@
     // On phones, grow the view box so no callout is clipped (never shrink below the base box).
     function fitCompact(base) {
       let bb;
-      try { bb = scene.layer.getBBox(); } catch { return; }
-      if (!bb || !bb.width) return;
+      try { bb = scene.layer.getBBox(); } catch { return null; }
+      if (!bb || !bb.width) return null;
       const [u, v, w, h] = base.split(/\s+/).map(Number);
       const x1 = Math.min(u, bb.x - 8), y1 = Math.min(v, bb.y - 8);
       const x2 = Math.max(u + w, bb.x + bb.width + 8), y2 = Math.max(v + h, bb.y + bb.height + 8);
-      scene.svgEl.setAttribute("viewBox", [x1, y1, x2 - x1, y2 - y1].map(Math.round).join(" "));
+      const fitted = [x1, y1, x2 - x1, y2 - y1].map(Math.round).join(" ");
+      scene.svgEl.setAttribute("viewBox", fitted);
+      return fitted;
     }
 
     function select(index, animate) {
@@ -454,15 +533,23 @@
     });
 
     if ("ResizeObserver" in window) {
+      let lastWidth = 0;
       new ResizeObserver(([entry]) => {
-        const compact = entry.contentRect.width > 0 && entry.contentRect.width < 560;
-        if (compact !== scene.compact) {
+        const width = entry.contentRect.width;
+        const compact = width > 0 ? width < 560 : phoneQuery.matches;
+        // Redraw when the layout mode changes, or on phones when the lesson first becomes visible
+        // (hidden lessons cannot be measured, so their labels were sized from the window width).
+        const shown = compact && lastWidth === 0 && width > 0;
+        const resized = compact && lastWidth > 0 && Math.abs(width - lastWidth) > 24;
+        if (width > 0) lastWidth = width;
+        if (compact !== scene.compact || shown || resized) {
           scene.compact = compact;
           render(false);
         }
       }).observe(sceneHost);
     }
 
+    scene.compact = phoneQuery.matches;
     select(0, false);
     return {
       id: def.id, title: def.title, goal: def.goal,
