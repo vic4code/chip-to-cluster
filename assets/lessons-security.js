@@ -22,6 +22,9 @@
   const center = (n, z = 0) => [n.x + n.w / 2, n.y + n.d / 2, z];
   const top = (n) => [n.x + n.w / 2, n.y + n.d / 2, n.h];
   const front = (n, z) => [n.x + n.w / 2, n.y + n.d, z ?? n.h / 2];
+  function stations(p, layout) {
+    return Object.fromEntries(Object.entries(layout).map(([id, box]) => [id, p.snapStation(box)]));
+  }
   function nodes(p, map, tones = {}, dims = {}) {
     for (const [id, n] of Object.entries(map)) {
       p.block({ key: id, x: n.x, y: n.y, z: 0, w: n.w, d: n.d, h: n.h, tone: tones[id] ?? n.tone ?? "base", dim: dims[id], label: n.label, top: n.top, fs: n.fs ?? 12.5 });
@@ -30,7 +33,7 @@
   const mid = (a, b, z) => [(a.x + a.w / 2 + b.x + b.w / 2) / 2, (a.y + a.d / 2 + b.y + b.d / 2) / 2, z];
 
   /* ------------------------------------------------------- 10 · Trust boundaries */
-  const TB = {
+  const trustLayout = {
     browser: place(-300, 70, 130, 80, 50, { label: ["Browser"], top: "Ava's laptop" }),
     signin: place(0, -150, 130, 80, 42, { label: ["Sign-in service"], top: "issues sessions" }),
     api: place(0, 70, 130, 90, 60, { label: ["Document API"], top: "enforces policy" }),
@@ -81,6 +84,7 @@
       return c.step >= 3 ? "Allowed · store reached" : "Passed boundary 1";
     },
     draw(p, c) {
+      const TB = stations(p, trustLayout);
       const o = origins[c.origin];
       p.area({ key: "z1", u1: -430, v1: -40, u2: -170, v2: 200, label: o.zone, sig: o.zone });
       p.area({ key: "z2", u1: -145, v1: -270, u2: 145, v2: 200, label: "Paperlane service" });
@@ -141,7 +145,7 @@
   };
 
   /* ---------------------------------------------------- 11 · Sign-in and permission */
-  const AC = {
+  const accessLayout = {
     browser: place(-300, 70, 130, 80, 50, { label: ["Browser"] }),
     signin: place(-300, -140, 130, 80, 42, { label: ["Sign-in service"], top: "verifies sign-in" }),
     api: place(0, 70, 130, 90, 60, { label: ["Document API"], top: "enforces policy" }),
@@ -169,6 +173,7 @@
     ],
     status: (c) => ["No session · stopped", "Session valid · read allowed", "Session valid · edit denied"][c.step],
     draw(p, c) {
+      const AC = stations(p, accessLayout);
       const tones = {
         browser: "active",
         signin: c.step === 1 ? "active" : "base",
@@ -221,7 +226,7 @@
   };
 
   /* ------------------------------------------------------- 12 · Data protection */
-  const DP = {
+  const protectionLayout = {
     browser: place(-360, 50, 120, 80, 50, { label: ["Browser"] }),
     edge: place(-120, 50, 130, 80, 56, { label: ["TLS termination"], top: "edge" }),
     service: place(120, 50, 140, 90, 62, { label: ["Document service"] }),
@@ -274,6 +279,7 @@
       return ["Handshake complete", "In transit · encrypted", "Next hop · separate connection", "In use · plaintext in memory", "At rest · encrypted, keys elsewhere"][c.step];
     },
     draw(p, c) {
+      const DP = stations(p, protectionLayout);
       const ok = certs[c.cert].ok;
       const tones = {
         browser: "active",
@@ -359,7 +365,7 @@
   };
 
   /* ------------------------------------------------------- 13 · Incident response */
-  const IR = {
+  const incidentLayout = {
     api: place(-370, -30, 120, 80, 50, { label: ["Document API"] }),
     logs: place(-170, -30, 110, 80, 42, { label: ["Log store"] }),
     rule: place(30, -30, 110, 80, 42, { label: ["Alert rule"] }),
@@ -413,6 +419,7 @@
       return ["", "", "Confirmed incident", "Containing", "Recovered · verified", "Recovered · improvements recorded"][c.step];
     },
     draw(p, c) {
+      const IR = stations(p, incidentLayout);
       const conf = c.outcome === "confirmed";
       const tones = {
         api: c.step === 0 ? "stop" : "base",
@@ -556,17 +563,20 @@
       const el = eligibility(c);
       const r = c.step >= 3 ? retrieved(c) : [];
       const showElig = c.step >= 2;
-      const asker = place(-410, 30, 100, 80, 54);
-      const check = place(-240, 30, 110, 80, 44);
-      const context = place(350, -40, 120, 90, 54);
-      const answer = place(350, 160, 120, 80, 44);
+      const asker = p.snapStation(place(-410, 30, 100, 80, 54));
+      const check = p.snapStation(place(-240, 30, 110, 80, 44));
+      const context = p.snapStation(place(350, -40, 120, 90, 54));
+      const answer = p.snapStation(place(350, 160, 120, 80, 44));
       p.block({ key: "asker", ...asker, z: 0, tone: "active", label: [who.name], top: who.tenantName, fs: 14, sig: c.who });
       p.block({ key: "check", ...check, z: 0, tone: c.step >= 1 && c.step <= 2 ? "ink" : "base", label: ["Identity +", "permissions"], fs: 12 });
       p.area({ key: "zl", u1: -140, v1: -230, u2: 250, v2: -20, label: "Lumen Studio", tone: who.tenant === "lumen" ? "active" : null });
       p.area({ key: "zh", u1: -140, v1: 40, u2: 250, v2: 250, label: "Harbor Labs", tone: who.tenant === "harbor" ? "active" : null });
       const screen = { "L-1": [-50, -100], "L-2": [60, -100], "L-3": [170, -100], "H-1": [-50, 170], "H-2": [60, 170], "H-3": [170, 170] };
       const pos = {};
-      for (const [id, [u, v]] of Object.entries(screen)) { const b = place(u, v, 60, 60, 30); pos[id] = [b.x, b.y]; }
+      for (const [id, [u, v]] of Object.entries(screen)) {
+        const b = p.snapStation(place(u, v, 60, 60, 30));
+        pos[id] = [b.x, b.y];
+      }
       for (const d of el) {
         const [x, y] = pos[d.id];
         const picked = r.some((x2) => x2.id === d.id);

@@ -7,6 +7,7 @@
   const NS = "http://www.w3.org/2000/svg";
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const COS = 0.8660254;
+  const FLOOR_TILE = 40;
   const P = (x, y, z = 0) => [(x - y) * COS, (x + y) * 0.5 - z];
   const round = (value) => Math.round(value * 10) / 10;
   const points = (list) => list.map(([x, y]) => round(x) + "," + round(y)).join(" ");
@@ -99,6 +100,19 @@
       const [cx, cy] = this.map3([x + w / 2, y + d / 2, 0]);
       return [cx - w / 2, cy - d / 2];
     }
+    // Snap a free-standing station after choosing its desktop or portrait
+    // position. Return lesson coordinates so every wire and label uses it too.
+    snapStation(box) {
+      const [x, y] = this.mapBox(box.x, box.y, box.w, box.d);
+      const tile = this.scene.floorTile;
+      const offset = (corner) => Math.round(corner / tile) * tile - corner;
+      let dx = offset(x + box.w), dy = offset(y + box.d);
+      if (this.rot) {
+        const [u, v] = P(dx, dy);
+        [dx, dy] = iso(v / ROT.v, u / ROT.u);
+      }
+      return { ...box, x: box.x + dx, y: box.y + dy };
+    }
     keyed(node, key, sig) {
       if (key) { node.dataset.key = key; node.dataset.sig = sig ?? ""; }
       return node;
@@ -129,6 +143,13 @@
       }
       const A = P(x, y, z + h), B = P(x + w, y, z + h), C = P(x + w, y + d, z + h), D = P(x, y + d, z + h);
       const Bb = P(x + w, y, z), Cb = P(x + w, y + d, z), Db = P(x, y + d, z);
+      // Register the ground lattice to the front corner of the largest supporting
+      // footprint. An elevated shelf or moving token cannot shift the floor.
+      const area = w * d;
+      if (z === 0 && (!this.footprint || area > this.footprint.area
+        || (area === this.footprint.area && Cb[1] > this.footprint.corner[1]))) {
+        this.footprint = { area, corner: Cb };
+      }
       svg("polygon", { class: "sa-face sa-left", points: points([D, C, Cb, Db]) }, g);
       svg("polygon", { class: "sa-face sa-right", points: points([C, B, Bb, Cb]) }, g);
       svg("polygon", { class: "sa-face sa-top", points: points([A, B, C, D]) }, g);
@@ -326,7 +347,7 @@
       svg("path", { d: "M0 0V9", stroke: "#fff2df", "stroke-width": 3 }, hatch);
       this.svgEl.style.setProperty("--active-face", "url(#" + hatchId + ")");
       this.layer = svg("g", {}, this.svgEl);
-      this.motionLayer = svg("g", { "aria-hidden": "true" }, this.svgEl);
+      this.motionLayer = svg("g", { class: "sa-motion", "aria-hidden": "true" }, this.svgEl);
       host.append(this.svgEl);
       this.prev = new Map();
       this.frames = new Set();
@@ -342,6 +363,7 @@
       const group = svg("g");
       const painter = new Painter(group, this);
       draw(painter);
+      this.floorOrigin = painter.footprint?.corner;
       // Numbered markers go on top of everything drawn after them (wires, leaders, later blocks).
       group.append(...group.querySelectorAll(".sa-marker"));
       this.layer.replaceWith(group);
@@ -523,6 +545,7 @@
     const sceneHost = html("div", "sa-canvas");
     const scene = new Scene(sceneHost, resolve(def.viewBox, { step: 0 }), def.title);
     scene.rotate = Boolean(def.compactRotate);
+    scene.floorTile = def.floorTile ?? FLOOR_TILE;
     const status = html("div", "scene-state");
     const replay = html("button", "sa-replay", "↻ Replay step");
     replay.type = "button";
@@ -725,6 +748,11 @@
         redraw();
         if (scene.compact) fitCompact(box);
       }
+      // The grid shares the final viewBox. Label passes and packet animation
+      // only redraw the subject, so they cannot shift or duplicate the floor.
+      if (scene.floorOrigin) window.SystemsAnatomyFloor.install(scene.svgEl, {
+        origin: scene.floorOrigin, u: P(scene.floorTile, 0), v: P(0, scene.floorTile),
+      });
       declutter(scene.svgEl, [...scene.layer.querySelectorAll(".sa-marker")], scene.restingPackets);
       stackMarkers(scene.layer);
       scene.drawnScale = sceneScale();
