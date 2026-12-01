@@ -23,7 +23,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -->
-<html lang="en" data-type="software"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Systems Anatomy | From CPU to GPU</title><meta name="description" content="Explore CPU scheduling, AI requests, GPU drivers and accelerator generations in seven interactive lessons."><meta name="page-type" content="software"><meta name="site-kind" content="software">
+<html lang="en" data-type="software"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Systems Anatomy | From CPU to GPU</title><meta name="description" content="Explore CPU scheduling, AI requests, the GPU software stack, memory and precision, GPU links, and defensive security in fourteen interactive lessons."><meta name="page-type" content="software"><meta name="site-kind" content="software">
 <style>
 
 
@@ -319,29 +319,31 @@ button:not(:disabled):active { transform: translateY(1px); }
 .footnav #prev-chapter { margin-right: auto; }
 .complete-button[aria-pressed="true"] { background: var(--mint); color: var(--green); border-color: #a3bdb0; }
 footer { margin-top: 17px; }
-.stack-visual { display: grid; justify-items: center; gap: 12px; }
-.stack-visual #layers { width: min(100%,560px); display: grid; padding: 0; overflow: visible; border: 0; background: transparent; gap: 9px; }
-.stack-visual #layers button {
-  min-height: 56px; padding: 10px 14px; box-shadow: 0 4px 0 #b9cabe; border-color: #b4c9be;
-  text-align: left; font-weight: 680;
-}
-.stack-visual #layers button[aria-pressed="true"] { border-color: var(--green); box-shadow: 0 4px 0 #0f4234; }
-.stack-note { margin: 0; }
 #product-grid h3 { font-size: .95rem; margin-bottom: 7px; }
+.phone-steps { display: none; }
+#desk-art:has(.phone-labels) .scene-state { position: static; justify-self: start; margin: 0 8px 8px; }
+.state-rows dt, .state-rows dd { overflow-wrap: anywhere; }
+@media (max-width: 680px) {
+  .phone-steps { position: sticky; bottom: 0; z-index: 3; display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 8px; margin: 8px -8px -8px; padding: 8px; background: var(--panel); border-top: 1px solid var(--line); box-shadow: 0 -6px 14px #2c282a14; }
+  .phone-steps button { min-height: 44px; }
+  .phone-steps-count { text-align: center; font: 650 .78rem ui-monospace, monospace; color: var(--quiet); }
+  .canvas { scroll-margin-top: 8px; }
+  #desk-art .scene-state { position: static; justify-self: start; margin: 0 8px 8px; }
+}
+.capacity-view { grid-column: 1 / -1; margin: 0; border: 1px solid var(--line); border-radius: 9px; background: #fffaf2; padding: 4px 6px; }
+.capacity-svg { display: block; width: 100%; height: auto; font-family: ui-monospace, monospace; }
+.capacity-svg .cap-strong { font-size: 18px; font-weight: 750; fill: var(--ink); }
+.capacity-svg .cap-fit { font-size: 15px; font-weight: 750; }
+.capacity-svg .cap-fit[data-fit="yes"] { fill: #2e7556; } .capacity-svg .cap-fit[data-fit="no"] { fill: #a5251f; }
+.capacity-svg .cap-track { fill: #efe3d3; stroke: #c9b8a4; }
+.capacity-svg .cap-bar { fill: var(--green); transition: width .35s ease; }
+.capacity-svg .cap-in { font-size: 14px; font-weight: 700; fill: #fff9ef; }
+.capacity-svg .cap-mark { stroke: #302c30; stroke-width: 2; stroke-dasharray: 4 3; }
+.capacity-svg .cap-note { font-size: 13px; fill: var(--quiet); }
 #product-grid .module { padding: 10px; }
 #product-grid button { min-height: 44px; font-size: .81rem; }
 #product-grid .name-list button span { display: flex; flex-wrap: wrap; }
 #product-grid .name-list button small { font-size: .7rem; }
-.tech-diagram { display: grid; align-content: center; justify-items: stretch; gap: 16px; width: min(100%,480px); margin: auto; }
-.tech-diagram h2 { font-size: 1.45rem; text-align: center; }
-.tech-path { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
-.tech-path li {
-  min-height: 46px; display: grid; place-items: center; position: relative; text-align: center; padding: 8px;
-  background: var(--panel); border: 1px solid #a9c2b5; border-radius: 7px; box-shadow: 0 3px 0 #bbcdc1;
-  font-weight: 680;
-}
-.tech-path li:first-child { background: var(--green); color: white; }
-.tech-path li + li::before { content: ''; position: absolute; width: 2px; height: 10px; bottom: 100%; left: 50%; background: #76a590; }
 .cookbook-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
 .cookbook-grid .subsection { margin: 0; border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 14px; }
 .cookbook-grid .subsection .card { border: 0; padding: 0; }
@@ -409,7 +411,7 @@ footer { margin-top: 17px; }
   .rail a { min-height: 44px; }
   .course-group summary { min-height: 44px; }
   .step-shortcuts { display: none; }
-  .scene-state { inset: auto auto 7px 7px; padding: 4px 7px; font-size: .68rem; }
+  .scene-state { inset: auto auto 7px 7px; padding: 4px 7px; font-size: .78rem; }
 }
 .homework .sheet-a { --anatomy-top:#f4bb9d; --anatomy-paper:#c27050; --anatomy-shade-0:#8d4937;
   --anatomy-shade-1:#a75c44; --anatomy-shade-2:#b46a4e; --anatomy-shade-3:#da9372; --anatomy-hi:#643025; }
@@ -418,13 +420,21 @@ footer { margin-top: 17px; }
 .top-links a[aria-current="page"] { background: var(--green); color: white; border-radius: 7px; padding-inline: 15px; min-height: 38px; }
 .top-links a[aria-current="page"]:hover { background: #8f3824; text-decoration: none; }
 @media (max-width: 880px) { .top-links { flex: unset; } }
-</style></head>
+</style>
+<link rel="stylesheet" href="assets/scenes.css"><link rel="stylesheet" href="assets/notebook.css"></head>
 <body><div class="wrap">
 <a class="skip-link" id="skip-link" href="#main">Skip to lesson</a>
 <header class="course-top">
-  <a class="wordmark" href="#/cpu/1"><span class="wordmark-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg></span>Systems Anatomy</a>
-  <nav class="top-links" aria-label="Site"><a href="#/cpu/1" data-route="lessons">Lessons</a><a href="#/cookbook" data-route="reference">Learning Cookbook</a><a href="https://github.com/vic4code/systems-anatomy">GitHub ↗</a><button class="course-toggle" id="course-toggle" aria-controls="course-nav" aria-expanded="false">Course contents</button></nav>
+  <a class="wordmark" href="#/cpu/1"><span class="wordmark-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg></span><span>Systems <b>Anatomy</b></span></a>
+  <nav class="top-links" aria-label="Site"><a href="#/cpu/1" data-route="system">System</a><a href="#/trust-boundaries/1" data-route="security">Security</a><a href="#/cookbook" data-route="reference">Cookbook</a></nav>
+  <button type="button" id="find-lesson" aria-label="Find a lesson" aria-haspopup="dialog"><span>Find a lesson</span><kbd>/</kbd></button>
+  <button class="course-toggle" id="course-toggle" aria-label="Course contents" aria-controls="course-nav" aria-expanded="false">Contents</button>
 </header>
+<dialog id="lesson-search" aria-labelledby="search-title">
+  <div class="search-head"><h2 id="search-title">Find a lesson</h2><button type="button" id="close-search" aria-label="Close search">×</button></div>
+  <input id="search-query" type="search" aria-label="Search lessons" placeholder="Search by topic or lesson" autocomplete="off">
+  <div id="search-results"></div><p id="search-empty" hidden>No matching lessons.</p>
+</dialog>
 <noscript><p>This course uses JavaScript for the animations. Open the HTML in a browser with JavaScript enabled. The illustrations and notes are available below.</p></noscript>
 <div class="layout">
 <nav class="rail" id="course-nav" aria-label="Course chapters">
@@ -476,8 +486,6 @@ footer { margin-top: 17px; }
 <div class="panel"><p id="gpu-index" class="eyebrow">Step 1 of 5</p><h3 id="gpu-title">Send the order</h3><p id="gpu-copy">The client sends an API request to the AI server.</p><p id="gpu-state"></p><div class="controls"><button id="gpu-back">Back</button><button id="gpu-next">Next step</button><button id="gpu-play" class="primary" aria-pressed="false">Play request</button></div></div>
 </div>
 <div class="steps" id="gpu-steps" aria-label="GPU request steps"></div>
-<div class="subsection"><h3>Same job, two software stacks</h3><div class="controls" id="vendor-steps" aria-label="GPU platform"></div>
-<div class="grid facts"><div class="card module name-list" id="layers"></div><div class="card module"><h3 id="layer-title"></h3><p id="layer-copy"></p><a id="layer-source">Documentation</a></div></div></div>
 <div class="card module subsection"><h3>Where nvdriver fits</h3><p>QuixiAI's third-party Linux kernel driver aims to replace NVIDIA's main kernel module while retaining compatible NVIDIA user-space libraries. The project reports testing on physical Tesla V100s and lists several other GPU families as awaiting physical tests. Its V100 prompt-processing result measures prefill work in one test, so overall latency needs its own measurement.</p><a href="https://github.com/QuixiAI/nvdriver#readme">nvdriver README and benchmarks</a></div>
 <details class="checkpoint"><summary>Checkpoint · Which layer changes when you install nvdriver?</summary><p>The main NVIDIA Linux kernel driver. The physical GPU and the CUDA user-space libraries remain part of the same stack.</p></details>
 </section>
@@ -485,6 +493,7 @@ footer { margin-top: 17px; }
 <section data-lesson="products" id="products">
 <div class="lesson-head"><p class="eyebrow">Lesson 04</p><h2>Read a GPU spec sheet</h2><p>Goal · Separate a GPU's model, architecture, memory capacity, and memory speed.</p></div>
 <div class="grid" id="product-grid">
+<figure class="capacity-view" id="capacity-art"><svg viewBox="0 0 640 186" class="capacity-svg" role="img" aria-labelledby="capacity-title"><title id="capacity-title">Selected GPU memory compared with a 140 GB set of model weights</title><text id="cap-name" x="20" y="26" class="cap-strong">V100</text><text id="cap-fit" x="620" y="26" text-anchor="end" class="cap-fit">Weights fit? No</text><rect id="cap-track" x="20" y="52" width="600" height="34" rx="5" class="cap-track"/><rect id="cap-bar" x="20" y="52" width="44" height="34" rx="5" class="cap-bar"/><text id="cap-gb" x="28" y="74" class="cap-in">32 GB</text><line id="cap-mark" x1="214" x2="214" y1="40" y2="98" class="cap-mark"/><text id="cap-mark-l" x="214" y="116" text-anchor="middle" class="cap-note">70B weights at FP16 ≈ 140 GB</text><text id="cap-need" x="20" y="148" class="cap-note">GPUs needed for the weights alone: 5</text><text id="cap-scale" x="20" y="172" class="cap-note">Shared scale 0–432 GB · weights only: KV cache and runtime need more</text></svg></figure>
 <div class="card module name-list" id="nvidia"><h3>NVIDIA data center</h3></div>
 <div class="card module name-list" id="amd"><h3>AMD Instinct</h3></div>
 </div>
@@ -492,7 +501,6 @@ footer { margin-top: 17px; }
 <div class="card module facts"><h3 id="model-title"></h3><p id="model-copy"></p><a id="model-source">Official specifications</a></div>
 <details class="checkpoint"><summary>Where do GeForce RTX and Radeon fit?</summary><p>GeForce RTX and Radeon RX are desktop graphics lines that can also run supported local AI workloads. Examples include RTX 4090 (Ada Lovelace, 24 GB), RTX 5090 (Blackwell, 32 GB), RX 7900 XTX (RDNA 3, 24 GB), and RX 9070 XT (RDNA 4, 16 GB). Check the exact device and software support.</p><p><a href="https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5090.html">NVIDIA RTX 5090</a> · <a href="https://www.amd.com/en/products/graphics/desktops/radeon/9000-series/amd-radeon-rx-9070xt.html">AMD RX 9070 XT</a></p></details>
 <details class="checkpoint"><summary>What are Vera Rubin NVL72 and AMD Helios?</summary><p>Rack-scale systems combine GPUs, CPUs, GPU links, networking and cooling. NVLink and UALink connect GPUs inside supported systems. A rack system name refers to a group of parts, while a GPU model identifies one accelerator.</p><p><a href="https://www.nvidia.com/en-gb/data-center/vera-rubin-nvl72/">Vera Rubin NVL72</a> · <a href="https://newsroom.amd.com/news/amd-advances-instinct-mi400-series-ai-scientific-computing/">AMD Helios and MI400</a></p></details>
-<div class="subsection"><h3>Choose a technology</h3><div class="controls" id="tech-steps"></div><div class="card module facts"><h3 id="tech-title"></h3><p id="tech-copy"></p><a id="tech-source">Documentation</a></div></div>
 <details class="checkpoint"><summary>Checkpoint · The model does not fit. What do you look up first?</summary><p>Memory capacity in GB. A 70B model at two bytes per parameter needs about 140 GB for its weights alone. The KV cache and runtime need additional memory. Bandwidth in TB/s describes how quickly memory can feed work to the chip.</p></details>
 </section>
 
@@ -500,8 +508,8 @@ footer { margin-top: 17px; }
 <div class="lesson-head"><p class="eyebrow">Learning cookbook</p><h2>Learn one mechanism at a time</h2><p>Start with one question you can answer after a short lesson. Use the same structure for systems, AI infrastructure, and security.</p></div>
 <div class="card module"><h3>Recipe for a new lesson</h3><ol><li>Write one learning goal and list any prerequisites.</li><li>Pick a familiar analogy. State where it stops matching reality.</li><li>Draw one system and show three to five changes in its state.</li><li>Explain one real case and give one measure that could test the explanation.</li><li>Answer a checkpoint from memory, then cite the primary sources.</li></ol><p><a href="https://github.com/vic4code/systems-anatomy/blob/main/Learning%20Recipe%20Template.md">Reusable learning recipe template</a></p></div>
 <div class="subsection"><h3>CPU &amp; operating systems</h3><div class="card module"><p>Start with process, scheduling, address space, and concurrency in <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/">Operating Systems: Three Easy Pieces</a>. Use <a href="https://www.nand2tetris.org/">Nand to Tetris</a> if you want to see how a CPU is built from logic. The <a href="https://training.linuxfoundation.org/certification/linux-foundation-certified-sysadmin-lfcs/">LFCS objectives</a> give you a practical Linux operations track.</p></div></div>
-<div class="subsection"><h3>GPU &amp; AI infrastructure</h3><div class="card module"><p>Read the <a href="https://www.nvidia.com/en-gb/learn/certification/ai-infrastructure-operations-associate/">NVIDIA NCA-AIIO blueprint</a> for accelerated computing, architecture, software, and operations. Pair it with the <a href="https://www.amd.com/en/developer/resources/technical-articles/2026/announcing-the-rocm-certification-program.html">AMD ROCm Associate curriculum</a> for GPU programming, profiling, and multi-GPU work.</p></div></div>
-<div class="subsection"><h3>Security foundations and defense</h3><div class="card module"><ol>
+<div class="subsection"><h3>GPU &amp; AI infrastructure</h3><div class="card module"><p>Read the <a href="https://www.nvidia.com/en-gb/learn/certification/ai-infrastructure-operations-associate/">NVIDIA NCA-AIIO blueprint</a> for accelerated computing, architecture, software, and operations. Pair it with the <a href="https://www.amd.com/en/developer/resources/technical-articles/2026/announcing-the-rocm-certification-program.html">AMD ROCm Associate curriculum</a> for GPU programming, profiling, and multi-GPU work.</p><p>Practise in order: <a href="#/stack/1">the GPU software stack</a>, <a href="#/memory-precision/1">memory, bandwidth and precision</a>, <a href="#/prefill-decode/1">prefill and decode</a>, then <a href="#/gpu-links/1">two GPUs on one job</a>.</p></div></div>
+<div class="subsection"><h3>Security foundations and defense</h3><div class="card module"><p>Interactive lessons 10–14 follow one fictional document-sharing service: <a href="#/trust-boundaries/1">trust boundaries</a>, <a href="#/access-control/1">sign-in and permission</a>, <a href="#/data-protection/1">data in transit, in use and at rest</a>, <a href="#/incident-response/1">incident response</a> and <a href="#/rag-isolation/1">RAG isolation</a>. Defensive concepts only.</p><ol>
 <li><strong>Network and OS.</strong> Trace DNS, TCP, and HTTP using <a href="https://cs144.github.io/">Stanford CS144</a> and study protection in <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/">OSTEP</a>.</li>
 <li><strong>Core domains.</strong> Use the <a href="https://www.isc2.org/certifications/cc/cc-certification-exam-outline">ISC2 CC outline</a> to organize identity, access, network, cloud, and security operations.</li>
 <li><strong>Web defense.</strong> Turn a security control into a testable requirement with <a href="https://asvs.owasp.org/">OWASP ASVS</a>. Example output: a checklist for who may read or change a shared document.</li>
@@ -511,9 +519,15 @@ footer { margin-top: 17px; }
 <nav class="footnav" id="lesson-navigation" aria-label="Previous and next chapter"><a id="prev-chapter"></a><a id="next-chapter"></a></nav>
 <footer>Hardware positions and timing are teaching illustrations. <a href="https://github.com/wheresryan22/anatomy">Anatomy toolkit</a><a href="https://byte-sized-algorithms.vercel.app/">Lesson inspiration: Algo Lab</a><a href="https://github.com/vic4code/systems-anatomy">Source repository</a></footer>
 </main></div></div>
+<script src="assets/lesson-traces.js"></script>
+<script src="assets/scenes.js"></script>
+<script src="assets/lessons-gpu.js"></script>
+<script src="assets/lessons-security.js"></script>
 <script>const trace={"duration":1200,"core":[[0,20,"w1"],[110,200,"b"],[300,350,"b"],[470,500,"b"],[500,520,"w2"],[520,530,"tool"],[550,620,"tool"],[640,650,"w2"],[730,790,"b"],[900,905,"w1"],[1195,1200,"w2"]],"net":[[20,30,"net"],[476,490,"net"],[640,650,"net"],[889,900,"net"],[1182,1195,"net"]],"cloudWork":[[50,476,"cloud"],[670,889,"cloud"],[901,1182,"cloud"]],"diskWork":[[530,550,"tool"]],"control":{"terminal":[0,0],"cpu":[113.18529962702826,29.25374741246614],"ram":[219.4690565938718,56.72372973880621],"disk":[325.7528135607154,84.19371206514634],"network":[440.31842171978053,113.80421249483763],"cloud":[596.2932858399536,154.11730344128486]}};
 const $ = (id) => document.getElementById(id);
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
+const phone = matchMedia("(max-width: 680px)");
+const narrow = matchMedia("(max-width: 880px)");
 function buttons(container, items, select, numbered = false) {
   return items.map((name, index) => {
     const button = document.createElement("button");
@@ -657,7 +671,7 @@ function showTime(time) {
   const [x,y] = trace.control[station];
   carriage.style.transform = "translate("+x+"px,"+y+"px)";
   flowArt.querySelectorAll("[data-station]").forEach((node)=>node.classList.toggle("current",node.dataset.station===station));
-  $("time").textContent = time.toLocaleString("en-US") + " ms";
+  $("time").textContent = "t = " + time.toLocaleString("en-US") + " ms since send";
   $("request-title").textContent = title;
   $("request-copy").textContent = copy;
   $("request-state").textContent = "Local logical CPU: " + (runners[runner] ?? "idle or doing other work");
@@ -751,39 +765,9 @@ $("gpu-play").addEventListener("click",()=>{
 });
 showGpu(0,false);
 
-const cuda = "https://docs.nvidia.com/cuda/cuda-programming-guide/01-introduction/cuda-platform.html";
-const hip = "https://rocm.docs.amd.com/projects/HIP/en/latest/what_is_hip.html";
-const vllm = "https://docs.vllm.ai/en/latest/getting_started/installation/gpu/";
 const hgx = "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/components.html";
 const mi = "https://rocm.docs.amd.com/projects/ai-ecosystem/en/latest/optimization/workload-optimization.html";
-const cdna = "https://www.amd.com/en/technologies/cdna.html";
 const rubin = "https://developer.nvidia.com/blog/inside-nvidia-rubin-gpu-architecture-powering-the-era-of-agentic-ai/";
-const host = ["Inference engine / framework","vLLM or PyTorch","vLLM serves an LLM. PyTorch is a framework for defining and running model operations. Both need builds suited to the selected GPU software stack.",vllm];
-const layers = [
-  [host,["GPU software platform","CUDA","CUDA provides NVIDIA's GPU programming interface, runtime, compiler, and libraries.",cuda],["Linux kernel driver","NVIDIA GPU kernel module","This layer manages GPU resources. nvdriver is an alternative for the main NVIDIA kernel module. NVIDIA also publishes its official open GPU kernel modules.","https://github.com/NVIDIA/open-gpu-kernel-modules"],["Accelerator","NVIDIA GPU","A physical GPU such as H100 or B200 does the compute. Dedicated GPU memory holds its data.",hgx]],
-  [host,["GPU software platform","ROCm and HIP","ROCm is AMD's GPU software platform. HIP is one programming interface and can help developers port source code written for CUDA.",hip],["Linux kernel driver","amdgpu","Linux uses amdgpu to manage supported AMD GPU hardware, including compute support via KFD.","https://docs.kernel.org/gpu/amdgpu/index.html"],["Accelerator","AMD GPU","AMD Instinct is the data-center accelerator family. MI300X and MI355X are examples.",cdna]]
-];
-let vendor = 0;
-let layerIndex = 2;
-let layerButtons = [];
-const vendorButtons = buttons("vendor-steps",["NVIDIA","AMD"],showVendor);
-function showLayer(index) {
-  layerIndex = index;
-  const [kind,name,description,link] = layers[vendor][index];
-  $("layer-title").textContent = name + " · " + kind;
-  $("layer-copy").textContent = description;
-  $("layer-source").href = link;
-  press(layerButtons,index);
-}
-function showVendor(index) {
-  vendor = index;
-  board.dataset.vendor = index === 1 ? "amd" : "nvidia";
-  press(vendorButtons,index);
-  $("layers").replaceChildren();
-  layerButtons = buttons("layers",layers[vendor].map(([kind,name])=>kind+" · "+name),showLayer);
-  showLayer(layerIndex);
-}
-showVendor(0);
 
 const products = [
   ["nvidia","V100","Volta",32,"HBM2","Volta introduced Tensor Cores for matrix operations. The nvdriver project tested physical V100s. This entry uses the 32 GB variant.","https://images.nvidia.com/content/technologies/volta/pdf/tesla-volta-v100-datasheet.pdf"],
@@ -816,32 +800,71 @@ const productButtons = products.map(([brand,name,arch,gb],index)=>{
   $(brand).append(button);
   return button;
 });
+// Desktop: one wide row. Phones: a narrower drawing so every label stays at least 12 px.
+function layoutCapacity() {
+  // Narrow container (phones, landscape phones, side-by-side tablets): a compact drawing.
+  const box = $("capacity-art").clientWidth;
+  const small = box > 0 ? box < 600 : phone.matches;
+  const track = small ? 260 : 600;
+  const set = (id, attrs) => { for (const [k, v] of Object.entries(attrs)) $(id).setAttribute(k, v); };
+  $("capacity-art").querySelector("svg").setAttribute("viewBox", small ? "0 0 300 236" : "0 0 640 186");
+  // Every label at least 12.5 px on screen: units per pixel from the drawing's real width.
+  const svgBox = $("capacity-art").querySelector("svg").getBoundingClientRect().width;
+  const unit = svgBox > 0 ? (small ? 300 : 640) / svgBox : 1;
+  const px = (base) => Math.max(base, 12.5 * unit) + "px";
+  $("cap-name").style.fontSize = px(small ? 15 : 18);
+  $("cap-fit").style.fontSize = px(small ? 14 : 15);
+  for (const id of ["cap-gb", "cap-mark-l", "cap-need", "cap-scale"]) $(id).style.fontSize = px(small ? 14 : 13);
+  set("cap-fit", small ? { x: 20, y: 50, "text-anchor": "start" } : { x: 620, y: 26, "text-anchor": "end" });
+  set("cap-track", { y: small ? 66 : 52, width: track });
+  set("cap-bar", { y: small ? 66 : 52 });
+  set("cap-gb", { y: small ? 87 : 74 });
+  const markX = Math.round(20 + 140 / 432 * track);
+  set("cap-mark", { x1: markX, x2: markX, y1: small ? 56 : 40, y2: small ? 108 : 98 });
+  set("cap-mark-l", { x: small ? 20 : markX, y: small ? 128 : 116, "text-anchor": small ? "start" : "middle" });
+  $("cap-mark-l").textContent = small ? "┆ 70B weights, FP16 ≈ 140 GB" : "70B weights at FP16 ≈ 140 GB";
+  set("cap-need", { y: small ? 156 : 148 });
+  $("cap-need").textContent = $("cap-need").textContent.replace(/^GPUs needed for the weights alone|^GPUs for the weights/, small ? "GPUs for the weights" : "GPUs needed for the weights alone");
+  set("cap-scale", { y: small ? 184 : 172 });
+  $("cap-scale").textContent = small ? "Scale 0–432 GB · weights only" : "Shared scale 0–432 GB · weights only: KV cache and runtime need more";
+  return track;
+}
+
 function showProduct(index) {
   const [,name,arch,gb,memory,description,link] = products[index];
   $("model-title").textContent = name+" · "+arch+" · "+gb+" GB "+memory;
   $("model-copy").textContent = description;
   $("model-source").href = link;
+  // Capacity diagram: the selected model against a fixed 140 GB of FP16 weights (70B × 2 bytes).
+  const weightsGB = 140, scaleGB = 432;
+  const track = layoutCapacity();
+  const width = Math.max(4, gb / scaleGB * track);
+  $("cap-bar").setAttribute("width", width.toFixed(1));
+  $("cap-gb").textContent = gb + " GB " + memory;
+  $("cap-gb").setAttribute("x", width > 150 ? 28 : 28 + width);
+  $("cap-gb").style.fill = width > 150 ? "" : "var(--ink)";
+  $("cap-name").textContent = name + " · " + arch;
+  const fits = gb >= weightsGB;
+  $("cap-fit").textContent = fits ? "Weights fit · " + (gb - weightsGB) + " GB left" : "Weights do not fit · " + (weightsGB - gb) + " GB short";
+  // Narrow drawing: the verdict gets its own line under the model name so it never runs off the edge.
+  if (track < 600) $("cap-fit").textContent = fits ? "Fits · " + (gb - weightsGB) + " GB left" : "Does not fit · " + (weightsGB - gb) + " GB short";
+  $("cap-fit").dataset.fit = fits ? "yes" : "no";
+  $("cap-need").textContent = (track < 600 ? "GPUs for the weights: " : "GPUs needed for the weights alone: ") + Math.ceil(weightsGB / gb);
   press(productButtons,index);
 }
 showProduct(0);
-
-const topics = [
-  ["VRAM & HBM","Does the work fit?","VRAM is GPU memory. HBM is a high-bandwidth stacked memory technology. Capacity in GB tells you what fits. Bandwidth in TB/s tells you how much data can move per second.",hgx],
-  ["Matrix hardware","How quickly can it do the math?","NVIDIA Tensor Cores and AMD Matrix Cores are specialized hardware for operations such as matrix multiplication. Supported precision and throughput depend on the GPU.",cdna],
-  ["FP8 / FP4","Can each number take less space?","Lower precision can reduce memory use and improve throughput where hardware and software support the format. NVFP4 and MXFP4 are distinct formats. Measure model quality as well as speed.",mi],
-  ["GPU links","Can several GPUs share the job?","NVLink, xGMI and UALink move data between GPUs in compatible systems. NCCL and RCCL organize exchanges such as reductions and broadcasts. The link and the library solve different parts of the problem.","https://rocm.docs.amd.com/projects/rccl/en/latest/"],
-  ["Prefill / decode","Why does the first token feel different?","Prefill reads the prompt and builds the KV cache. Decode reuses that cache to generate tokens one step at a time. Measure time to first token and output tokens per second separately.",rubin],
-  ["Partitioning","How can several jobs share one GPU?","NVIDIA MIG allocates isolated GPU instances on supported devices. AMD Instinct also offers model-specific compute and memory partitioning options.","https://www.nvidia.com/en-gb/technologies/multi-instance-gpu/"],
-];
-const techButtons = buttons("tech-steps",topics.map(([name])=>name),showTech);
-function showTech(index) {
-  const [,title,copy,link] = topics[index];
-  $("tech-title").textContent = title;
-  $("tech-copy").textContent = copy;
-  $("tech-source").href = link;
-  press(techButtons,index);
+{
+  const redraw = () => showProduct(Math.max(0, productButtons.findIndex((b) => b.getAttribute("aria-pressed") === "true")));
+  // Redraw whenever the drawing's real width changes (clientWidth, the same box layoutCapacity reads).
+  let drawnAt = null;
+  if ("ResizeObserver" in window) new ResizeObserver(() => {
+    const width = $("capacity-art").clientWidth;
+    if (!width || width === drawnAt) return;
+    drawnAt = width;
+    redraw();
+  }).observe($("capacity-art"));
 }
-showTech(0);
+
 
 function make(tag, className, copy) {
   const element = document.createElement(tag);
@@ -867,40 +890,29 @@ $("silicon-art").append(runningThread);
 contextPanel.prepend(contextTitle);
 newLesson("context-switch", contextBlock);
 
-const stackBlock = $("vendor-steps").closest(".subsection");
-const stackPanel = $("layer-copy").parentElement;
-stackPanel.classList.add("panel");
-stackPanel.prepend($("vendor-steps"));
-const stackVisual = make("div", "stack-visual");
-stackVisual.append(make("p", "workbench-step stack-note", "From software to hardware"), $("layers"));
-newLesson("stack", stackBlock);
 const nvdriverNote = $("gpu").querySelector(".card.module.subsection");
-
-const practiceBlock = $("tech-steps").closest(".subsection");
-const practicePanel = $("tech-copy").parentElement;
-practicePanel.classList.add("panel");
-const techVisual = make("div", "tech-diagram");
-const techHeading = make("h2");
-const techPath = make("ol", "tech-path");
-techVisual.append(techHeading, techPath);
-const techExamples = [
-  ["Memory capacity", "Model weights", "KV cache", "Free space for more work"],
-  ["Matrix multiplication", "Input numbers", "Matrix hardware", "Output numbers"],
-  ["Number formats", "FP16 · 16 bits", "FP8 · 8 bits", "FP4 · 4 bits"],
-  ["Two GPUs, one job", "GPU A", "GPU link", "GPU B"],
-  ["Generating a reply", "Prompt tokens", "Prefill builds the KV cache", "Decode generates output tokens"],
-  ["Sharing an accelerator", "One physical GPU", "Instance A · Job A", "Instance B · Job B"],
-];
-newLesson("gpu-technologies", practiceBlock);
+const scenes = window.SystemsAnatomyScenes;
+const mounted = {};
+for (const id of ["stack","memory-precision","prefill-decode","gpu-links","trust-boundaries","access-control","data-protection","incident-response","rag-isolation"]) {
+  mounted[id] = scenes.mount(scenes.lessons[id]);
+  $("main").insertBefore(mounted[id].section, $("lesson-navigation"));
+}
 
 const lessons = [
   {id:"cpu", title:"One desk, two workbooks", goal:"See how one logical CPU gives two threads a turn.", scene:$("desk-art"), steps:$("desk-steps"), panel:$("desk-copy").parentElement},
   {id:"context-switch", title:"What does the CPU save?", goal:"Follow a thread’s saved position between CPU registers and memory.", scene:$("silicon-art"), steps:$("silicon-steps"), panel:contextPanel},
   {id:"openbot", title:"Follow one AI request", goal:"See what your CPU does while the cloud model works.", scene:$("flow-art"), steps:$("flow-steps"), panel:$("request-copy").parentElement},
   {id:"gpu", title:"Watch work reach the GPU", goal:"Follow a prompt through the server, from the network card to GPU memory and back.", scene:$("board-art"), steps:$("gpu-steps"), panel:$("gpu-copy").parentElement},
-  {id:"stack", title:"CUDA, ROCm, and drivers", goal:"Trace the same job through NVIDIA and AMD software.", scene:stackVisual, panel:stackPanel, getSteps:()=>layerButtons},
+  mounted.stack,
   {id:"products", title:"NVIDIA and AMD generations", goal:"Compare memory capacity across data-center GPU models.", scene:$("product-grid"), panel:$("model-copy").parentElement},
-  {id:"gpu-technologies", title:"GPU memory, math, and links", goal:"Tell which GPU feature helps with which bottleneck.", scene:techVisual, steps:$("tech-steps"), panel:practicePanel},
+  mounted["memory-precision"],
+  mounted["prefill-decode"],
+  mounted["gpu-links"],
+  mounted["trust-boundaries"],
+  mounted["access-control"],
+  mounted["data-protection"],
+  mounted["incident-response"],
+  mounted["rag-isolation"],
   {id:"cookbook", title:"Learning Cookbook", goal:"Use a repeatable lesson template for systems, GPU infrastructure, and security."},
 ];
 
@@ -910,6 +922,124 @@ function elevateHeading(element, level) {
   heading.id = element.id;
   heading.append(...element.childNodes);
   element.replaceWith(heading);
+}
+
+// Phones: a Back / Next bar that stays at the bottom of the screen while the diagram is in view.
+function makePhoneSteps(lesson) {
+  const bar = make("div", "phone-steps");
+  bar.setAttribute("role", "group");
+  bar.setAttribute("aria-label", "Step controls");
+  const back = make("button", null, "← Back");
+  const label = make("span", "phone-steps-count");
+  const next = make("button", "primary", "Next step →");
+  back.type = next.type = "button";
+  const go = (delta) => {
+    const steps = lesson.getSteps();
+    const index = steps.findIndex((item) => item.getAttribute("aria-pressed") === "true");
+    steps[index + delta]?.click();
+  };
+  back.addEventListener("click", () => go(-1));
+  next.addEventListener("click", () => go(1));
+  bar.append(back, label, next);
+  lesson.phoneSteps = { back, next, label };
+  return bar;
+}
+// Phones: the hand-drawn scenes in lessons 01–04 keep their artwork, but labels that would render
+// under ~12 px are enlarged a little or replaced by numbered markers listed under the diagram.
+const PHONE_LABEL_PX = 12.5;
+const toolkitScenes = ["desk-art", "silicon-art", "flow-art", "board-art"];
+function phoneLabels(figure) {
+  if (!figure || !toolkitScenes.includes(figure.id)) return;
+  const drawing = figure.querySelector("svg");
+  figure.querySelectorAll(".phone-marker, .phone-marker-layer").forEach((node) => node.remove());
+  drawing.querySelectorAll("text[data-phone-hidden]").forEach((text) => { text.removeAttribute("data-phone-hidden"); text.style.display = ""; });
+  drawing.querySelectorAll("text[data-phone-size]").forEach((text) => {
+    text.style.fontSize = "";
+    text.removeAttribute("data-phone-size");
+    if (text.dataset.phoneY) { text.setAttribute("y", text.dataset.phoneY); text.removeAttribute("data-phone-y"); }
+  });
+  drawing.querySelectorAll("rect[data-phone-rect]").forEach((rect) => {
+    const [x, y, w, h] = rect.dataset.phoneRect.split(",");
+    Object.entries({ x, y, width: w, height: h }).forEach(([key, value]) => rect.setAttribute(key, value));
+    rect.removeAttribute("data-phone-rect");
+  });
+  let list = figure.querySelector(".phone-labels");
+  const width = drawing.getBoundingClientRect().width;
+  // Every width: desktop drawings are small too (some labels drew at 3–7 px), so the same rule applies.
+  if (!width) { list?.remove(); return; }
+  const k = width / drawing.viewBox.baseVal.width;
+  const items = [];
+  for (const text of drawing.querySelectorAll("text")) {
+    const box = text.getBoundingClientRect();
+    if (!box.height || !text.textContent.trim()) continue;
+    const size = parseFloat(getComputedStyle(text).fontSize);
+    // Real on-screen scale of this label, including its own transform and any height limit.
+    const own = text.getScreenCTM();
+    const scaleText = own ? Math.sqrt(Math.abs(own.a * own.d - own.b * own.c)) : k;
+    if (size * scaleText >= PHONE_LABEL_PX) continue;
+    const wanted = PHONE_LABEL_PX / scaleText;
+    // Single letters (thread and task tags) and labels that need little growth are simply enlarged.
+    if (wanted / size <= 1.5 || text.textContent.trim().length === 1) {
+      text.style.fontSize = wanted + "px";
+      text.dataset.phoneSize = "1";
+      // Name tags (rect + text): widen the tag so the larger label still fits inside it.
+      const tag = text.parentNode.classList?.contains("tag") ? text.parentNode.querySelector("rect") : null;
+      if (tag) {
+        tag.dataset.phoneRect = ["x", "y", "width", "height"].map((key) => tag.getAttribute(key)).join(",");
+        const w = Math.max(Number(tag.getAttribute("width")), text.getComputedTextLength() + wanted * 0.9);
+        const h = Math.max(Number(tag.getAttribute("height")), wanted * 1.5);
+        tag.setAttribute("x", -w / 2); tag.setAttribute("width", w);
+        tag.setAttribute("y", -h / 2); tag.setAttribute("height", h);
+        text.setAttribute("y", wanted * 0.36);
+        text.dataset.phoneY = "6";
+      }
+      continue;
+    }
+    // Replace with a numbered marker in a top layer of the drawing, so moving parts (lesson 03's
+    // thread tag) pass under the number instead of hiding it.
+    let parent = drawing.querySelector(":scope > .phone-marker-layer");
+    if (!parent) { parent = document.createElementNS("http://www.w3.org/2000/svg", "g"); parent.setAttribute("class", "phone-marker-layer"); drawing.append(parent); }
+    const ctm = parent.getScreenCTM();
+    const local = new DOMPoint(box.x + box.width / 2, box.y + box.height / 2).matrixTransform(ctm.inverse());
+    const scale = Math.sqrt(Math.abs(ctm.a * ctm.d - ctm.b * ctm.c));
+    const n = items.length + 1;
+    const marker = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    marker.setAttribute("class", "phone-marker sa-marker");
+    marker.dataset.ax = local.x; marker.dataset.ay = local.y;
+    const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    circle.setAttribute("cx", local.x); circle.setAttribute("cy", local.y); circle.setAttribute("r", PHONE_LABEL_PX * 0.85 / scale);
+    const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    label.setAttribute("x", local.x); label.setAttribute("y", local.y); label.setAttribute("font-size", PHONE_LABEL_PX / scale);
+    label.textContent = String(n);
+    marker.append(circle, label);
+    parent.append(marker);
+    text.dataset.phoneHidden = "1";
+    text.style.display = "none";
+    const name = text.textContent.trim();
+    items.push(name);
+  }
+  // HTML badges drawn over the scene (lesson 02's "On the CPU" label) also block markers.
+  const badges = [...figure.querySelectorAll(":scope > .scene-label, :scope > .scene-state")].map((b) => b.getBoundingClientRect()).filter((r) => r.width && r.height);
+  scenes.declutter(drawing, [...drawing.querySelectorAll(".phone-marker")], [], badges);
+  const layer = drawing.querySelector(":scope > .phone-marker-layer");
+  if (layer) scenes.stackMarkers(layer);
+  if (!items.length) { list?.remove(); return; }
+  if (!list) { list = make("ol", "sa-callouts phone-labels"); list.setAttribute("aria-label", "Labels in the diagram"); figure.append(list); }
+  list.replaceChildren(...items.map((text, i) => { const li = make("li"); li.append(make("b", null, String(i + 1)), make("span", null, text)); return li; }));
+}
+
+// After a step change from a control below or beside the diagram, scroll the diagram back into
+// view on phones and on short landscape screens (where the Next button sits below the fold).
+function revealScene(lesson) {
+  // Phones, and short touch screens in landscape. Not short desktop windows: their controls sit
+  // beside the diagram, and scrolling would move the button just clicked off screen.
+  const touch = matchMedia("(hover: none) and (pointer: coarse)").matches;
+  if (!(phone.matches || (touch && innerHeight <= 520)) || !lesson.scene) return;
+  const drawing = lesson.scene.querySelector("svg") ?? lesson.scene;
+  const box = drawing.getBoundingClientRect();
+  const bottom = innerHeight - (phone.matches ? 64 : 0);
+  const visible = Math.max(0, Math.min(box.bottom, bottom) - Math.max(box.top, 0));
+  if (visible < box.height * 0.8) lesson.scene.scrollIntoView({ block: "start", behavior: motion.matches ? "auto" : "smooth" });
 }
 
 function makeControls(lesson) {
@@ -934,6 +1064,21 @@ scrubPanel.querySelector("label").append($("time"));
 const localCpuState = $("request-state");
 const deskScene = make("div","scene-state");
 $("desk-art").append(deskScene);
+// The three poses share a desk. Keep the callout on its workbook as the drawing scales.
+const deskPin = document.createElementNS(namespace, "g");
+deskPin.setAttribute("class", "desk-pin");
+deskPin.setAttribute("aria-hidden", "true");
+deskPin.setAttribute("transform", "translate(346 75)");
+for (const [tag, attrs] of [
+  ["path", { d: "M0 -21V0" }], ["circle", { r: 2.5 }],
+  ["rect", { x: -54, y: -43, width: 108, height: 22, rx: 4 }],
+  ["text", { y: -28, "text-anchor": "middle" }],
+]) {
+  const node = document.createElementNS(namespace, tag);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  deskPin.append(node);
+}
+$("desk-art").querySelector("svg").append(deskPin);
 const deskStates = [
   ["Thread A", "Thread B", "Empty"],
   ["Thread B", "Empty", "A · question 2"],
@@ -959,13 +1104,30 @@ const deskStatus = makeStateCard("Scheduler state");
 
 localCpuState.setAttribute("role","status");
 
-for (const [index, lesson] of lessons.entries()) {
+const stepLessons = lessons.filter((lesson) => lesson.scene);
+const lessonTotal = String(stepLessons.length).padStart(2,"0");
+const byId = (ids) => ids.map((id) => lessons.find((lesson) => lesson.id === id));
+const groups = [
+  ["CPU & operating systems",byId(["cpu","context-switch"])],
+  ["AI requests & drivers",byId(["openbot","gpu","stack"])],
+  ["GPU generations & technology",byId(["products","memory-precision","prefill-decode","gpu-links"])],
+  ["Security foundations · defense",byId(["trust-boundaries","access-control","data-protection","incident-response","rag-isolation"])],
+  ["Reference",byId(["cookbook"])],
+];
+const securityGroup = groups.find(([name]) => name.startsWith("Security"))[1];
+function trackOf(lesson) {
+  if (lesson.id === "cookbook") return "reference";
+  return securityGroup.includes(lesson) ? "security" : "system";
+}
+
+for (const lesson of lessons) {
   const section = $(lesson.id);
+  const index = stepLessons.indexOf(lesson);
   section.querySelector(".lesson-head")?.remove();
   const heading = make("header","lesson-head");
   heading.append(
     make("h1",null,lesson.title),
-    make("p","eyebrow lesson-meta",index < 7 ? "Lesson " + String(index + 1).padStart(2,"0") + " / 07" : "Study paths and template"),
+    make("p","eyebrow lesson-meta",index >= 0 ? "Lesson " + String(index + 1).padStart(2,"0") + " / " + lessonTotal : "Study paths and template"),
     make("p",null,lesson.goal),
   );
   if (!lesson.scene) {
@@ -975,6 +1137,11 @@ for (const [index, lesson] of lessons.entries()) {
     continue;
   }
 
+  const [groupName] = groups.find(([, members]) => members.includes(lesson));
+  const context = make("div", "lesson-context");
+  context.append(make("strong", null, groupName), heading.querySelector(".lesson-meta"));
+  heading.append(context);
+  heading.querySelector(":scope > p").className = "lesson-goal";
   lesson.panel.classList.add("panel");
   lesson.panel.classList.remove("card","module","facts");
   const canvas = make("div","visual-cell");
@@ -984,6 +1151,10 @@ for (const [index, lesson] of lessons.entries()) {
   lesson.scene.classList.add("canvas");
   canvas.append(heading,lesson.scene);
   explanation.append(lesson.panel);
+  lesson.traceCard = make("div", "card trace-card");
+  lesson.traceList = make("ol", "trace-lines");
+  lesson.traceCard.append(make("h2", null, lesson.id === "products" ? "Capacity calculation" : "Pseudocode"), lesson.traceList);
+  explanation.append(lesson.traceCard);
   boardLayout.append(canvas);
 
   if (lesson.steps) {
@@ -998,18 +1169,23 @@ for (const [index, lesson] of lessons.entries()) {
     const strip = make("div","step-strip");
     const bar = make("div","step-bar");
     lesson.stripCount = make("span","step-shortcuts");
-    bar.append(make("span","workbench-step","Lesson steps"),lesson.stripCount);
+    bar.append(make("span","workbench-step","In this lesson"),lesson.stripCount);
     strip.append(bar,lesson.steps);
     canvas.append(strip);
     lesson.getSteps = () => items;
   }
   if (lesson.id === "openbot") canvas.append(scrubPanel);
   if (lesson.id === "products") lesson.getSteps = () => productButtons;
+  if (lesson.getSteps) canvas.append(makePhoneSteps(lesson));
 
   lesson.count = make("p","workbench-step");
-  lesson.panel.prepend(lesson.count);
+  const stepHeading = make("div", "step-heading");
+  stepHeading.append(lesson.count);
+  const tag = lesson.panel.querySelector(".sa-tag");
+  if (tag) stepHeading.append(tag);
+  lesson.panel.prepend(stepHeading);
   lesson.panel.querySelectorAll("h3").forEach((title) => elevateHeading(title,"h2"));
-  if (!["cpu","gpu","products","stack"].includes(lesson.id)) lesson.controls = makeControls(lesson);
+  if (!["cpu","gpu"].includes(lesson.id)) lesson.controls = makeControls(lesson);
   if (lesson.id === "cpu") {
     lesson.panel.querySelector("#desk-back").parentElement.classList.add("step-switch");
     explanation.append(deskStatus.card);
@@ -1021,10 +1197,15 @@ for (const [index, lesson] of lessons.entries()) {
   for (const id of lesson.id === "cpu" ? ["desk-index"] : lesson.id === "gpu" ? ["gpu-index"] : []) {
     lesson.panel.querySelector("#" + id).hidden = true;
   }
+  if (["context-switch", "openbot", "gpu", "products"].includes(lesson.id)) {
+    lesson.state = makeStateCard(({ "context-switch": "Register state", openbot: "Request state", gpu: "Data path", products: "Selected device" })[lesson.id]);
+    explanation.append(lesson.state.card);
+  }
   section.querySelectorAll(":scope > .checkpoint").forEach((item) => explanation.append(item));
+  if (lesson.extras) explanation.append(...lesson.extras);
   if (lesson.id === "stack") explanation.append(nvdriverNote);
   boardLayout.append(explanation);
-  const discard = [contextBlock,stackBlock,practiceBlock];
+  const discard = [contextBlock];
   for (const remaining of [...section.children]) {
     if (remaining.classList.contains("stage") || discard.includes(remaining)) remaining.remove();
     else notes.append(remaining);
@@ -1033,24 +1214,27 @@ for (const [index, lesson] of lessons.entries()) {
   if (notes.childElementCount) explanation.append(notes);
 }
 
-const groups = [
-  ["CPU & operating systems",lessons.slice(0,2)],
-  ["AI requests & drivers",lessons.slice(2,5)],
-  ["GPU generations & technology",lessons.slice(5,7)],
-  ["Reference",lessons.slice(7)],
-];
 const courseNav = $("course-nav");
-const navigationTitle = make("p","rail-title","Course contents");
+const navigationTitle = make("p","rail-title","Course");
+navigationTitle.append(make("small", null, stepLessons.length + " lessons"));
 courseNav.replaceChildren(navigationTitle);
 const navLinks = new Map();
+const groupCounts = [];
 function lessonHash(lesson,index = 0) {
   return "#/" + lesson.id + (lesson.getSteps ? "/" + (index + 1) : "");
 }
 for (const [label, members] of groups) {
   const group = make("details","course-group");
   const list = make("div","group-items");
-  group.append(make("summary",null,label),list);
-  group.open = label === groups[0][0];
+  const summary = make("summary");
+  summary.append(make("i", "folder-icon"), make("span", null, label));
+  if (members[0].getSteps) {
+    const count = make("small", "group-count");
+    summary.append(count);
+    groupCounts.push({ count, members });
+  }
+  group.append(summary,list);
+  group.open = false;
   for (const lesson of members) {
     const link = make("a");
     const number = lessons.indexOf(lesson) + 1;
@@ -1063,24 +1247,78 @@ for (const [label, members] of groups) {
   courseNav.append(group);
 }
 
+const searchBox = $("lesson-search");
+const searchInput = $("search-query");
+const resultsList = $("search-results");
+function findLessons() {
+  const query = searchInput.value.trim().toLowerCase();
+  resultsList.replaceChildren();
+  for (const [group, members] of groups) {
+    for (const lesson of members) {
+      if (![lesson.title, lesson.goal, lesson.id, trackOf(lesson), group].join(" ").toLowerCase().includes(query)) continue;
+      const result = make("a");
+      result.href = lessonHash(lesson);
+      result.append(make("span", null, lesson.title), make("small", null, trackOf(lesson)));
+      resultsList.append(result);
+    }
+  }
+  $("search-empty").hidden = Boolean(resultsList.childElementCount);
+}
+let searchOpener;
+function openSearch(event) {
+  searchOpener = event?.currentTarget ?? document.activeElement;
+  searchInput.value = "";
+  findLessons();
+  searchBox.showModal();
+  searchInput.focus();
+}
+$("find-lesson").addEventListener("click", openSearch);
+$("close-search").addEventListener("click", () => searchBox.close());
+searchBox.addEventListener("close", () => {
+  if (!searchBox.open) (searchOpener === document.body ? $("find-lesson") : searchOpener)?.focus({preventScroll:true});
+});
+searchInput.addEventListener("input", findLessons);
+searchInput.addEventListener("keydown", event => {
+  if (event.key === "Enter") resultsList.firstElementChild?.click();
+});
+resultsList.addEventListener("click", event => {
+  if (event.target.closest("a")) {
+    searchOpener = $("main");
+    searchBox.close();
+    menu(false);
+    $("main").focus({ preventScroll: true });
+  }
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "/" && !event.altKey && !event.ctrlKey && !event.metaKey &&
+      !searchBox.open && !event.target.closest("input,textarea,[contenteditable]")) {
+    event.preventDefault(); openSearch();
+  }
+});
+
 const progressText = make("span");
 const progress = make("progress");
-progress.max = lessons.length - 1;
+progress.max = stepLessons.length;
 progress.setAttribute("aria-label","Lessons completed");
 const progressRow = make("div","course-progress");
-progressRow.append(progressText,progress);
+progressRow.append(make("strong", null, "Progress"),progress,progressText);
 courseNav.append(progressRow);
 const completeButton = make("button","complete-button");
 $("next-chapter").before(completeButton);
 const progressKey = "systems-anatomy.completed";
 let stored;
 try { stored = JSON.parse(localStorage.getItem(progressKey)); } catch {}
-const completed = new Set(lessons.filter((lesson) => lesson.getSteps && Array.isArray(stored) && stored.includes(lesson.id)).map((lesson) => lesson.id));
+const legacyIds = {"gpu-technologies":"memory-precision"};
+const storedIds = Array.isArray(stored) ? stored.map((id) => legacyIds[id] ?? id) : [];
+const completed = new Set(lessons.filter((lesson) => lesson.getSteps && storedIds.includes(lesson.id)).map((lesson) => lesson.id));
 let activeLesson;
 
 function showProgress() {
   progress.value = completed.size;
-  progressText.textContent = completed.size + " / " + progress.max + " lessons complete";
+  progressText.textContent = completed.size + " / " + progress.max;
+  for (const {count, members} of groupCounts) {
+    count.textContent = members.filter(lesson => completed.has(lesson.id)).length + "/" + members.length;
+  }
   navLinks.forEach((link,id) => { link.dataset.complete = completed.has(id); });
   completeButton.hidden = !activeLesson.getSteps;
   const done = completed.has(activeLesson.id);
@@ -1099,20 +1337,46 @@ function selectedStep(lesson) {
   return Math.max(0,lesson.getSteps().findIndex((step) => step.getAttribute("aria-pressed") === "true"));
 }
 
+function syncTrace(lesson, index) {
+  let lines = lessonTraces[lesson.id];
+  let current = index;
+  if (lesson.id === "products") {
+    const [, name, , gb] = products[index];
+    lines = ["weights = 70B × 2 B ≈ 140 GB", name + ".memory = " + gb + " GB",
+      "fits = " + gb + " GB ≥ 140 GB", "devices = ceil(140 / " + gb + ")"];
+    current = 2;
+  }
+  while (lesson.traceList.children.length < lines.length) {
+    const line = make("li");
+    line.append(make("code"));
+    lesson.traceList.append(line);
+  }
+  lines.forEach((line, i) => {
+    const row = lesson.traceList.children[i];
+    const value = typeof line === "function" ? line(lesson.values) : line;
+    if (row.firstChild.textContent !== value) row.firstChild.textContent = value;
+    if (i === current) row.setAttribute("aria-current", "step");
+    else row.removeAttribute("aria-current");
+  });
+}
+
 function syncStep(lesson) {
   if (!lesson.getSteps) return;
   const steps = lesson.getSteps();
   const index = selectedStep(lesson);
+  syncTrace(lesson, index);
   lesson.count.textContent = lesson.id === "products" ? "Model " + (index + 1) + " / " + steps.length : "Step " + (index + 1) + " / " + steps.length;
   if (lesson.stripCount) lesson.stripCount.textContent = "← / → · " + (index + 1) + " of " + steps.length;
   if (lesson.id === "cpu") {
     const [running,ready,waiting] = deskStates[index];
     const next = $("desk-next");
     next.textContent = index < desk.length - 1 ? "Next: " + desk[index + 1][0] + " →" : "Start over ↻";
+    $("desk-art").dataset.running = index === 1 ? "b" : "a";
     showStateRows(deskStatus.rows,[["Logical CPU",running],["Ready queue",ready],["Waiting",waiting]]);
     const label = index === 1 ? "B has the desk" : "A has the desk";
     if (deskScene.textContent !== label || lesson.lastStage !== index) {
       deskScene.textContent = label;
+      deskPin.querySelector("text").textContent = index === 1 ? "Running · B" : "Running · A";
       if (!motion.matches) deskScene.animate([{opacity:.25,transform:"translateY(5px)"},{opacity:1,transform:"none"}],{duration:340,easing:"ease-out"});
     }
   }
@@ -1120,22 +1384,34 @@ function syncStep(lesson) {
     lesson.controls.back.disabled = index === 0;
     lesson.controls.next.disabled = index === steps.length - 1;
     const following = steps[index + 1];
-    lesson.controls.next.textContent = following ? "Next: " + following.lastChild.textContent.trim() + " →" : "Last step";
+    lesson.controls.next.textContent = following ? "Next: " + (following.querySelector("strong") ?? following.lastChild).textContent.trim() + " →" : "Last step";
   }
+  if (lesson.phoneSteps) {
+    lesson.phoneSteps.back.disabled = index === 0;
+    lesson.phoneSteps.next.disabled = index === steps.length - 1;
+    lesson.phoneSteps.label.textContent = (lesson.id === "products" ? "Model " : "Step ") + (index + 1) + " / " + steps.length;
+  }
+  // On phones, keep the diagram on screen after a step change from a control below it.
+  if (lesson.lastStage !== undefined && lesson.lastStage !== index && lesson === activeLesson) revealScene(lesson);
   if (lesson.lastStage !== index) {
     lesson.lastStage = index;
     if (!motion.matches) lesson.panel.animate([{opacity:.65},{opacity:1}],{duration:230,easing:"ease-out"});
   }
+  if (lesson === activeLesson) requestAnimationFrame(() => phoneLabels(lesson.scene));
   if (lesson.id === "context-switch") {
     contextTitle.textContent = ["A runs on the CPU","The OS switches to B","The OS restores A"][index];
     runningThread.textContent = index === 1 ? "On the CPU · Thread B" : "On the CPU · Thread A";
   }
-  if (lesson.id === "gpu-technologies") {
-    const [title,...stages] = techExamples[index];
-    if (techHeading.textContent !== title) {
-      techHeading.textContent = title;
-      techPath.replaceChildren(...stages.map((text) => make("li",null,text)));
+  if (lesson.state) {
+    let pairs;
+    if (lesson.id === "context-switch") pairs = [["Running thread", index === 1 ? "B" : "A"], ["Registers hold", index === 1 ? "B’s execution state" : "A’s execution state"]];
+    if (lesson.id === "openbot") pairs = [["Since send", $("scrub").value + " ms"], ["Local logical CPU", localCpuState.textContent.replace("Local logical CPU: ", "")]];
+    if (lesson.id === "gpu") pairs = [["Stage", gpuSteps[index][0]], ["Route", $("gpu-state").textContent]];
+    if (lesson.id === "products") {
+      const [,name,arch,gb,memory] = products[index];
+      pairs = [["Model", name], ["Architecture", arch], ["Memory", gb + " GB " + memory], ["Weights alone", $("cap-fit").textContent]];
     }
+    showStateRows(lesson.state.rows, pairs);
   }
   if (lesson === activeLesson && location.hash !== lessonHash(lesson,index)) {
     history.replaceState(null,"",lessonHash(lesson,index));
@@ -1163,14 +1439,25 @@ function setChapterLink(link, lesson, prefix) {
   link.textContent = prefix + lesson.title;
 }
 
+// Old 7-lesson links: lesson 07 "GPU memory, math, and links" was split into three lessons.
+const legacyRoutes = {
+  "gpu-technologies": [["memory-precision",1],["memory-precision",4],["memory-precision",3],["gpu-links",1],["prefill-decode",1],["memory-precision",5]],
+};
 function routeChapter() {
-  const [target, step] = location.hash.slice(1).replace(/^\//,"").split("/");
+  let [target, step] = location.hash.slice(1).replace(/^\//,"").split("/");
+  if (Object.hasOwn(legacyRoutes, target)) {
+    const map = legacyRoutes[target];
+    const wanted = Math.trunc(Number(step)) || 1;
+    const [id, position] = map[Math.min(map.length, Math.max(1, wanted)) - 1];
+    history.replaceState(null,"","#/" + id + "/" + position);
+    [target, step] = [id, String(position)];
+  }
   const lesson = lessons.find((item) => item.id === target) ?? lessons[0];
   const changed = activeLesson !== lesson;
-  if (changed) stopGpu();
+  if (changed) { stopGpu(); menu(false); }
   activeLesson = lesson;
   document.querySelectorAll(".top-links a[data-route]").forEach((link) => {
-    const selected = link.dataset.route === (lesson.id === "cookbook" ? "reference" : "lessons");
+    const selected = link.dataset.route === trackOf(lesson);
     if (selected) link.setAttribute("aria-current","page");
     else link.removeAttribute("aria-current");
   });
@@ -1185,7 +1472,7 @@ function routeChapter() {
     } else link.removeAttribute("aria-current");
   }
   if (lesson.getSteps && /^\d+$/.test(step ?? "")) {
-    const position = Number(step) - 1;
+    const position = Math.min(lesson.getSteps().length, Math.max(1, Number(step))) - 1;
     if (position !== selectedStep(lesson)) lesson.getSteps()[position]?.click();
   }
   if (lesson.id === "gpu" && changed) showGpu(stageIndex,false);
@@ -1195,11 +1482,30 @@ function routeChapter() {
   showProgress();
   document.title = lesson.title + " | Systems Anatomy";
   if (changed) window.scrollTo(0,0);
+  requestAnimationFrame(() => phoneLabels(lesson.scene));
 }
 
 window.addEventListener("hashchange",routeChapter);
+// Lesson 03's thread tag slides between stations; re-place the markers once it has arrived.
+flowArt.addEventListener("transitionend",(event) => {
+  if (event.propertyName === "transform" && activeLesson?.scene === flowArt) phoneLabels(flowArt);
+});
+narrow.addEventListener("change",() => phoneLabels(activeLesson?.scene));
+// Re-check the hand-drawn scenes whenever their rendered width changes, not only at the 680 px breakpoint.
+if ("ResizeObserver" in window) {
+  const labelWidths = new Map();
+  const watcher = new ResizeObserver((entries) => {
+    for (const { target, contentRect } of entries) {
+      const width = Math.round(contentRect.width);
+      if (!width || width === labelWidths.get(target)) continue;
+      labelWidths.set(target, width);
+      if (activeLesson?.scene === target) phoneLabels(target);
+    }
+  });
+  for (const id of toolkitScenes) watcher.observe($(id));
+}
 document.addEventListener("keydown",(event) => {
-  if (!activeLesson.getSteps || !["ArrowLeft","ArrowRight"].includes(event.key) ||
+  if (searchBox.open || !activeLesson.getSteps || !["ArrowLeft","ArrowRight"].includes(event.key) ||
       event.altKey || event.metaKey || event.ctrlKey || event.shiftKey ||
       event.target.closest("button,a,input,summary,select,textarea,[contenteditable]")) return;
   const index = selectedStep(activeLesson) + (event.key === "ArrowRight" ? 1 : -1);

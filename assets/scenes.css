@@ -1,0 +1,186 @@
+/* Systems Anatomy · interactive scene lessons (GPU and security tracks).
+   Original illustrations drawn at runtime as isometric SVG. */
+
+.sa-canvas { display: grid; align-content: center; padding: 46px 0 8px !important; }
+.sa-canvas .sa-svg { display: block; width: 100%; height: auto; max-height: clamp(330px, 56vh, 560px); margin: 0 auto; overflow: visible; }
+.sa-svg text { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+
+/* Blocks */
+.sa-face { stroke: #6f5f53; stroke-width: 1.1; stroke-linejoin: round; vector-effect: non-scaling-stroke; transition: fill .25s ease; }
+.sa-block .sa-top { fill: #fffaf2; }
+.sa-block .sa-left { fill: #efe3d3; }
+.sa-block .sa-right { fill: #dfcdb8; }
+.sa-block[data-tone="active"] .sa-top { fill: #f6c7b1; }
+.sa-block[data-tone="active"] .sa-left { fill: #cf6c4f; }
+.sa-block[data-tone="active"] .sa-right { fill: #a84028; }
+.sa-block[data-tone="active"] .sa-face { stroke: #5e2416; }
+.sa-block[data-tone="ink"] .sa-top { fill: #5a5258; }
+.sa-block[data-tone="ink"] .sa-left { fill: #3a3439; }
+.sa-block[data-tone="ink"] .sa-right { fill: #2b262a; }
+.sa-block[data-tone="ink"] .sa-face { stroke: #1d1a1c; }
+.sa-block[data-tone="weights"] .sa-top { fill: #f3b9a1; }
+.sa-block[data-tone="weights"] .sa-left { fill: #c4603f; }
+.sa-block[data-tone="weights"] .sa-right { fill: #a84028; }
+.sa-block[data-tone="kv"] .sa-top { fill: #bcd2e4; }
+.sa-block[data-tone="kv"] .sa-left { fill: #5d87aa; }
+.sa-block[data-tone="kv"] .sa-right { fill: #356283; }
+.sa-block[data-tone="work"] .sa-top { fill: #f1d9a6; }
+.sa-block[data-tone="work"] .sa-left { fill: #cf9f45; }
+.sa-block[data-tone="work"] .sa-right { fill: #a87a25; }
+.sa-block[data-tone="pass"] .sa-top { fill: #c7e3d3; }
+.sa-block[data-tone="pass"] .sa-left { fill: #5d9c7b; }
+.sa-block[data-tone="pass"] .sa-right { fill: #2e7556; }
+.sa-block[data-tone="stop"] .sa-top { fill: #f4c4c0; }
+.sa-block[data-tone="stop"] .sa-left { fill: #c8504a; }
+.sa-block[data-tone="stop"] .sa-right { fill: #9f2b26; }
+.sa-block[data-tone="ghost"] .sa-face { fill: #f7f0e6; stroke: #b9a897; stroke-dasharray: 4 4; }
+.sa-block[data-tone="glass"] .sa-face { fill: #ffffff; fill-opacity: .35; stroke: #8f7c6c; stroke-dasharray: 6 4; }
+.sa-block[data-dim="true"] { opacity: .36; }
+.sa-face-text { font-weight: 700; fill: #2c282a; letter-spacing: .02em; }
+.sa-block[data-tone="active"] .sa-face-text, .sa-block[data-tone="ink"] .sa-face-text,
+.sa-block[data-tone="weights"] .sa-face-text, .sa-block[data-tone="kv"] .sa-face-text,
+.sa-block[data-tone="pass"] .sa-face-text, .sa-block[data-tone="stop"] .sa-face-text { fill: #fff9ef; }
+.sa-face-text.on-top { fill: #2c282a !important; }
+.sa-block[data-tone="ink"] .sa-face-text.on-top { fill: #fff9ef !important; }
+
+/* Zones, wires, packets */
+.sa-zone { fill: #efe5d7; fill-opacity: .55; stroke: #a99481; stroke-width: 1.4; stroke-dasharray: 8 6; vector-effect: non-scaling-stroke; }
+.sa-zone[data-tone="active"] { fill: #f6dccf; stroke: #a84028; }
+.sa-zone-label { font-size: 15px; font-weight: 700; fill: #6a5c52; letter-spacing: .08em; text-transform: uppercase; }
+.sa-boundary { stroke: #a84028; stroke-width: 2.2; stroke-dasharray: 10 7; fill: none; vector-effect: non-scaling-stroke; }
+.sa-wire { fill: none; stroke: #b6a593; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.sa-wire[data-state="flow"] { stroke: #a84028; stroke-dasharray: 2 9; animation: sa-flow 900ms linear infinite; stroke-width: 3.4; }
+.sa-wire[data-state="done"] { stroke: #c27a62; }
+.sa-wire[data-state="stop"] { stroke: #c8504a; stroke-dasharray: 6 6; }
+.sa-wire[data-state="kv"] { stroke: #356283; stroke-dasharray: 2 9; animation: sa-flow 900ms linear infinite; stroke-width: 3.4; }
+.sa-wire[data-state="soft"] { stroke: #8a7a6c; stroke-dasharray: 3 6; stroke-width: 2; }
+.sa-wire[data-width="wide"] { stroke-width: 7; }
+.sa-wire[data-width="thin"] { stroke-width: 2; }
+@keyframes sa-flow { to { stroke-dashoffset: -22; } }
+.sa-packet { fill: #a84028; stroke: #fff9ef; stroke-width: 3; }
+.sa-packet[data-tone="kv"] { fill: #356283; }
+.sa-packet[data-tone="pass"] { fill: #2e7556; }
+.sa-packet[data-tone="stop"] { fill: #b3261e; }
+.sa-packet-label { font-size: 13px; font-weight: 700; fill: #fff9ef; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+
+/* Callouts and badges */
+.sa-pill rect { fill: #302c30; }
+.sa-pill text { fill: #fff9ef; font-weight: 650; dominant-baseline: central; text-anchor: middle; }
+.sa-pill[data-tone="active"] rect { fill: #a84028; }
+.sa-pill[data-tone="light"] rect { fill: #fffaf2; stroke: #8c7a6a; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.sa-pill[data-tone="light"] text { fill: #2c282a; }
+.sa-pill[data-tone="pass"] rect { fill: #2e7556; }
+.sa-pill[data-tone="stop"] rect { fill: #a5251f; }
+.sa-pill[data-tone="log"] rect { fill: #356283; }
+.sa-pill[data-tone="kv"] rect { fill: #356283; }
+.sa-pill[data-tone="muted"] rect { fill: #e9dfd2; }
+.sa-pill[data-tone="muted"] text { fill: #5d5149; }
+.sa-leader { stroke: #302c30; stroke-width: 1.4; fill: none; vector-effect: non-scaling-stroke; }
+.sa-leader[data-tone="active"] { stroke: #a84028; }
+.sa-dot { fill: #302c30; }
+.sa-caption { font-size: 15px; fill: #625850; font-weight: 600; }
+.sa-caption[data-tone="strong"] { fill: #2c282a; font-weight: 750; }
+.sa-caption[data-tone="active"] { fill: #a84028; font-weight: 750; }
+.sa-caption[data-tone="stop"] { fill: #a5251f; font-weight: 750; }
+.sa-caption[data-tone="pass"] { fill: #2e7556; font-weight: 750; }
+.sa-caption[data-tone="kv"] { fill: #356283; font-weight: 750; }
+.sa-lock path { fill: none; stroke: #2e7556; stroke-width: 2.4; vector-effect: non-scaling-stroke; }
+.sa-lock rect { fill: #2e7556; }
+.sa-span { stroke: #2e7556; stroke-width: 3; fill: none; vector-effect: non-scaling-stroke; }
+.sa-span[data-tone="kv"] { stroke: #356283; }
+.sa-span[data-tone="work"] { stroke: #a87a25; }
+.sa-span[data-tone="active"] { stroke: #a84028; }
+
+.sa-bar rect { fill: #e9dfd2; stroke: #8c7a6a; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.sa-bar text { fill: #2c282a; font-weight: 650; dominant-baseline: central; }
+.sa-bar[data-tone="active"] rect { fill: #a84028; stroke: #6e2a1b; }
+.sa-bar[data-tone="active"] text, .sa-bar[data-tone="kv"] text, .sa-bar[data-tone="ink"] text { fill: #fff9ef; }
+.sa-bar[data-tone="kv"] rect { fill: #356283; stroke: #24465f; }
+.sa-bar[data-tone="ink"] rect { fill: #302c30; stroke: #1d1a1c; }
+.sa-bar[data-tone="track"] rect { fill: none; stroke: #b6a593; stroke-dasharray: 4 4; }
+
+/* Change highlight for objects whose state changed in this step */
+.sa-changed { animation: sa-enter 520ms cubic-bezier(.2,.7,.25,1) both; }
+.sa-measuring .sa-changed { animation: none !important; }
+@keyframes sa-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* HTML controls around the scene */
+.sa-tag { justify-self: start; padding: 2px 8px; border-radius: 5px; background: #f2d6c6; color: #712e20; font: 720 .68rem/1.5 ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; }
+.sa-toggles { display: grid; gap: 8px; }
+.sa-toggle { display: grid; gap: 4px; }
+.sa-toggle > span { font: 700 .72rem/1.3 ui-monospace, monospace; letter-spacing: .06em; color: var(--quiet); text-transform: uppercase; }
+.sa-toggle [role="group"] { display: flex; flex-wrap: wrap; gap: 5px; }
+.sa-toggle button { min-height: 40px; padding: 6px 10px; font-size: .82rem; }
+.sa-notice { border: 1px solid #e8c3b0; background: #fbeee6; border-radius: 9px; padding: 9px 11px; font-size: .88rem; color: #4d3a31; }
+.sa-notice strong { display: block; font: 750 .68rem/1.5 ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--green); }
+.sa-replay { position: absolute; top: 10px; right: 10px; min-height: 36px; padding: 5px 10px; font-size: .78rem; background: #fffaf2; z-index: 2; }
+/* Status and legend sit under the drawing (never over it), status on the left, legend on the right. */
+.sa-canvas .scene-state { position: static; justify-self: start; margin: 4px 12px 6px; }
+.sa-legend { position: static; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 12px; padding: 0 12px 6px; font: 600 .78rem/1.3 ui-monospace, monospace; color: var(--quiet); }
+.sa-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.sa-legend i { width: 11px; height: 11px; border-radius: 3px; background: var(--c); display: inline-block; }
+.state-rows > div.sa-flash { animation: sa-flash 900ms ease-out; }
+@keyframes sa-flash { from { background: #a8402866; } to { background: transparent; } }
+.state-rows dd.sa-stop { color: #ffb3a8; }
+.state-rows dd.sa-pass { color: #a8e3c2; }
+.state-rows dd.sa-log { color: #a9cbe8; }
+.sa-quiz { padding: 12px 14px; }
+.sa-quiz h2 { font-size: .96rem; margin: 0 0 6px; }
+.sa-quiz fieldset { border: 0; margin: 0 0 10px; padding: 0; }
+.sa-quiz legend { font-weight: 650; margin-bottom: 6px; font-size: .9rem; }
+.sa-quiz label { display: flex; gap: 8px; align-items: flex-start; padding: 7px 8px; border: 1px solid var(--line); border-radius: 7px; margin-top: 5px; cursor: pointer; font-size: .86rem; background: #fffaf2; min-height: 40px; }
+.sa-quiz label:has(input:checked) { border-color: var(--green); }
+.sa-quiz input { margin-top: 3px; accent-color: var(--green); }
+.sa-quiz output { display: block; margin-top: 7px; font-size: .86rem; }
+.sa-quiz output[data-result="right"] { color: #2e7556; }
+.sa-quiz output[data-result="wrong"] { color: #a5251f; }
+.sa-sources { padding: 12px 14px; }
+.sa-sources h2 { font-size: .96rem; margin: 0 0 4px; }
+.sa-sources ul { margin: 0; padding-left: 18px; font-size: .86rem; }
+.sa-sources li { margin-top: 4px; }
+
+.sa-step-caption { display: none; }
+@media (max-width: 680px) {
+  .sa-canvas { padding: 40px 0 0 !important; }
+  .sa-canvas .sa-svg { max-height: none; }
+  .sa-step-caption { display: grid; gap: 3px; padding: 8px 10px 10px; border-top: 1px solid #e3d6c5; background: #fffaf2; font-size: .84rem; line-height: 1.4; color: var(--quiet); }
+  .sa-step-caption strong { color: var(--ink); font-size: .88rem; }
+  .sa-canvas .scene-state { position: static; justify-self: start; margin: 0 8px 6px; }
+  .sa-legend { position: static; max-width: none; justify-content: flex-start; padding: 0 8px 8px; }
+  .sa-replay { top: 6px; right: 6px; min-height: 34px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sa-wire[data-state="flow"], .sa-wire[data-state="kv"] { animation: none; }
+  .sa-changed, .state-rows > div.sa-flash { animation: none; }
+}
+
+/* Phones: numbered markers in the scene, their text listed under the diagram. */
+.sa-marker circle { fill: #302c30; stroke: #fff9ef; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.sa-marker text { fill: #fff9ef; font-weight: 750; text-anchor: middle; dominant-baseline: central; }
+.sa-marker[data-tone="active"] circle { fill: #a84028; }
+.sa-marker[data-tone="pass"] circle { fill: #2e7556; }
+.sa-marker[data-tone="stop"] circle { fill: #a5251f; }
+.sa-marker[data-tone="log"] circle, .sa-marker[data-tone="kv"] circle { fill: #356283; }
+.sa-marker[data-tone="light"] circle, .sa-marker[data-tone="muted"] circle { fill: #fffaf2; stroke: #6f5f53; }
+.sa-marker[data-tone="light"] text, .sa-marker[data-tone="muted"] text { fill: #2c282a; }
+/* The list follows the renderer: it is shown whenever the diagram drew markers (hidden attribute removed). */
+.sa-callouts { display: none; }
+.sa-callouts:not([hidden]) { display: grid; gap: 4px; margin: 0; padding: 6px 10px 8px; list-style: none; border-top: 1px solid #e3d6c5; background: #fffaf2; font: 600 .8rem/1.35 ui-monospace, monospace; color: var(--ink); }
+.sa-callouts li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 7px; align-items: start; }
+.sa-callouts b { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #302c30; color: #fff9ef; font-size: .72rem; }
+.sa-callouts li[data-tone="active"] b { background: #a84028; }
+.sa-callouts li[data-tone="pass"] b { background: #2e7556; }
+.sa-callouts li[data-tone="stop"] b { background: #a5251f; }
+.sa-callouts li[data-tone="log"] b, .sa-callouts li[data-tone="kv"] b { background: #356283; }
+.sa-callouts li[data-tone="light"] b, .sa-callouts li[data-tone="muted"] b { background: #fffaf2; color: var(--ink); border: 1px solid #6f5f53; }
+
+/* Narrow diagram (also in landscape or a side-by-side layout wider than 680 px): stack the status and legend under the drawing. */
+.sa-canvas.sa-compact { padding: 40px 0 0 !important; }
+.sa-canvas.sa-compact .scene-state { position: static; justify-self: start; margin: 0 8px 6px; }
+.sa-canvas.sa-compact .sa-legend { position: static; max-width: none; justify-content: flex-start; padding: 0 8px 8px; }
+.sa-canvas.sa-compact .sa-svg { max-height: none; }
+/* Landscape phones: the whole drawing fits above the sticky Back / Next bar (labels are sized
+   from the real scale, so they stay readable). */
+@media (max-height: 520px) and (orientation: landscape) {
+  .sa-canvas.sa-compact .sa-svg { max-height: calc(100vh - 136px); max-height: calc(100svh - 136px); }
+}
