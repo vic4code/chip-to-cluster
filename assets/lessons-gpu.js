@@ -247,7 +247,7 @@
     const k = 11;
     const focusFit = c.step === 0;
     // Desktop: memory on the left, transfer on the right. Phone: transfer below.
-    const box = S.place(p.narrow ? -80 : -230, p.narrow ? -20 : 70, 120, 120, 0);
+    const box = p.snapStation(S.place(p.narrow ? -80 : -230, p.narrow ? -20 : 70, 120, 120, 0));
     let z = 0;
     const segs = [["weights", WORK.weights, "Weights · 8 GB"], ["kv", WORK.kv, "KV cache · 3 GB"], ["work", WORK.work, "Workspace · 1 GB"]];
     segs.forEach(([tone, gb, text], i) => {
@@ -261,8 +261,8 @@
     if (!fits) p.line([box.x, box.y + 120, mem * k], [box.x + 120, box.y + 120, mem * k], { key: "cap-line", cls: "sa-wire", sig: "cap" + mem });
     p.pill({ key: "fit", at: [box.x + 60, box.y + 60, 12 * k], dx: 0, dy: -70, text: ["Does it fit?", fits ? "Yes · " + (mem - 12) + " GB free" : "No · " + (12 - mem) + " GB short"], tone: fits ? "pass" : "stop", fs: 14, sig: "fit" + fits });
     // Transfer: HBM → compute, fixed 4 GB.
-    const hb = S.place(p.narrow ? -150 : 120, p.narrow ? 330 : 70, 70, 70, 54);
-    const cu = S.place(p.narrow ? 60 : 330, p.narrow ? 330 : 70, 80, 80, 54);
+    const hb = p.snapStation(S.place(p.narrow ? -150 : 120, p.narrow ? 330 : 70, 70, 70, 54));
+    const cu = p.snapStation(S.place(p.narrow ? 60 : 330, p.narrow ? 330 : 70, 80, 80, 54));
     p.block({ key: "hbm", ...hb, z: 0, tone: c.step === 1 ? "kv" : "base", top: "HBM", fs: 14, dim: focusFit });
     p.block({ key: "compute", ...cu, z: 0, tone: c.step === 1 ? "active" : "base", top: "Compute", fs: 13, dim: focusFit });
     const pipe = [[hb.x + 35, hb.y + 35, 27], [cu.x + 40, cu.y + 40, 27]];
@@ -302,10 +302,8 @@
     }
     p.caption({ key: "bytes", at: [left + 27, rowV(4) + 70], text: int4 ? "2 bytes + 2-byte scale" : "8 bytes · 4 × 2 bytes", tone: "active", fs: 15 });
     // Compute column.
-    const cu = p.narrow ? [60, 260] : [150, 320];
-    const mul = S.place(cu[0], 30, 90, 90, 46);
-    const acc = S.place(cu[1], 30, 70, 70, 46);
-    if (p.narrow) { Object.assign(mul, S.place(120, -40, 90, 90, 46)); Object.assign(acc, S.place(120, 150, 70, 70, 46)); }
+    const mul = p.snapStation(S.place(p.narrow ? 120 : 150, p.narrow ? -40 : 30, 90, 90, 46));
+    const acc = p.snapStation(S.place(p.narrow ? 120 : 320, p.narrow ? 150 : 30, 70, 70, 46));
     p.block({ key: "mul", ...mul, z: 0, tone: compute ? "active" : "base", top: "× FP16", fs: 14, dim: !compute });
     p.block({ key: "acc", ...acc, z: 0, tone: compute ? "ink" : "base", top: "Σ FP32", fs: 14, dim: !compute });
     const from = [...S.iso(left + 90, 40), 9];
@@ -482,6 +480,7 @@
     goal: "Separate each GPU's path to its own memory from the link between GPUs, then watch an all-reduce.",
     viewBox: "-280 -290 840 620",
     compactViewBox: "-180 -280 650 700",
+    floorTile: 300 / 8, // Eight cells between the two cards' matching corners.
     legend: [["Local memory path", "#356283"], ["GPU-to-GPU link", "#a84028"]],
     toggles: [
       { id: "vendor", label: "Platform", options: [["nvidia", "NVIDIA"], ["amd", "AMD"]] },

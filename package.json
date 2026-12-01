@@ -4,7 +4,8 @@
   "type": "module",
   "description": "Checks for the Systems Anatomy interactive course (the site itself has no build step).",
   "scripts": {
-    "test": "node tests/course.e2e.mjs"
+    "test": "node tests/course.e2e.mjs",
+    "posttest": "node tests/scene-floor.e2e.mjs"
   },
   "devDependencies": {
     "playwright": "1.49.1"

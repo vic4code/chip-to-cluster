@@ -345,7 +345,7 @@ await check("Gate 9 interconnect: own memory, link separate, all-reduce 2 + 3 â†
   const label = await calloutText(page, "gpu-links", "link-l");
   assert(r["GPU-to-GPU path"].startsWith("PCIe") && label.startsWith("PCIe") && !label.includes("NVLink"), "PCIe labels: " + r["GPU-to-GPU path"] + " / " + label);
   await page.locator("#gpu-links .steps button").nth(1).click();
-  const route = await page.$eval("#gpu-links svg g[aria-hidden] path", (p) => p.getAttribute("d").match(/-?[\d.]+/g).map(Number));
+  const route = await page.$eval("#gpu-links svg .sa-motion path", (p) => p.getAttribute("d").match(/-?[\d.]+/g).map(Number));
   assert(route[1] > route[3], "local read should move from HBM (front) to compute: " + route);
 });
 

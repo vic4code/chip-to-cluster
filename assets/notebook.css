@@ -61,9 +61,7 @@ kbd { border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; font:
 .lesson-context .lesson-meta { padding: 0; font-size: .67rem; color: var(--quiet); background: none; }
 .canvas {
   background-color: #f6f3ec;
-  background-image: radial-gradient(ellipse at center, transparent 18%, #f6f3ec 88%),
-    linear-gradient(26.5deg, transparent 48%, #dcd4c6 49%, #dcd4c6 50%, transparent 51%),
-    linear-gradient(-26.5deg, transparent 48%, #dcd4c6 49%, #dcd4c6 50%, transparent 51%);
+  background-image: none;
 }
 .canvas.iso { --anatomy-weight: 1.1px; --anatomy-lo: #747275; --anatomy-mid: #45454a; --anatomy-faint: #aaa8a6; }
 .canvas.iso .iso-halo { opacity: .14; }
