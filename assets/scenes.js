@@ -318,6 +318,13 @@
     constructor(host, viewBox, title) {
       this.host = host;
       this.svgEl = svg("svg", { class: "sa-svg", viewBox, role: "img", "aria-label": title });
+      // Each lesson has its own paint server so a hidden lesson cannot mask the active face.
+      const hatchId = "sa-hatch-" + uid;
+      const defs = svg("defs", {}, this.svgEl);
+      const hatch = svg("pattern", { id: hatchId, width: 9, height: 9, patternUnits: "userSpaceOnUse", patternTransform: "rotate(30)" }, defs);
+      svg("rect", { width: 9, height: 9, fill: "#c3523e" }, hatch);
+      svg("path", { d: "M0 0V9", stroke: "#fff2df", "stroke-width": 3 }, hatch);
+      this.svgEl.style.setProperty("--active-face", "url(#" + hatchId + ")");
       this.layer = svg("g", {}, this.svgEl);
       this.motionLayer = svg("g", { "aria-hidden": "true" }, this.svgEl);
       host.append(this.svgEl);

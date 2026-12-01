@@ -421,13 +421,18 @@ footer { margin-top: 17px; }
 .top-links a[aria-current="page"]:hover { background: #8f3824; text-decoration: none; }
 @media (max-width: 880px) { .top-links { flex: unset; } }
 </style>
-<link rel="stylesheet" href="assets/scenes.css"></head>
+<link rel="stylesheet" href="assets/scenes.css"><link rel="stylesheet" href="assets/notebook.css"></head>
 <body><div class="wrap">
 <a class="skip-link" id="skip-link" href="#main">Skip to lesson</a>
 <header class="course-top">
-  <a class="wordmark" href="#/cpu/1"><span class="wordmark-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg></span>Systems Anatomy</a>
-  <nav class="top-links" aria-label="Site"><a href="#/cpu/1" data-route="lessons">Lessons</a><a href="#/cookbook" data-route="reference">Learning Cookbook</a><a href="https://github.com/vic4code/systems-anatomy">GitHub ↗</a><button class="course-toggle" id="course-toggle" aria-controls="course-nav" aria-expanded="false">Course contents</button></nav>
+  <a class="wordmark" href="#/cpu/1"><span class="wordmark-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg></span><span>Systems <b>Anatomy</b></span></a>
+  <nav class="top-links" aria-label="Site"><a href="#/cpu/1" data-route="system">System</a><a href="#/trust-boundaries/1" data-route="security">Security</a><a href="#/cookbook" data-route="reference">Cookbook</a><button type="button" id="find-lesson" aria-haspopup="dialog">Find a lesson <kbd>/</kbd></button><button class="course-toggle" id="course-toggle" aria-controls="course-nav" aria-expanded="false">Course contents</button></nav>
 </header>
+<dialog id="lesson-search" aria-labelledby="search-title">
+  <div class="search-head"><h2 id="search-title">Find a lesson</h2><button type="button" id="close-search" aria-label="Close search">×</button></div>
+  <input id="search-query" type="search" aria-label="Search lessons" placeholder="Search by topic or lesson" autocomplete="off">
+  <div id="search-results"></div><p id="search-empty" hidden>No matching lessons.</p>
+</dialog>
 <noscript><p>This course uses JavaScript for the animations. Open the HTML in a browser with JavaScript enabled. The illustrations and notes are available below.</p></noscript>
 <div class="layout">
 <nav class="rail" id="course-nav" aria-label="Course chapters">
@@ -512,6 +517,7 @@ footer { margin-top: 17px; }
 <nav class="footnav" id="lesson-navigation" aria-label="Previous and next chapter"><a id="prev-chapter"></a><a id="next-chapter"></a></nav>
 <footer>Hardware positions and timing are teaching illustrations. <a href="https://github.com/wheresryan22/anatomy">Anatomy toolkit</a><a href="https://byte-sized-algorithms.vercel.app/">Lesson inspiration: Algo Lab</a><a href="https://github.com/vic4code/systems-anatomy">Source repository</a></footer>
 </main></div></div>
+<script src="assets/lesson-traces.js"></script>
 <script src="assets/scenes.js"></script>
 <script src="assets/lessons-gpu.js"></script>
 <script src="assets/lessons-security.js"></script>
@@ -1056,6 +1062,21 @@ scrubPanel.querySelector("label").append($("time"));
 const localCpuState = $("request-state");
 const deskScene = make("div","scene-state");
 $("desk-art").append(deskScene);
+// The three poses share a desk. Keep the callout on its workbook as the drawing scales.
+const deskPin = document.createElementNS(namespace, "g");
+deskPin.setAttribute("class", "desk-pin");
+deskPin.setAttribute("aria-hidden", "true");
+deskPin.setAttribute("transform", "translate(346 75)");
+for (const [tag, attrs] of [
+  ["path", { d: "M0 -21V0" }], ["circle", { r: 2.5 }],
+  ["rect", { x: -54, y: -43, width: 108, height: 22, rx: 4 }],
+  ["text", { y: -28, "text-anchor": "middle" }],
+]) {
+  const node = document.createElementNS(namespace, tag);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  deskPin.append(node);
+}
+$("desk-art").querySelector("svg").append(deskPin);
 const deskStates = [
   ["Thread A", "Thread B", "Empty"],
   ["Thread B", "Empty", "A · question 2"],
@@ -1083,6 +1104,20 @@ localCpuState.setAttribute("role","status");
 
 const stepLessons = lessons.filter((lesson) => lesson.scene);
 const lessonTotal = String(stepLessons.length).padStart(2,"0");
+const byId = (ids) => ids.map((id) => lessons.find((lesson) => lesson.id === id));
+const groups = [
+  ["CPU & operating systems",byId(["cpu","context-switch"])],
+  ["AI requests & drivers",byId(["openbot","gpu","stack"])],
+  ["GPU generations & technology",byId(["products","memory-precision","prefill-decode","gpu-links"])],
+  ["Security foundations · defense",byId(["trust-boundaries","access-control","data-protection","incident-response","rag-isolation"])],
+  ["Reference",byId(["cookbook"])],
+];
+const securityGroup = groups.find(([name]) => name.startsWith("Security"))[1];
+function trackOf(lesson) {
+  if (lesson.id === "cookbook") return "reference";
+  return securityGroup.includes(lesson) ? "security" : "system";
+}
+
 for (const lesson of lessons) {
   const section = $(lesson.id);
   const index = stepLessons.indexOf(lesson);
@@ -1100,6 +1135,11 @@ for (const lesson of lessons) {
     continue;
   }
 
+  const [groupName] = groups.find(([, members]) => members.includes(lesson));
+  const context = make("div", "lesson-context");
+  context.append(make("strong", null, groupName), heading.querySelector(".lesson-meta"));
+  heading.append(context);
+  heading.querySelector(":scope > p").className = "lesson-goal";
   lesson.panel.classList.add("panel");
   lesson.panel.classList.remove("card","module","facts");
   const canvas = make("div","visual-cell");
@@ -1109,6 +1149,10 @@ for (const lesson of lessons) {
   lesson.scene.classList.add("canvas");
   canvas.append(heading,lesson.scene);
   explanation.append(lesson.panel);
+  lesson.traceCard = make("div", "card trace-card");
+  lesson.traceList = make("ol", "trace-lines");
+  lesson.traceCard.append(make("h2", null, lesson.id === "products" ? "Capacity calculation" : "Pseudocode"), lesson.traceList);
+  explanation.append(lesson.traceCard);
   boardLayout.append(canvas);
 
   if (lesson.steps) {
@@ -1123,7 +1167,7 @@ for (const lesson of lessons) {
     const strip = make("div","step-strip");
     const bar = make("div","step-bar");
     lesson.stripCount = make("span","step-shortcuts");
-    bar.append(make("span","workbench-step","Lesson steps"),lesson.stripCount);
+    bar.append(make("span","workbench-step","In this lesson"),lesson.stripCount);
     strip.append(bar,lesson.steps);
     canvas.append(strip);
     lesson.getSteps = () => items;
@@ -1135,7 +1179,7 @@ for (const lesson of lessons) {
   lesson.count = make("p","workbench-step");
   lesson.panel.prepend(lesson.count);
   lesson.panel.querySelectorAll("h3").forEach((title) => elevateHeading(title,"h2"));
-  if (!["cpu","gpu","products"].includes(lesson.id)) lesson.controls = makeControls(lesson);
+  if (!["cpu","gpu"].includes(lesson.id)) lesson.controls = makeControls(lesson);
   if (lesson.id === "cpu") {
     lesson.panel.querySelector("#desk-back").parentElement.classList.add("step-switch");
     explanation.append(deskStatus.card);
@@ -1146,6 +1190,10 @@ for (const lesson of lessons) {
   }
   for (const id of lesson.id === "cpu" ? ["desk-index"] : lesson.id === "gpu" ? ["gpu-index"] : []) {
     lesson.panel.querySelector("#" + id).hidden = true;
+  }
+  if (["context-switch", "openbot", "gpu", "products"].includes(lesson.id)) {
+    lesson.state = makeStateCard(({ "context-switch": "Register state", openbot: "Request state", gpu: "Data path", products: "Selected device" })[lesson.id]);
+    explanation.append(lesson.state.card);
   }
   section.querySelectorAll(":scope > .checkpoint").forEach((item) => explanation.append(item));
   if (lesson.extras) explanation.append(...lesson.extras);
@@ -1160,26 +1208,27 @@ for (const lesson of lessons) {
   if (notes.childElementCount) explanation.append(notes);
 }
 
-const byId = (ids) => ids.map((id) => lessons.find((lesson) => lesson.id === id));
-const groups = [
-  ["CPU & operating systems",byId(["cpu","context-switch"])],
-  ["AI requests & drivers",byId(["openbot","gpu","stack"])],
-  ["GPU generations & technology",byId(["products","memory-precision","prefill-decode","gpu-links"])],
-  ["Security foundations · defense",byId(["trust-boundaries","access-control","data-protection","incident-response","rag-isolation"])],
-  ["Reference",byId(["cookbook"])],
-];
 const courseNav = $("course-nav");
-const navigationTitle = make("p","rail-title","Course contents");
+const navigationTitle = make("p","rail-title","Course");
+navigationTitle.append(make("small", null, stepLessons.length + " lessons"));
 courseNav.replaceChildren(navigationTitle);
 const navLinks = new Map();
+const groupCounts = [];
 function lessonHash(lesson,index = 0) {
   return "#/" + lesson.id + (lesson.getSteps ? "/" + (index + 1) : "");
 }
 for (const [label, members] of groups) {
   const group = make("details","course-group");
   const list = make("div","group-items");
-  group.append(make("summary",null,label),list);
-  group.open = label === groups[0][0];
+  const summary = make("summary");
+  summary.append(make("i", "folder-icon"), make("span", null, label));
+  if (members[0].getSteps) {
+    const count = make("small", "group-count");
+    summary.append(count);
+    groupCounts.push({ count, members });
+  }
+  group.append(summary,list);
+  group.open = false;
   for (const lesson of members) {
     const link = make("a");
     const number = lessons.indexOf(lesson) + 1;
@@ -1192,12 +1241,51 @@ for (const [label, members] of groups) {
   courseNav.append(group);
 }
 
+const searchBox = $("lesson-search");
+const searchInput = $("search-query");
+const resultsList = $("search-results");
+function findLessons() {
+  const query = searchInput.value.trim().toLowerCase();
+  resultsList.replaceChildren();
+  for (const [group, members] of groups) {
+    for (const lesson of members) {
+      if (![lesson.title, lesson.goal, lesson.id, trackOf(lesson), group].join(" ").toLowerCase().includes(query)) continue;
+      const result = make("a");
+      result.href = lessonHash(lesson);
+      result.append(make("span", null, lesson.title), make("small", null, trackOf(lesson)));
+      resultsList.append(result);
+    }
+  }
+  $("search-empty").hidden = Boolean(resultsList.childElementCount);
+}
+function openSearch() {
+  searchInput.value = "";
+  findLessons();
+  searchBox.showModal();
+  searchInput.focus();
+}
+$("find-lesson").addEventListener("click", openSearch);
+$("close-search").addEventListener("click", () => searchBox.close());
+searchInput.addEventListener("input", findLessons);
+searchInput.addEventListener("keydown", event => {
+  if (event.key === "Enter") resultsList.firstElementChild?.click();
+});
+resultsList.addEventListener("click", event => {
+  if (event.target.closest("a")) { searchBox.close(); menu(false); }
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "/" && !event.altKey && !event.ctrlKey && !event.metaKey &&
+      !searchBox.open && !event.target.closest("input,textarea,[contenteditable]")) {
+    event.preventDefault(); openSearch();
+  }
+});
+
 const progressText = make("span");
 const progress = make("progress");
 progress.max = stepLessons.length;
 progress.setAttribute("aria-label","Lessons completed");
 const progressRow = make("div","course-progress");
-progressRow.append(progressText,progress);
+progressRow.append(make("strong", null, "Progress"),progress,progressText);
 courseNav.append(progressRow);
 const completeButton = make("button","complete-button");
 $("next-chapter").before(completeButton);
@@ -1211,7 +1299,10 @@ let activeLesson;
 
 function showProgress() {
   progress.value = completed.size;
-  progressText.textContent = completed.size + " / " + progress.max + " lessons complete";
+  progressText.textContent = completed.size + " / " + progress.max;
+  for (const {count, members} of groupCounts) {
+    count.textContent = members.filter(lesson => completed.has(lesson.id)).length + "/" + members.length;
+  }
   navLinks.forEach((link,id) => { link.dataset.complete = completed.has(id); });
   completeButton.hidden = !activeLesson.getSteps;
   const done = completed.has(activeLesson.id);
@@ -1230,20 +1321,46 @@ function selectedStep(lesson) {
   return Math.max(0,lesson.getSteps().findIndex((step) => step.getAttribute("aria-pressed") === "true"));
 }
 
+function syncTrace(lesson, index) {
+  let lines = lessonTraces[lesson.id];
+  let current = index;
+  if (lesson.id === "products") {
+    const [, name, , gb] = products[index];
+    lines = ["weights = 70B × 2 B ≈ 140 GB", name + ".memory = " + gb + " GB",
+      "fits = " + gb + " GB ≥ 140 GB", "devices = ceil(140 / " + gb + ")"];
+    current = 2;
+  }
+  while (lesson.traceList.children.length < lines.length) {
+    const line = make("li");
+    line.append(make("code"));
+    lesson.traceList.append(line);
+  }
+  lines.forEach((line, i) => {
+    const row = lesson.traceList.children[i];
+    const value = typeof line === "function" ? line(lesson.values) : line;
+    if (row.firstChild.textContent !== value) row.firstChild.textContent = value;
+    if (i === current) row.setAttribute("aria-current", "step");
+    else row.removeAttribute("aria-current");
+  });
+}
+
 function syncStep(lesson) {
   if (!lesson.getSteps) return;
   const steps = lesson.getSteps();
   const index = selectedStep(lesson);
+  syncTrace(lesson, index);
   lesson.count.textContent = lesson.id === "products" ? "Model " + (index + 1) + " / " + steps.length : "Step " + (index + 1) + " / " + steps.length;
   if (lesson.stripCount) lesson.stripCount.textContent = "← / → · " + (index + 1) + " of " + steps.length;
   if (lesson.id === "cpu") {
     const [running,ready,waiting] = deskStates[index];
     const next = $("desk-next");
     next.textContent = index < desk.length - 1 ? "Next: " + desk[index + 1][0] + " →" : "Start over ↻";
+    $("desk-art").dataset.running = index === 1 ? "b" : "a";
     showStateRows(deskStatus.rows,[["Logical CPU",running],["Ready queue",ready],["Waiting",waiting]]);
     const label = index === 1 ? "B has the desk" : "A has the desk";
     if (deskScene.textContent !== label || lesson.lastStage !== index) {
       deskScene.textContent = label;
+      deskPin.querySelector("text").textContent = index === 1 ? "Running · B" : "Running · A";
       if (!motion.matches) deskScene.animate([{opacity:.25,transform:"translateY(5px)"},{opacity:1,transform:"none"}],{duration:340,easing:"ease-out"});
     }
   }
@@ -1251,7 +1368,7 @@ function syncStep(lesson) {
     lesson.controls.back.disabled = index === 0;
     lesson.controls.next.disabled = index === steps.length - 1;
     const following = steps[index + 1];
-    lesson.controls.next.textContent = following ? "Next: " + following.lastChild.textContent.trim() + " →" : "Last step";
+    lesson.controls.next.textContent = following ? "Next: " + (following.querySelector("strong") ?? following.lastChild).textContent.trim() + " →" : "Last step";
   }
   if (lesson.phoneSteps) {
     lesson.phoneSteps.back.disabled = index === 0;
@@ -1268,6 +1385,17 @@ function syncStep(lesson) {
   if (lesson.id === "context-switch") {
     contextTitle.textContent = ["A runs on the CPU","The OS switches to B","The OS restores A"][index];
     runningThread.textContent = index === 1 ? "On the CPU · Thread B" : "On the CPU · Thread A";
+  }
+  if (lesson.state) {
+    let pairs;
+    if (lesson.id === "context-switch") pairs = [["Running thread", index === 1 ? "B" : "A"], ["Registers hold", index === 1 ? "B’s execution state" : "A’s execution state"]];
+    if (lesson.id === "openbot") pairs = [["Since send", $("scrub").value + " ms"], ["Local logical CPU", localCpuState.textContent.replace("Local logical CPU: ", "")]];
+    if (lesson.id === "gpu") pairs = [["Stage", gpuSteps[index][0]], ["Route", $("gpu-state").textContent]];
+    if (lesson.id === "products") {
+      const [,name,arch,gb,memory] = products[index];
+      pairs = [["Model", name], ["Architecture", arch], ["Memory", gb + " GB " + memory], ["Weights alone", $("cap-fit").textContent]];
+    }
+    showStateRows(lesson.state.rows, pairs);
   }
   if (lesson === activeLesson && location.hash !== lessonHash(lesson,index)) {
     history.replaceState(null,"",lessonHash(lesson,index));
@@ -1313,7 +1441,7 @@ function routeChapter() {
   if (changed) stopGpu();
   activeLesson = lesson;
   document.querySelectorAll(".top-links a[data-route]").forEach((link) => {
-    const selected = link.dataset.route === (lesson.id === "cookbook" ? "reference" : "lessons");
+    const selected = link.dataset.route === trackOf(lesson);
     if (selected) link.setAttribute("aria-current","page");
     else link.removeAttribute("aria-current");
   });
@@ -1361,7 +1489,7 @@ if ("ResizeObserver" in window) {
   for (const id of toolkitScenes) watcher.observe($(id));
 }
 document.addEventListener("keydown",(event) => {
-  if (!activeLesson.getSteps || !["ArrowLeft","ArrowRight"].includes(event.key) ||
+  if (searchBox.open || !activeLesson.getSteps || !["ArrowLeft","ArrowRight"].includes(event.key) ||
       event.altKey || event.metaKey || event.ctrlKey || event.shiftKey ||
       event.target.closest("button,a,input,summary,select,textarea,[contenteditable]")) return;
   const index = selectedStep(activeLesson) + (event.key === "ArrowRight" ? 1 : -1);

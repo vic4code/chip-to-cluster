@@ -62,6 +62,42 @@ const calloutText = (page, id, key) => page.$eval(`#${id} .visual-cell`, (cell, 
   return cell.querySelectorAll(".sa-callouts li span")[n - 1]?.textContent ?? "";
 }, key);
 
+// The notebooks share one route and step model across the diagram, code and navigation.
+await check("Notebook tracks, search and context match the selected lesson", async (page) => {
+  await open(page, "cpu/1");
+  await page.getByRole("navigation", { name: "Site" }).getByText("Security").click();
+  assert(await page.locator(".top-links [aria-current=page]").textContent() === "Security", "security entry");
+  await page.keyboard.press("/");
+  await page.getByRole("searchbox").fill("no such topic");
+  assert(await page.locator("#search-empty").isVisible(), "empty search");
+  await page.getByRole("searchbox").fill("prefill");
+  await page.getByRole("searchbox").press("Enter");
+  await page.waitForURL("**/#/prefill-decode/1");
+  assert(await page.locator(".top-links [aria-current=page]").textContent() === "System", "track follows search");
+  assert(!await page.locator("#lesson-search").isVisible(), "search closes");
+  await page.locator(".complete-button").click();
+  assert(await page.locator(".course-group", { has: page.locator("a[aria-current=page]") }).locator(".group-count").textContent() === "1/4", "group progress");
+});
+
+await check("Notebook pseudocode follows deep links, models, and security outcomes", async (page) => {
+  for (const id of ALL) {
+    await open(page, id + "/2");
+    const current = page.locator("#" + id + " .trace-lines [aria-current=step]");
+    assert(await current.count() === 1 && (await current.textContent()).length > 3, id + " current line");
+    if (id === "products") {
+      assert((await current.textContent()).includes("80 GB"), "A100 capacity calculation");
+    } else {
+      assert(await current.evaluate(el => el === el.parentNode.children[1]), id + " matches step 2");
+    }
+  }
+  await open(page, "data-protection/2");
+  await toggle(page, "data-protection", "Expired");
+  assert((await page.locator("#data-protection .trace-lines [aria-current=step]").textContent()).includes("no application data"), "blocked TLS trace");
+  await open(page, "incident-response/4");
+  await toggle(page, "incident-response", "Confirmed incident");
+  assert((await page.locator("#incident-response .trace-lines [aria-current=step]").textContent()).includes("revoke"), "confirmed incident trace");
+});
+
 // A · Engineering
 await check("A1 lesson count: 14 lessons, numbered, Cookbook stays in Reference", async (page) => {
   await open(page, "cpu/1");
