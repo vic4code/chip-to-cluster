@@ -1,7 +1,7 @@
 // End-to-end checks for the Systems Anatomy course.
 // Usage: npm test            (serves this folder on a free port)
 //        node tests/course.e2e.mjs https://example.test/   (any served copy)
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { serve } from "./serve.mjs";
@@ -18,7 +18,8 @@ if (!base) {
 const NEW = ["stack", "memory-precision", "prefill-decode", "gpu-links", "trust-boundaries", "access-control", "data-protection", "incident-response", "rag-isolation"];
 const ALL = ["cpu", "context-switch", "openbot", "gpu", "stack", "products", "memory-precision", "prefill-decode", "gpu-links", "trust-boundaries", "access-control", "data-protection", "incident-response", "rag-isolation"];
 const results = [];
-const browser = await chromium.launch();
+const engine = process.env.COURSE_BROWSER === "webkit" ? webkit : chromium;
+const browser = await engine.launch();
 
 async function check(name, fn, options = {}) {
   if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return; // ONLY=regex runs a subset

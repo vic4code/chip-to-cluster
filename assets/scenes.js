@@ -839,7 +839,9 @@
       }
     };
     if ("ResizeObserver" in window) {
-      const watcher = new ResizeObserver(refit);
+      // Refitting can resize the observed SVG. Let this notification finish before
+      // writing the layout, so WebKit can deliver the next size change normally.
+      const watcher = new ResizeObserver(() => requestAnimationFrame(refit));
       watcher.observe(sceneHost);
       watcher.observe(scene.svgEl);
     }
