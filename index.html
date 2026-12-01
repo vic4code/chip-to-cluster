@@ -426,7 +426,9 @@ footer { margin-top: 17px; }
 <a class="skip-link" id="skip-link" href="#main">Skip to lesson</a>
 <header class="course-top">
   <a class="wordmark" href="#/cpu/1"><span class="wordmark-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg></span><span>Systems <b>Anatomy</b></span></a>
-  <nav class="top-links" aria-label="Site"><a href="#/cpu/1" data-route="system">System</a><a href="#/trust-boundaries/1" data-route="security">Security</a><a href="#/cookbook" data-route="reference">Cookbook</a><button type="button" id="find-lesson" aria-haspopup="dialog">Find a lesson <kbd>/</kbd></button><button class="course-toggle" id="course-toggle" aria-controls="course-nav" aria-expanded="false">Course contents</button></nav>
+  <nav class="top-links" aria-label="Site"><a href="#/cpu/1" data-route="system">System</a><a href="#/trust-boundaries/1" data-route="security">Security</a><a href="#/cookbook" data-route="reference">Cookbook</a></nav>
+  <button type="button" id="find-lesson" aria-label="Find a lesson" aria-haspopup="dialog"><span>Find a lesson</span><kbd>/</kbd></button>
+  <button class="course-toggle" id="course-toggle" aria-label="Course contents" aria-controls="course-nav" aria-expanded="false">Contents</button>
 </header>
 <dialog id="lesson-search" aria-labelledby="search-title">
   <div class="search-head"><h2 id="search-title">Find a lesson</h2><button type="button" id="close-search" aria-label="Close search">×</button></div>
@@ -1177,7 +1179,11 @@ for (const lesson of lessons) {
   if (lesson.getSteps) canvas.append(makePhoneSteps(lesson));
 
   lesson.count = make("p","workbench-step");
-  lesson.panel.prepend(lesson.count);
+  const stepHeading = make("div", "step-heading");
+  stepHeading.append(lesson.count);
+  const tag = lesson.panel.querySelector(".sa-tag");
+  if (tag) stepHeading.append(tag);
+  lesson.panel.prepend(stepHeading);
   lesson.panel.querySelectorAll("h3").forEach((title) => elevateHeading(title,"h2"));
   if (!["cpu","gpu"].includes(lesson.id)) lesson.controls = makeControls(lesson);
   if (lesson.id === "cpu") {
@@ -1258,7 +1264,9 @@ function findLessons() {
   }
   $("search-empty").hidden = Boolean(resultsList.childElementCount);
 }
-function openSearch() {
+let searchOpener;
+function openSearch(event) {
+  searchOpener = event?.currentTarget ?? document.activeElement;
   searchInput.value = "";
   findLessons();
   searchBox.showModal();
@@ -1266,12 +1274,20 @@ function openSearch() {
 }
 $("find-lesson").addEventListener("click", openSearch);
 $("close-search").addEventListener("click", () => searchBox.close());
+searchBox.addEventListener("close", () => {
+  if (!searchBox.open) (searchOpener === document.body ? $("find-lesson") : searchOpener)?.focus({preventScroll:true});
+});
 searchInput.addEventListener("input", findLessons);
 searchInput.addEventListener("keydown", event => {
   if (event.key === "Enter") resultsList.firstElementChild?.click();
 });
 resultsList.addEventListener("click", event => {
-  if (event.target.closest("a")) { searchBox.close(); menu(false); }
+  if (event.target.closest("a")) {
+    searchOpener = $("main");
+    searchBox.close();
+    menu(false);
+    $("main").focus({ preventScroll: true });
+  }
 });
 document.addEventListener("keydown", event => {
   if (event.key === "/" && !event.altKey && !event.ctrlKey && !event.metaKey &&
@@ -1438,7 +1454,7 @@ function routeChapter() {
   }
   const lesson = lessons.find((item) => item.id === target) ?? lessons[0];
   const changed = activeLesson !== lesson;
-  if (changed) stopGpu();
+  if (changed) { stopGpu(); menu(false); }
   activeLesson = lesson;
   document.querySelectorAll(".top-links a[data-route]").forEach((link) => {
     const selected = link.dataset.route === trackOf(lesson);

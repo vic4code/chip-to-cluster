@@ -75,8 +75,29 @@ await check("Notebook tracks, search and context match the selected lesson", asy
   await page.waitForURL("**/#/prefill-decode/1");
   assert(await page.locator(".top-links [aria-current=page]").textContent() === "System", "track follows search");
   assert(!await page.locator("#lesson-search").isVisible(), "search closes");
+  await page.keyboard.press("ArrowRight");
+  await page.waitForURL("**/#/prefill-decode/2");
   await page.locator(".complete-button").click();
   assert(await page.locator(".course-group", { has: page.locator("a[aria-current=page]") }).locator(".group-count").textContent() === "1/4", "group progress");
+});
+
+await check("Notebook header controls and step tags fit at phone and tablet widths", async (page) => {
+  await open(page, "data-protection/2");
+  for (const width of [320, 390, 681, 768, 844, 900, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    const failures = await page.evaluate(() => {
+      const visible = [...document.querySelectorAll(".course-top a, .course-top button")].filter(el => el.offsetWidth);
+      const boxes = visible.map(el => el.getBoundingClientRect());
+      const issues = [];
+      for (const [i, box] of boxes.entries()) {
+        if (box.right > innerWidth || boxes.slice(i + 1).some(other => box.left < other.right && box.right > other.left && box.top < other.bottom && box.bottom > other.top)) issues.push(visible[i].textContent);
+      }
+      const panel = document.querySelector("#data-protection .panel");
+      if (panel.querySelector(".sa-tag").getBoundingClientRect().bottom > panel.querySelector("h2").getBoundingClientRect().top) issues.push("step tag covers title");
+      return issues;
+    });
+    assert(!failures.length, width + " px: " + failures.join(", "));
+  }
 });
 
 await check("Notebook pseudocode follows deep links, models, and security outcomes", async (page) => {
@@ -93,6 +114,9 @@ await check("Notebook pseudocode follows deep links, models, and security outcom
   await open(page, "data-protection/2");
   await toggle(page, "data-protection", "Expired");
   assert((await page.locator("#data-protection .trace-lines [aria-current=step]").textContent()).includes("no application data"), "blocked TLS trace");
+  await open(page, "trust-boundaries/5");
+  await toggle(page, "trust-boundaries", "Office network");
+  assert((await page.locator("#trust-boundaries .trace-lines [aria-current=step]").textContent()).includes("no_principal"), "office request has no verified principal");
   await open(page, "incident-response/4");
   await toggle(page, "incident-response", "Confirmed incident");
   assert((await page.locator("#incident-response .trace-lines [aria-current=step]").textContent()).includes("revoke"), "confirmed incident trace");
