@@ -56,25 +56,6 @@ function contacts(svg, {foot, block}) {
   return {origin, axesMatch};
 }
 
-// A snapped station carries its incoming and outgoing connection endpoints with it.
-function attachedWires(svg) {
-  const center = (station) => {
-    const block = svg.querySelector(`[data-key="${station}"]`);
-    const a = block.querySelector(".sa-left").points.getItem(3);
-    const b = block.querySelector(".sa-right").points.getItem(2);
-    return [(a.x + b.x) / 2, (a.y + b.y) / 2];
-  };
-  const links = [["w-sign", "signin", "browser"], ["w-pol", "policy", "api"], ["w1", "browser", "api"], ["w2", "api", "store"]];
-  return links.filter(([key, source, target]) => {
-    const wire = svg.querySelector(`[data-key="${key}"]`);
-    const ends = [wire.getPointAtLength(0), wire.getPointAtLength(wire.getTotalLength())];
-    return [source, target].some((station, i) => {
-      const [x, y] = center(station);
-      return Math.hypot(x - ends[i].x, y - ends[i].y) > 0.2;
-    });
-  }).map(([key]) => key);
-}
-
 const blocks = (...keys) => keys.map((block) => ({block}));
 const examples = [
   ["cpu", [1, 2], [{foot: 3}]],
@@ -86,11 +67,10 @@ const examples = [
   ["memory-precision", [5], blocks("board")],
   ["prefill-decode", [1, 4], blocks("model")],
   ["gpu-links", [1, 4], blocks("board0", "board1")],
-  ["trust-boundaries", [2], blocks("browser", "signin", "api", "store")],
-  ["access-control", [1, 2, 3], blocks("signin", "policy", "browser", "api", "store")],
-  ["data-protection", [2], blocks("browser", "edge", "service", "storage", "keys")],
-  ["incident-response", [3], blocks("api", "logs", "rule", "owner", "contain", "verify", "improve")],
-  ["rag-isolation", [4], blocks("asker", "check", "context", "answer", "doc-L-1", "doc-L-2", "doc-L-3", "doc-H-1", "doc-H-2", "doc-H-3")],
+  ["ai-software-stack", [1, 5], blocks("dev")],
+  ["model-parallelism", [1, 2, 5], blocks("node0", "node1")],
+  ["training-optimization", [1, 2, 4], blocks("node0", "node1")],
+  ["inference-optimization", [1, 4, 5], blocks("router", "prefill", "decode")],
 ];
 try {
   const page = await browser.newPage({viewport: {width: 1440, height: 900}, reducedMotion: "reduce"});
@@ -108,9 +88,6 @@ try {
           const hit = await svg.evaluate(contacts, fixture);
           assert.deepEqual(hit, {origin: true, axesMatch: [true, true]}, `${id}/${index} at ${width}px (${fixture.block || "foot"}): check the contact point and both ground axes`);
           count++;
-        }
-        if (id === "access-control") {
-          assert.deepEqual(await svg.evaluate(attachedWires), [], `${id}/${index} at ${width}px: disconnected wire`);
         }
       }
     }

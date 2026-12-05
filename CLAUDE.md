@@ -1,0 +1,21 @@
+# CLAUDE.md — Systems Anatomy
+
+## Project overview
+- **Repository:** `vic4code/systems-anatomy`
+- **Live site:** `https://vic4code.github.io/systems-anatomy/` (GitHub Pages serving the repo root directly; no build step).
+- **Stack:** Vanilla HTML (`index.html`), classic JS scripts (`assets/scenes.js`, `assets/scene-floor.js`, `assets/lesson-traces.js`, `assets/lessons-gpu.js`, `assets/lessons-ai-stack.js`), CSS (`assets/notebook.css`, `assets/scenes.css`), and Playwright E2E checks (`tests/course.e2e.mjs`, `tests/scene-floor.e2e.mjs`).
+- **Companion notes:** Markdown study guides in the repo root (`Systems Anatomy - CPU to GPU.md`, `NVIDIA-AMD-AI-Stack-Notes.md`, `Learning Cookbook.md`).
+
+## Conventions & invariants
+- **Interactive site language:** `index.html` and `assets/*.js` must stay **100% English** (enforced by test `A8`). Companion Markdown notes may be Traditional Chinese or English.
+- **No build step / offline support:** Keep `assets/*.js` as classic IIFE scripts so `index.html` works both over HTTP and `file://`.
+- **Floor-grid alignment:** Every ground-level (`z === 0`) isometric block in interactive scenes must align on integer multiples of `floorTile` (default `40`) so `tests/scene-floor.e2e.mjs` passes at 1440, 390, and 667 widths.
+- **Step change highlights:** Every step `n >= 2` in a scene lesson must change at least one keyed element's `sig` so `.sa-changed` fires and `sceneHash` differs between consecutive steps.
+- **No unverified claims:** Clearly label illustrative timings/sizes; link primary official documentation verified HTTP 200.
+
+## Verification
+```sh
+npm test                                                         # runs course.e2e.mjs + scene-floor.e2e.mjs locally
+node tests/course.e2e.mjs https://vic4code.github.io/systems-anatomy/       # verify live site
+node tests/scene-floor.e2e.mjs https://vic4code.github.io/systems-anatomy/  # verify live floor contacts
+```

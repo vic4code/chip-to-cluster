@@ -422,7 +422,7 @@ footer { margin-top: 17px; }
 <a class="skip-link" id="skip-link" href="#main">Skip to lesson</a>
 <header class="course-top">
   <a class="wordmark" href="#/cpu/1"><span class="wordmark-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg></span><span>Systems <b>Anatomy</b></span></a>
-  <nav class="top-links" aria-label="Site"><a href="#/cpu/1" data-route="system">System</a><a href="#/trust-boundaries/1" data-route="security">Security</a><a href="#/cookbook" data-route="reference">Cookbook</a></nav>
+  <nav class="top-links" aria-label="Site"><a href="#/cpu/1" data-route="foundations">Systems</a><a href="#/ai-software-stack/1" data-route="ai-stack">AI Stack</a><a href="#/cookbook" data-route="reference">Cookbook</a></nav>
   <button type="button" id="find-lesson" aria-label="Find a lesson" aria-haspopup="dialog"><span>Find a lesson</span><kbd>/</kbd></button>
   <button class="course-toggle" id="course-toggle" aria-label="Course contents" aria-controls="course-nav" aria-expanded="false">Contents</button>
 </header>
@@ -501,16 +501,15 @@ footer { margin-top: 17px; }
 </section>
 
 <section data-lesson="cookbook" id="cookbook">
-<div class="lesson-head"><p class="eyebrow">Learning cookbook</p><h2>Learn one mechanism at a time</h2><p>Start with one question you can answer after a short lesson. Use the same structure for systems, AI infrastructure, and security.</p></div>
+<div class="lesson-head"><p class="eyebrow">Learning cookbook</p><h2>Learn one mechanism at a time</h2><p>Start with one question you can answer after a short lesson. Use the same structure across CPU, GPU, HPC, and AI infrastructure topics.</p></div>
 <div class="card module"><h3>Recipe for a new lesson</h3><ol><li>Write one learning goal and list any prerequisites.</li><li>Pick a familiar analogy. State where it stops matching reality.</li><li>Draw one system and show three to five changes in its state.</li><li>Explain one real case and give one measure that could test the explanation.</li><li>Answer a checkpoint from memory, then cite the primary sources.</li></ol><p><a href="https://github.com/vic4code/systems-anatomy/blob/main/Learning%20Recipe%20Template.md">Reusable learning recipe template</a></p></div>
 <div class="subsection"><h3>CPU &amp; operating systems</h3><div class="card module"><p>Start with process, scheduling, address space, and concurrency in <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/">Operating Systems: Three Easy Pieces</a>. Use <a href="https://www.nand2tetris.org/">Nand to Tetris</a> if you want to see how a CPU is built from logic. The <a href="https://training.linuxfoundation.org/certification/linux-foundation-certified-sysadmin-lfcs/">LFCS objectives</a> give you a practical Linux operations track.</p></div></div>
 <div class="subsection"><h3>GPU &amp; AI infrastructure</h3><div class="card module"><p>Read the <a href="https://www.nvidia.com/en-gb/learn/certification/ai-infrastructure-operations-associate/">NVIDIA NCA-AIIO blueprint</a> for accelerated computing, architecture, software, and operations. Pair it with the <a href="https://www.amd.com/en/developer/resources/technical-articles/2026/announcing-the-rocm-certification-program.html">AMD ROCm Associate curriculum</a> for GPU programming, profiling, and multi-GPU work.</p><p>Practise in order: <a href="#/stack/1">the GPU software stack</a>, <a href="#/memory-precision/1">memory, bandwidth and precision</a>, <a href="#/prefill-decode/1">prefill and decode</a>, then <a href="#/gpu-links/1">two GPUs on one job</a>.</p></div></div>
-<div class="subsection"><h3>Security foundations and defense</h3><div class="card module"><p>Interactive lessons 10–14 follow one fictional document-sharing service: <a href="#/trust-boundaries/1">trust boundaries</a>, <a href="#/access-control/1">sign-in and permission</a>, <a href="#/data-protection/1">data in transit, in use and at rest</a>, <a href="#/incident-response/1">incident response</a> and <a href="#/rag-isolation/1">RAG isolation</a>. Defensive concepts only.</p><ol>
-<li><strong>Network and OS.</strong> Trace DNS, TCP, and HTTP using <a href="https://cs144.github.io/">Stanford CS144</a> and study protection in <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/">OSTEP</a>.</li>
-<li><strong>Core domains.</strong> Use the <a href="https://www.isc2.org/certifications/cc/cc-certification-exam-outline">ISC2 CC outline</a> to organize identity, access, network, cloud, and security operations.</li>
-<li><strong>Web defense.</strong> Turn a security control into a testable requirement with <a href="https://asvs.owasp.org/">OWASP ASVS</a>. Example output: a checklist for who may read or change a shared document.</li>
-<li><strong>Operations and response.</strong> Map prevention, detection, and recovery with <a href="https://www.nist.gov/cyberframework">NIST CSF</a> and use <a href="https://csrc.nist.gov/pubs/sp/800/61/r3/final">NIST SP 800-61 Rev. 3</a> for a tabletop response plan.</li>
-</ol><a href="https://github.com/vic4code/systems-anatomy/blob/main/Learning%20Cookbook.md">Read the full learning map</a></div></div>
+<div class="subsection"><h3>AI frameworks, parallelism, training &amp; inference</h3><div class="card module"><p>Interactive lessons 10–13 compare NVIDIA CUDA and AMD ROCm from kernels to cluster scale: <a href="#/ai-software-stack/1">CUDA vs ROCm software stack</a>, <a href="#/model-parallelism/1">model &amp; data parallelism (DP, TP, PP, CP, EP)</a>, <a href="#/training-optimization/1">large-scale training (NeMo vs Primus)</a>, and <a href="#/inference-optimization/1">inference serving (TensorRT-LLM &amp; Dynamo vs Quark, AITER, vLLM/SGLang)</a>.</p><ol>
+<li><strong>Software stack &amp; portability.</strong> Compare <a href="https://docs.nvidia.com/cuda/cuda-programming-guide/01-introduction/cuda-platform.html">CUDA</a> with <a href="https://rocm.docs.amd.com/en/latest/about/what-is-rocm.html">ROCm</a>, plus kernel libraries (<a href="https://github.com/NVIDIA/cutlass">CUTLASS</a> vs <a href="https://rocm.docs.amd.com/projects/composable_kernel/en/latest/">Composable Kernel</a> and <a href="https://github.com/ROCm/aiter">AITER</a>).</li>
+<li><strong>Parallelism &amp; training.</strong> Map 5D parallelism across <a href="https://github.com/NVIDIA/Megatron-LM">Megatron-Core</a> / <a href="https://docs.nvidia.com/nemo-framework/user-guide/latest/index.html">NeMo</a> and <a href="https://github.com/AMD-AGI/Primus">AMD ROCm Primus</a>.</li>
+<li><strong>Inference &amp; quantization.</strong> Compare NVFP4 and OCP MXFP4 across <a href="https://github.com/NVIDIA/TensorRT-Model-Optimizer">Model Optimizer</a>, <a href="https://quark.docs.amd.com/latest/">AMD Quark</a>, <a href="https://github.com/NVIDIA/TensorRT-LLM">TensorRT-LLM</a>, <a href="https://github.com/ai-dynamo/dynamo">Dynamo</a>, <a href="https://docs.vllm.ai/en/latest/">vLLM</a>, and <a href="https://docs.sglang.io/">SGLang</a>.</li>
+</ol><p><a href="https://github.com/vic4code/systems-anatomy/blob/main/NVIDIA-AMD-AI-Stack-Notes.md">Read the full NVIDIA vs AMD AI stack &amp; HPC notes</a> · <a href="https://github.com/vic4code/systems-anatomy/blob/main/Learning%20Cookbook.md">Full learning map</a></p></div></div>
 </section>
 <nav class="footnav" id="lesson-navigation" aria-label="Previous and next chapter"><a id="prev-chapter"></a><a id="next-chapter"></a></nav>
 <footer>Hardware positions and timing are teaching illustrations. <a href="https://github.com/wheresryan22/anatomy">Anatomy toolkit</a><a href="https://byte-sized-algorithms.vercel.app/">Lesson inspiration: Algo Lab</a><a href="https://github.com/vic4code/systems-anatomy">Source repository</a></footer>
@@ -519,7 +518,7 @@ footer { margin-top: 17px; }
 <script src="assets/scene-floor.js"></script>
 <script src="assets/scenes.js"></script>
 <script src="assets/lessons-gpu.js"></script>
-<script src="assets/lessons-security.js"></script>
+<script src="assets/lessons-ai-stack.js"></script>
 <script>const trace={"duration":1200,"core":[[0,20,"w1"],[110,200,"b"],[300,350,"b"],[470,500,"b"],[500,520,"w2"],[520,530,"tool"],[550,620,"tool"],[640,650,"w2"],[730,790,"b"],[900,905,"w1"],[1195,1200,"w2"]],"net":[[20,30,"net"],[476,490,"net"],[640,650,"net"],[889,900,"net"],[1182,1195,"net"]],"cloudWork":[[50,476,"cloud"],[670,889,"cloud"],[901,1182,"cloud"]],"diskWork":[[530,550,"tool"]],"control":{"terminal":[0,0],"cpu":[113.18529962702826,29.25374741246614],"ram":[219.4690565938718,56.72372973880621],"disk":[325.7528135607154,84.19371206514634],"network":[440.31842171978053,113.80421249483763],"cloud":[596.2932858399536,154.11730344128486]}};
 const $ = (id) => document.getElementById(id);
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -890,7 +889,7 @@ newLesson("context-switch", contextBlock);
 const nvdriverNote = $("gpu").querySelector(".card.module.subsection");
 const scenes = window.SystemsAnatomyScenes;
 const mounted = {};
-for (const id of ["stack","memory-precision","prefill-decode","gpu-links","trust-boundaries","access-control","data-protection","incident-response","rag-isolation"]) {
+for (const id of ["stack","memory-precision","prefill-decode","gpu-links","ai-software-stack","model-parallelism","training-optimization","inference-optimization"]) {
   mounted[id] = scenes.mount(scenes.lessons[id]);
   $("main").insertBefore(mounted[id].section, $("lesson-navigation"));
 }
@@ -905,12 +904,11 @@ const lessons = [
   mounted["memory-precision"],
   mounted["prefill-decode"],
   mounted["gpu-links"],
-  mounted["trust-boundaries"],
-  mounted["access-control"],
-  mounted["data-protection"],
-  mounted["incident-response"],
-  mounted["rag-isolation"],
-  {id:"cookbook", title:"Learning Cookbook", goal:"Use a repeatable lesson template for systems, GPU infrastructure, and security."},
+  mounted["ai-software-stack"],
+  mounted["model-parallelism"],
+  mounted["training-optimization"],
+  mounted["inference-optimization"],
+  {id:"cookbook", title:"Learning Cookbook", goal:"Use a repeatable lesson template for CPU, GPU, HPC, and AI infrastructure."},
 ];
 
 function elevateHeading(element, level) {
@@ -1123,13 +1121,13 @@ const groups = [
   ["CPU & operating systems",byId(["cpu","context-switch"])],
   ["AI requests & drivers",byId(["openbot","gpu","stack"])],
   ["GPU generations & technology",byId(["products","memory-precision","prefill-decode","gpu-links"])],
-  ["Security foundations · defense",byId(["trust-boundaries","access-control","data-protection","incident-response","rag-isolation"])],
+  ["AI stack, parallelism & optimization",byId(["ai-software-stack","model-parallelism","training-optimization","inference-optimization"])],
   ["Reference",byId(["cookbook"])],
 ];
-const securityGroup = groups.find(([name]) => name.startsWith("Security"))[1];
+const aiStackGroup = groups.find(([name]) => name.startsWith("AI stack"))[1];
 function trackOf(lesson) {
   if (lesson.id === "cookbook") return "reference";
-  return securityGroup.includes(lesson) ? "security" : "system";
+  return aiStackGroup.includes(lesson) ? "ai-stack" : "foundations";
 }
 
 for (const lesson of lessons) {
@@ -1455,6 +1453,8 @@ function setChapterLink(link, lesson, prefix) {
 const legacyRoutes = {
   "gpu-technologies": [["memory-precision",1],["memory-precision",4],["memory-precision",3],["gpu-links",1],["prefill-decode",1],["memory-precision",5]],
 };
+// The Security track moved out of this course; its old links open lesson 01 at step 1.
+for (const id of ["trust-boundaries","access-control","data-protection","incident-response","rag-isolation"]) legacyRoutes[id] = [["cpu",1]];
 function routeChapter() {
   let [target, step] = location.hash.slice(1).replace(/^\//,"").split("/");
   if (Object.hasOwn(legacyRoutes, target)) {
