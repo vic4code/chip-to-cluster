@@ -83,6 +83,40 @@ await check("Notebook tracks, search and context match the selected lesson", asy
   assert(await page.locator(".course-group", { has: page.locator("a[aria-current=page]") }).locator(".group-count").textContent() === "1/4", "group progress");
 });
 
+await check("Coach layer: chips, metric cards, key idea, what changed, checklist, pause and replay keys", async (page) => {
+  for (const id of ALL.concat(["products"])) {
+    await open(page, id + "/1");
+    const chips = await page.locator(`#${id} .lesson-chips .chip`).count();
+    assert(chips === 3, id + " lesson chips: " + chips);
+    const learn = await page.locator(`#${id} .learn-card li`).count();
+    assert(learn >= 3, id + " learn items: " + learn);
+    const metrics = await page.$$eval(`#${id} .metric`, (els) => els.map((m) => [m.querySelector("dt").textContent, m.querySelector("dd").textContent]));
+    const state = await readout(page, id);
+    assert(metrics.length >= 1 && metrics.every(([k, v]) => state[k] === v), id + " metric cards mirror the live state");
+    const idea = await page.locator(`#${id} .key-idea`).isVisible();
+    const note = await page.locator(`#${id} .sa-notice`).isVisible().catch(() => false);
+    assert(idea !== note, id + " exactly one key-idea box");
+  }
+  await open(page, "prefill-decode/1");
+  assert(!await page.locator("#prefill-decode .what-changed").isVisible(), "no diff on the first step");
+  assert(await page.locator('#prefill-decode .learn-card li[data-done="true"]').count() === 0, "nothing ticked at step 1");
+  await page.locator("#prefill-decode .controls .primary").click();
+  await page.waitForURL("**/#/prefill-decode/2");
+  const changed = await page.$$eval("#prefill-decode .what-changed li", (els) => els.map((li) => li.dataset.sign + li.textContent));
+  assert(changed.some((c) => c.startsWith("~Phase: Prefill")), "what changed lists the new phase: " + changed.join(" | "));
+  assert(await page.locator('#prefill-decode .learn-card li[data-done="true"]').count() === 1, "KV item ticked at step 2");
+  await page.locator("body").click({ position: { x: 5, y: 300 } });
+  await page.keyboard.press(" ");
+  assert(await page.locator("#prefill-decode .sa-pause").getAttribute("aria-pressed") === "true", "Space pauses");
+  assert(await page.evaluate(() => document.documentElement.classList.contains("sa-paused")), "paused class");
+  await page.keyboard.press(" ");
+  assert(await page.locator("#prefill-decode .sa-pause").getAttribute("aria-pressed") === "false", "Space resumes");
+  await page.waitForTimeout(1500);
+  await page.keyboard.press("r");
+  assert(page.url().endsWith("#/prefill-decode/2"), "R keeps the step");
+  assert(await page.$eval("#prefill-decode svg", (svg) => svg.querySelectorAll(".sa-changed").length) > 0, "R replays the step's change highlights");
+});
+
 await check("Retired Security lesson links open the course start instead of a random step", async (page) => {
   for (const hash of ["trust-boundaries/1", "access-control/2", "data-protection/3", "incident-response/4", "rag-isolation/3"]) {
     await open(page, hash);

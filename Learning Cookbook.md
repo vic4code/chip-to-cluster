@@ -19,6 +19,26 @@ Use the [Learning Recipe Template](Learning%20Recipe%20Template.md). Worked exam
 - [Systems Anatomy — CPU to GPU](Systems%20Anatomy%20-%20CPU%20to%20GPU.md)
 - [NVIDIA vs AMD AI Stack, HPC, Training & Inference Optimization (繁體中文)](NVIDIA-AMD-AI-Stack-Notes.md)
 
+## Interactive course order
+
+Work through the [interactive course](https://vic4code.github.io/systems-anatomy/) in this order. Each lesson has steps, live numbers, a key idea per step, a "You'll learn" checklist, a self-test and primary sources.
+
+| Order | Lesson | Chapter |
+| --- | --- | --- |
+| 01 | [One desk, two workbooks](https://vic4code.github.io/systems-anatomy/#/cpu/1) | CPU & operating systems |
+| 02 | [What does the CPU save?](https://vic4code.github.io/systems-anatomy/#/context-switch/1) | CPU & operating systems |
+| 03 | [Follow one AI request](https://vic4code.github.io/systems-anatomy/#/openbot/1) | AI requests & drivers |
+| 04 | [Watch work reach the GPU](https://vic4code.github.io/systems-anatomy/#/gpu/1) | AI requests & drivers |
+| 05 | [CUDA, ROCm, and drivers](https://vic4code.github.io/systems-anatomy/#/stack/1) | AI requests & drivers |
+| 06 | [NVIDIA and AMD generations](https://vic4code.github.io/systems-anatomy/#/products/1) | GPU generations & technology |
+| 07 | [Memory, bandwidth, and precision](https://vic4code.github.io/systems-anatomy/#/memory-precision/1) | GPU generations & technology |
+| 08 | [Prefill and decode](https://vic4code.github.io/systems-anatomy/#/prefill-decode/1) | GPU generations & technology |
+| 09 | [Two GPUs, one job](https://vic4code.github.io/systems-anatomy/#/gpu-links/1) | GPU generations & technology |
+| 10 | [AI software stack: CUDA vs ROCm](https://vic4code.github.io/systems-anatomy/#/ai-software-stack/1) | AI stack, parallelism & optimization |
+| 11 | [Model & data parallelism: DP, TP, PP, CP, EP](https://vic4code.github.io/systems-anatomy/#/model-parallelism/1) | AI stack, parallelism & optimization |
+| 12 | [Training at scale: NeMo vs Primus](https://vic4code.github.io/systems-anatomy/#/training-optimization/1) | AI stack, parallelism & optimization |
+| 13 | [Inference serving: TRT-LLM & Dynamo vs ROCm](https://vic4code.github.io/systems-anatomy/#/inference-optimization/1) | AI stack, parallelism & optimization |
+
 ## Track 1 · CPU and operating systems
 
 | Order | Learn | Produce |

@@ -3,7 +3,7 @@
 ## Project overview
 - **Repository:** `vic4code/systems-anatomy`
 - **Live site:** `https://vic4code.github.io/systems-anatomy/` (GitHub Pages serving the repo root directly; no build step).
-- **Stack:** Vanilla HTML (`index.html`), classic JS scripts (`assets/scenes.js`, `assets/scene-floor.js`, `assets/lesson-traces.js`, `assets/lessons-gpu.js`, `assets/lessons-ai-stack.js`), CSS (`assets/notebook.css`, `assets/scenes.css`), and Playwright E2E checks (`tests/course.e2e.mjs`, `tests/scene-floor.e2e.mjs`).
+- **Stack:** Vanilla HTML (`index.html`), classic JS scripts (`assets/lesson-meta.js` for chips, key ideas, the checklist and metric cards; `assets/scenes.js`, `assets/scene-floor.js`, `assets/lesson-traces.js`, `assets/lessons-gpu.js`, `assets/lessons-ai-stack.js`), CSS (`assets/notebook.css`, `assets/scenes.css`), and Playwright E2E checks (`tests/course.e2e.mjs`, `tests/scene-floor.e2e.mjs`).
 - **Companion notes:** Markdown study guides in the repo root (`Systems Anatomy - CPU to GPU.md`, `NVIDIA-AMD-AI-Stack-Notes.md`, `Learning Cookbook.md`).
 
 ## Conventions & invariants

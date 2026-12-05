@@ -3,7 +3,7 @@ type: learning
 status: active
 created: 2026-12-05
 updated: 2026-12-05
-target_role: "AMD Field Application Engineer - AI (HPC CoE, Taipei, #80713)"
+target_role: "GPU / AI field application engineering (AMD FAE – AI 類角色)"
 tags:
   - learning
   - gpu
@@ -29,7 +29,7 @@ tags:
 > - **NEW Lesson 12**：[Training at scale: NeMo vs Primus](https://vic4code.github.io/systems-anatomy/#/training-optimization/1)
 > - **NEW Lesson 13**：[Inference serving: TRT-LLM & Dynamo vs ROCm](https://vic4code.github.io/systems-anatomy/#/inference-optimization/1)
 >
-> **適用目標**：建立對 AMD／NVIDIA 產品與數字的工程直覺、吃透大型 HPC／平行運算與訓練／推論軟體堆疊，並直接對齊 **AMD Field Application Engineer - AI（HPC Centre of Excellence, Taipei, #80713）** 與雲端 AI Infra／SA 面試。
+> **適用目標**：建立對 AMD／NVIDIA 產品與數字的工程直覺、吃透大型 HPC／平行運算與訓練／推論軟體堆疊，並對齊 **AMD Field Application Engineer – AI（HPC Centre of Excellence）類職缺**與雲端 AI Infra／SA 面試。
 >
 > **資料核對日期**：2026-12-05（文末附全部官方一手連結；文中教學試算與倍數皆標明來源或示意性質）。
 
@@ -45,7 +45,7 @@ flowchart LR
   C4 --> C5["Ch 5<br/>大規模訓練最佳化<br/>NeMo/Megatron vs Primus"]
   C4 --> C6["Ch 6<br/>推論最佳化與量化<br/>TRT-LLM/Dynamo vs Quark/AITER"]
   C5 & C6 --> C7["Ch 7<br/>效能剖析 · Roofline<br/>MLPerf · MLOps"]
-  C7 --> C8["Ch 8<br/>競爭定位 · TCO 建模<br/>AMD FAE-AI #80713 10 題"]
+  C7 --> C8["Ch 8<br/>競爭定位 · TCO 建模<br/>FAE-AI 面試 10 題"]
 ```
 
 | 章節 | 主題 | 讀完你會掌握什麼 |
@@ -57,7 +57,7 @@ flowchart LR
 | [**Ch 5**](#5-大規模訓練最佳化training-optimizationnemo--megatron-vs-primus) | 大規模訓練最佳化 | 單卡 OOM 記憶體帳本、5D Parallelism（TP/PP/DP/CP/EP）、FP8/FP4 訓練、MFU 公式、NeMo vs ROCm Primus。 |
 | [**Ch 6**](#6-推論最佳化inference-optimizationtensorrt-llm--dynamo-vs-quark--aiter--vllm--sglang) | 推論最佳化與量化 | **NVFP4 vs MXFP4** 數學細節、融合引擎、Continuous Batching、Paged/Radix KV、PD 分離（NIXL/Mooncake）與投機解碼。 |
 | [**Ch 7**](#7-效能剖析rooflinemlperf-與-mlops-叢集實戰) | 剖析、MLPerf 與 MLOps | `nsys/ncu` vs `rocprof-sys/rocprof-compute`、Roofline 診斷 SOP、MLPerf Offline/Server、K8s/OpenShift/Slurm。 |
-| [**Ch 8**](#8-競爭定位tco-建模與-amd-fae-ai-80713-面試-10-題) | 競爭定位、TCO 與面試 | HBM 紅利怎麼轉成 TCO 數字、金融垂直切入點、10 題 #80713 高頻面試題標準作答骨架。 |
+| [**Ch 8**](#8-競爭定位tco-建模與-amd-fae-ai-面試-10-題) | 競爭定位、TCO 與面試 | HBM 紅利怎麼轉成 TCO 數字、金融垂直切入點、10 題 FAE-AI 高頻面試題作答骨架。 |
 | [**Ch 9**](#9-官方一手參考來源) | 官方一手來源 | 全部於 2026-12-05 實測確認 HTTP 200 的官方文件與 GitHub 專案。 |
 
 ---
@@ -83,7 +83,7 @@ flowchart LR
 | **AMD MI300X** | CDNA 3 | **192 GB** HBM3 | **5.3 TB/s** | 1,307 TFLOPS | 2,615 TFLOPS | — | Infinity Fabric (xGMI) | 同代容量王者：單卡直接吃下 70B BF16 或多個小模型。 |
 | **AMD MI325X** | CDNA 3 | **256 GB** HBM3e | **6.0 TB/s** | 1,307 TFLOPS | 2,615 TFLOPS | — | Infinity Fabric (xGMI) | MI300X 的 HBM3e 擴容版，對標 H200 強化大顯存推論。 |
 | **AMD MI355X** | CDNA 4 | **288 GB** HBM3e | **8.0 TB/s** | 2,516 TFLOPS | **5,033 TFLOPS** | **10.1 PFLOPS** (MXFP4) | Infinity Fabric (xGMI) | 正式補齊原生 OCP **MXFP4 / MXFP6**，8 TB/s 頻寬對標 Blackwell Ultra。 |
-| **AMD MI455X / Helios** | CDNA 5 | **432 GB** HBM4 | HBM4 級 | — | — | **最高 ~40 PF** (家族級) | **UALink** (Helios 72-GPU 機櫃) | 下一代對標 Rubin：開放標準 UALink 72 卡超大 Scale-Up 域。 |
+| **AMD MI455X / Helios** | CDNA 5 | **432 GB** HBM4 | HBM4 級 | — | — | **最高 ~40 PF** (家族級) | **UALink**（AMD 規格頁寫 UALink over Ethernet；Helios 72-GPU 機櫃） | 下一代對標 Rubin：開放標準 UALink 72 卡超大 Scale-Up 域。 |
 
 > **搭配 CPU 一併記（JD 明寫 EPYC）**：AMD 伺服器平台以 **AMD EPYC** 搭配 Instinct GPU（例如單機 8× MI300X/MI355X 配雙路 EPYC），PCIe Lane 數充足、可直連多張 400G/800G RDMA NIC；NVIDIA 機櫃版則推自家 ARM CPU（Grace / Vera）透過 NVLink-C2C 與 GPU 緊耦合。
 
@@ -121,11 +121,12 @@ $$\text{硬體嶺點（Arithmetic Intensity 門檻）} = \frac{\text{峰值算�
 | 傳輸路徑 | 典型頻寬量級（單向近似） | 傳 1 GB 理想時間 | 適合放什麼平行策略？ |
 | --- | --- | --- | --- |
 | **卡內 HBM** | 5,000 – 8,000 GB/s | **~0.13 – 0.2 ms** | 單卡矩陣計算與 KV 讀取 |
-| **節點內 NVLink / xGMI** | 450 – 900 GB/s（雙向 0.9–1.8 TB/s） | **~1 – 2 ms** | **Tensor Parallelism (TP)**、單機內 EP |
+| **節點內 NVLink + NVSwitch**（H100 / B200） | 每卡 450 / 900 GB/s 單向（雙向 0.9 / 1.8 TB/s）；經 NVSwitch，**任兩張卡之間都拿得到全頻寬** | **~1 – 2 ms** | **Tensor Parallelism (TP)**、單機內 EP |
+| **節點內 xGMI / Infinity Fabric**（MI300X / MI355X 8 卡） | **全互連 mesh**：每對 GPU 只有 1 條直連，MI300X 每條約 64 GB/s 單向（AMD 規格 128 GB/s 雙向；7 條合計 896 GB/s 雙向），MI355X 每條 153.6 GB/s 雙向 | 單一對卡點對點 **~16 ms**；集合通訊同時用滿 7 條時約 **~2 ms** | TP（靠 RCCL 同時用滿所有連結）、單機內 EP |
 | **跨節點 400G/800G RDMA (IB / RoCEv2)** | 50 – 100 GB/s（單埠） | **~10 – 20 ms** | **Pipeline Parallelism (PP)**、**DP/FSDP**、PD 分離 KV 傳輸 |
 | **一般 PCIe Gen5 x16** | ~64 GB/s（實測常 ~50 GB/s） | **~20 ms** | Host ↔ GPU 資料搬運（絕不該讓 TP 誤退回走 PCIe！） |
 
-> **一眼秒懂**：卡內 HBM 比跨節點網路快 **50–100 倍**，節點內 NVLink/xGMI 比單埠跨節點網路快 **~10 倍**！這就是所有大規模分散式架構設計的物理鐵律。
+> **一眼秒懂**：卡內 HBM 比跨節點網路快 **50–100 倍**，節點內 NVLink（或用滿所有連結的 xGMI 集合通訊）比單埠跨節點網路快 **~10 倍**，這就是大規模分散式架構的物理鐵律。**AMD 面試必考細節**：xGMI 是 mesh，不是交換器，點對點只能用到一條連結；所以 TP／EP 的效能取決於 RCCL 能不能同時用滿 7 條連結。
 
 ---
 
@@ -181,7 +182,7 @@ flowchart TB
 | **大規模訓練框架** | 5D 平行、容錯、預訓練到 RL 對齊 | **NeMo Framework** + **Megatron-Core** + **NeMo-RL** | **ROCm Primus**（`Primus-LM` / `Primus-Turbo` / `Primus-SaFE`） | 把分散式平行、低精度算子、叢集容錯包成可重現配方。 |
 | **模型量化工具** | PTQ / QAT 壓縮到 FP8 / FP4 | **TensorRT Model Optimizer (ModelOpt)** | **AMD Quark** | 壓縮權重並校準 scaling factor；Quark 也支援載入時動態重定量化。 |
 | **推論引擎** | 單節點／單實例極致 tok/s 與低延遲 | **TensorRT-LLM**（也支援 vLLM / SGLang） | **vLLM / SGLang**（深度整合 **AITER + CK + QuickReduce**） | Continuous Batching、Paged/Radix KV、CUDA/HIP Graph。 |
-| **叢集推論調度與 KV 傳輸** | PD 分離、KV 感知路由、多層快取 | **NVIDIA Dynamo** + **NIXL** | **NIXL / Mooncake / MoRI** + SGLang HiCache / vLLM Connector | 把 Prefill 與 Decode 拆池並跨節點高速搬運 KV Cache。 |
+| **叢集推論調度與 KV 傳輸** | PD 分離、KV 感知路由、多層快取 | **NVIDIA Dynamo** + **NIXL** | **NIXL / Mooncake / MoRI**（MoRI 是 AMD 的 RDMA 通訊／傳輸庫）+ SGLang HiCache / vLLM Connector | 把 Prefill 與 Decode 拆池並跨節點高速搬運 KV Cache。 |
 | **效能剖析器（Profiler）** | 系統時間軸與 Kernel 硬體計數器 | **Nsight Systems (`nsys`)** + **Nsight Compute (`ncu`)** | **ROCm Systems Profiler (`rocprof-sys`)** + **`rocprofv3`** + **`rocprof-compute` (Omniperf)** | 查 Occupancy、HBM 頻寬、L2/LDS 命中率與 Roofline。 |
 | **叢集與 MLOps 中介層** | 容器排程、GPU 暴露、健康監控 | NVIDIA GPU Operator + DCGM + Slurm | AMD GPU Operator / `k8s-device-plugin` + `amd-smi` + Slurm | 企業 K8s / OpenShift / HPC 叢集上線必備。 |
 
@@ -197,7 +198,7 @@ flowchart TB
 | **SIMT 最小鎖步群組** | **Warp = 32 threads** | **Wavefront = 64 threads**（CDNA） | **頭號遷移地雷！** 硬寫 `32` 或 `0xffffffff` 的 warp shuffle / ballot bitmask 會在 AMD 上算錯，須用 `warpSize` 與 `uint64_t` mask。 |
 | **矩陣加速引擎** | **Tensor Core** | **Matrix Core (MFMA)** | 決定 BF16 / FP8 / FP4 的峰值 TFLOPS。 |
 | **片上共享高速記憶體** | **Shared Memory**（與 L1 共用可配置） | **LDS**（Local Data Share） | FlashAttention / GEMM Tiling 都靠它把資料留晶片上，減少 HBM 流量；Bank conflict 與容量上限不同需重新 tune tile size。 |
-| **暫存器檔案（Registers）** | 每 SM 專屬 Register File | **VGPR（向量）+ SGPR（純量）+ AGPR（矩陣累積）** | CDNA 額外區分 SGPR（跨 wavefront 共用純量）與 AGPR（MFMA 累積），Register 壓力過高會掉 Occupancy 或發生 Register Spill。 |
+| **暫存器檔案（Registers）** | 每 SM 專屬 Register File | **VGPR（向量）+ SGPR（純量）+ AGPR（矩陣累積）** | CDNA 額外區分 SGPR（純量暫存器：同一個 wavefront 的 64 個 lane 共用同一份值，每個 wavefront 各有一份）與 AGPR（MFMA 累積），Register 壓力過高會掉 Occupancy 或發生 Register Spill。 |
 
 ### 3.2 編譯器與框架執行路徑
 
@@ -209,7 +210,7 @@ flowchart TB
 
 ### 3.3 客戶 POC：CUDA → ROCm 遷移三條路徑與 5 大地雷
 
-1. **Path 1 — 零改碼框架層遷移（最優先，覆蓋 ~80% 企業 LLM 工作負載）**：切換官方 ROCm 容器（`rocm/pytorch`、`rocm/vllm`、`rocm/sglang`），模型權重與 Python 腳本幾乎不動。
+1. **Path 1 — 零改碼框架層遷移（最優先；標準 PyTorch／vLLM／SGLang 模型多半走這條）**：切換官方 ROCm 容器（`rocm/pytorch`、`rocm/vllm`、`rocm/sglang`），模型權重與 Python 腳本幾乎不動。
 2. **Path 2 — Triton / PyTorch Custom Op 層遷移**：檢查 tile size、`num_warps`（因 Wavefront=64，同執行緒數對應的 wavefront 數是 NVIDIA 的一半）與 LDS 上限。
 3. **Path 3 — 原始碼級遷移（`HIPIFY`）**：用 `hipify-perl` / `hipify-clang` 將 `.cu` 轉為 `.hip`（`cudaMalloc` → `hipMalloc`）。
    - **必查 5 大地雷**：① **Warp Size 寫死 32**；② **Inline PTX 組合語言**（改寫為 CK / hipBLASLt / MFMA）；③ **專有 NVFP4 檢查點**（MI355X 啟用 SGLang + Quark online MXFP4 requantization）；④ **NCCL / NUMA / RoCEv2 設定殘留**；⑤ **HIP Graph 捕獲被動態 shape 或 host sync 中斷**。
@@ -264,7 +265,7 @@ flowchart TB
    - 讓網卡直接從 GPU HBM 讀寫資料送上網線，**完全繞過 Host CPU 與主記憶體拷貝**（AMD 透過 Linux `amdgpu` DMA-BUF 支援）。
    - **RoCEv2（RDMA over Converged Ethernet）實戰地雷**：乙太網預設會掉包，RDMA 對掉包極度敏感！部署 ROCm 跨節點叢集時，交換器與 NIC 必須正確配置 **PFC（Priority Flow Control）＋ ECN（Explicit Congestion Notification）＋ DCQCN**，否則跨機 `rccl-tests` 頻寬會直接崩盤。
 2. **NUMA 與 PCIe Affinity（EPYC 系統關鍵！）**：
-   - 雙路 EPYC 伺服器有多個 NUMA Node（CCD）。如果 GPU 0 接在 Socket 0 的 PCIe Switch，卻讓 Socket 1 的 CPU Thread 去餵資料或透過 Socket 1 的 NIC 做 RDMA，流量就得跨 CPU 間互連，延遲飆升。上線必用 `numactl` / `rocm-smi --showtopo` / `nvidia-smi topo -m` 綁對親和性。
+   - 雙路 EPYC 伺服器有多個 NUMA Node（每個 Socket 至少一個，NPS 設定可再細分）。如果 GPU 0 接在 Socket 0 的 PCIe Switch，卻讓 Socket 1 的 CPU Thread 去餵資料或透過 Socket 1 的 NIC 做 RDMA，流量就得跨 CPU 間互連，延遲飆升。上線必用 `numactl` / `amd-smi topology`（舊工具 `rocm-smi --showtopo` 已逐步淘汰）/ `nvidia-smi topo -m` 綁對親和性。
 3. **萬卡叢集的容錯與 Checkpoint（HPC CoE 真實痛點）**：
    - 單卡健康度 99.9%，乘上 4,000 張卡，平均每隔幾小時就可能遇到 HBM ECC 錯誤、光模組抖動或節點當機。
    - 現代大規模訓練框架（如 AMD **Primus-SaFE**、NVIDIA Resiliency）都必須支援**非同步 Checkpoint（先寫入本機 CPU DRAM / NVMe 再背景刷物件儲存）**、**自動健康預檢**與**熱備節點快速接替**，才能保住 Goodput（有效訓練時間佔比）。
@@ -319,7 +320,7 @@ flowchart LR
 #### ③ Pipeline Parallelism（PP，層間模型平行）與 1F1B 氣泡
 - 把 80 層模型切成 4 個 Stage（GPU 0 管 L1–20、GPU 1 管 L21–40…），**只在 Stage 交界用 P2P `Send/Recv` 傳送 Activation**，通訊量極低，最適合跨節點。
 - **痛點（Pipeline Bubble）**：單一 Batch 時，Stage 0 算完才輪到 Stage 1，其他 GPU 全在等。
-- **解法**：將一個 Batch 切成 $M$ 個 Micro-batches（如 $M \ge 4 \times \text{Stages}$），採 **1F1B（One Forward One Backward）** 或 **Interleaved / Zero-Bubble** 排程，把氣泡比例壓到 $(P-1)/M$ 以下。
+- **解法**：將一個 Batch 切成 $M$ 個 Micro-batches（如 $M \ge 4 \times \text{Stages}$），氣泡比例約為 $(P-1)/M$（$P$ 為 Stage 數），所以 $M$ 越大氣泡越小。**1F1B（One Forward One Backward）** 的氣泡和 GPipe 一樣是 $(P-1)/M$，它省的是 Activation 記憶體（同時在飛的 micro-batch 變少）；要再壓低氣泡得用 **Interleaved 1F1B**（每張卡放 $v$ 段虛擬 Stage，氣泡約降為 $1/v$）或 **Zero-Bubble** 排程。
 
 #### ④ 5D Parallelism 總覽矩陣
 
@@ -338,7 +339,7 @@ flowchart LR
 3. **Compute–Communication Overlap**：把 TP / FSDP / EP 通訊切塊與矩陣乘法重疊在不同 Stream 上執行。
 4. **MFU（Model FLOPs Utilization）**：
    $$\text{MFU} = \frac{\text{實測每秒有效模型 FLOPs（不含重算）}}{\text{GPU 該精度下理論峰值 FLOPs}}$$
-   - Dense Transformer 每 token 訓練約需 $6N$ FLOPs（$N$ 為啟用參數量；長序列再加 Attention 項 $12 L H S$）。實務大叢集健康 MFU 通常在 **40–55%**（依模型、序列長度與精度而異）；低於 35% 必查通訊、氣泡或資料 IO。
+   - Dense Transformer 每 token 訓練約需 $6N$ FLOPs（$N$ 為啟用參數量；長序列再加 Attention 項 $12 L H S$）。公開參考值：Meta 訓練 Llama 3 405B（最多 16K 張 H100）報告的 BF16 MFU 約 **38–43%**（[The Llama 3 Herd of Models](https://arxiv.org/abs/2407.21783)）。MFU 依模型、序列長度、精度與叢集規模差很多；明顯低於同級公開數字時，先查通訊、氣泡或資料 IO。
 
 ---
 
@@ -350,7 +351,7 @@ flowchart LR
   Q --> E["2. 融合引擎與圖捕獲<br/>NV: TensorRT-LLM (CUDA Graph)<br/>AMD: vLLM/SGLang + AITER + CK (HIP Graph)"]
   E --> B["3. 動態排程與 KV 複用<br/>In-Flight Batching<br/>Paged / Radix Attention"]
   B --> PD["4. 分離式 PD 服務<br/>Prefill 池 ──(NIXL / Mooncake)──▶ Decode 池"]
-  PD --> R["5. 叢集路由與投機解碼<br/>NV: Dynamo + EAGLE-3<br/>AMD: KV Router / HiCache / MoRI + MTP"]
+  PD --> R["5. 叢集路由與投機解碼<br/>NV: Dynamo + EAGLE-3<br/>AMD: SGLang Router / HiCache + MTP"]
 ```
 
 ### 6.1 核心深水對照：NVFP4 vs MXFP4（2026 推論必考題！）
@@ -403,7 +404,7 @@ flowchart LR
 
 ---
 
-## 8. 競爭定位、TCO 建模與 AMD FAE-AI (#80713) 面試 10 題
+## 8. 競爭定位、TCO 建模與 AMD FAE-AI 面試 10 題
 
 ### 8.1 競爭定位與 TCO 建模公式（跟客戶與 Bid Desk 對話）
 
@@ -412,9 +413,9 @@ flowchart LR
    $$\text{Cost per 1M Output Tokens} = \frac{\text{硬體 CapEx 攤提（3–5 年）} + \text{機櫃電力與冷卻 OpEx}}{\text{SLA 達標下的 Goodput (tok/s)} \times \text{平均利用率} \times \text{時間（秒）}} \times 10^6$$
    - 永遠把比較從「帳面 Peak TFLOPS」拉回：**SLA 下的 Goodput**、**Tokens / Dollar**、**Tokens / Watt（tok/s/kW）**。
 3. **開放生態優勢**：ROCm / HIP / OCP MXFP4 / PyTorch / vLLM / SGLang / RoCEv2-UEC / UALink 降低單一供應商鎖定風險。
-4. **金融／企業垂直切入點（維特主場）**：地端部署與資料主權、量化後業務精度回歸驗證（黃金測資＋LLM-as-a-judge）、RAG 與多輪 Agent 長前綴（RadixAttention）成本優化。
+4. **金融／企業垂直切入點**：地端部署與資料主權、量化後業務精度回歸驗證（黃金測資＋LLM-as-a-judge）、RAG 與多輪 Agent 長前綴（RadixAttention）成本優化。
 
-### 8.2 AMD FAE-AI (#80713) 高頻面試 10 題與作答骨架
+### 8.2 AMD FAE-AI 高頻面試 10 題與作答骨架
 
 1. **Q1：客戶現有 PyTorch + vLLM 服務跑在 H100，想做 MI300X/MI355X POC，第一週怎麼規劃？**
    - 釐清負載（模型、Context 分佈、TTFT/TPOT SLA、自訂 op）→ 官方 ROCm 容器（`rocm/vllm` 或 `rocm/sglang` + AITER）跑通 Baseline 與精度回歸 → 處理 NVFP4（Quark online MXFP4）或自訂 op → `rocprof-sys` / `rocprof-compute` 調優（善用 HBM 降 TP、HIP Graph）→ 交付含 Goodput、Perf/Watt、TCO 的對比報告。
@@ -425,7 +426,7 @@ flowchart LR
 4. **Q4：長 Context (64K) 下 Decode 很卡（TPOT 飄高），怎麼拆解？**
    - 區分「Prefill 搶資源（Head-of-Line Blocking）」vs「KV Cache 太大打爆頻寬」→ 前者開 Chunked Prefill 或 **Disaggregated PD（NIXL / Mooncake）**；後者開 FP8 KV、**RadixAttention 前綴複用**、多層級 KV 下放（DRAM/SSD）。
 5. **Q5：訓練 70B Dense 或 600B+ MoE 時，TP / PP / DP-FSDP / CP / EP 怎麼配網路拓樸？**
-   - TP 放單機內（xGMI / NVLink）→ PP 跨節點（1F1B / Interleaved 壓氣泡）→ DP/FSDP 放最外層做算傳重疊 → 長序列加 CP → MoE 加 EP（RCCL + rocSHMEM / DeepEP + NVSHMEM）並監控 Load Imbalance。
+   - TP 放單機內（xGMI / NVLink）→ PP 跨節點（加大 micro-batch 數、Interleaved 1F1B 壓氣泡）→ DP/FSDP 放最外層做算傳重疊 → 長序列加 CP → MoE 加 EP（RCCL + rocSHMEM / DeepEP + NVSHMEM）並監控 Load Imbalance。
 6. **Q6：怎麼向金融客戶證明 BF16 → FP8 / MXFP4 沒傷害準確度？**
    - 分層驗證：公共基準＋客戶領域黃金測資（RAG 引用忠實度、Tool-call JSON 合法率）＋LLM-as-a-judge / 人工盲測；敏感層用 Quark 保留較高精度。
 7. **Q7：訓練任務 MFU 只有 25%，怎麼定位根因？**
@@ -452,7 +453,7 @@ flowchart LR
 - [NVIDIA NVSHMEM Documentation](https://docs.nvidia.com/nvshmem/api/index.html)
 - [NVIDIA NeMo Framework User Guide](https://docs.nvidia.com/nemo-framework/user-guide/latest/index.html)
 - [NVIDIA Megatron-LM / Megatron-Core (GitHub)](https://github.com/NVIDIA/Megatron-LM)
-- [NVIDIA TensorRT Model Optimizer (GitHub)](https://github.com/NVIDIA/TensorRT-Model-Optimizer)
+- [NVIDIA Model Optimizer (GitHub)](https://github.com/NVIDIA/Model-Optimizer)
 - [NVIDIA TensorRT-LLM (GitHub)](https://github.com/NVIDIA/TensorRT-LLM)
 - [NVIDIA Dynamo Distributed Inference (GitHub)](https://github.com/ai-dynamo/dynamo)
 - [NIXL — Inference Transfer Library (GitHub)](https://github.com/ai-dynamo/nixl)

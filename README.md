@@ -4,7 +4,7 @@ An interactive computing course and companion notes covering CPU, OS, GPU hardwa
 
 **[Open the interactive course →](https://vic4code.github.io/systems-anatomy/)**
 
-Each lesson is a step-by-step isometric scene: the steps move objects and data, a live state panel shows the numbers, and a short self-test checks understanding. Use ← and → to change steps.
+Each lesson is a step-by-step isometric scene. Metric cards above the diagram show the live numbers, the step card explains what happened with a key idea and a "what changed" list, a "You'll learn" checklist ticks off as you go, and a short self-test checks understanding. Keys: ← → step · R replay · Space pause.
 
 ## Course Chapter Architecture (13 Interactive Lessons)
 
@@ -19,7 +19,7 @@ Each lesson is a step-by-step isometric scene: the steps move objects and data, 
 4. [Watch work reach the GPU](https://vic4code.github.io/systems-anatomy/#/gpu/1)
 5. [CUDA, ROCm, and drivers](https://vic4code.github.io/systems-anatomy/#/stack/1) — one GPU job moves from the framework to the device: queued, running, completed
 
-### Chapter 3 · GPU hardware and mechanics
+### Chapter 3 · GPU generations and technology
 
 6. [NVIDIA and AMD generations](https://vic4code.github.io/systems-anatomy/#/products/1)
 7. [Memory, bandwidth, and precision](https://vic4code.github.io/systems-anatomy/#/memory-precision/1) — does it fit, ideal transfer time, FP16 vs packed INT4
@@ -33,12 +33,14 @@ Each lesson is a step-by-step isometric scene: the steps move objects and data, 
 12. [Training at scale: NeMo vs Primus](https://vic4code.github.io/systems-anatomy/#/training-optimization/1) — end-to-end distributed training suites, FP8/FP4 scaled GEMMs with FP32 master weights, and RL / fault-tolerant orchestration
 13. [Inference serving: TRT-LLM & Dynamo vs ROCm](https://vic4code.github.io/systems-anatomy/#/inference-optimization/1) — NVFP4 vs MXFP4 quantization, fused engines, continuous batching, disaggregated Prefill–Decode, and KV-aware routing
 
-Older links keep working: the former lesson 07 address (`#/gpu-technologies/n`) now opens the matching step of lessons 07–09, and saved progress carries over.
+Older links keep working: the former lesson 07 address (`#/gpu-technologies/n`) opens the matching step of lessons 07–09, links to the retired Security lessons open lesson 01, and saved progress carries over.
+
+Open `index.html` in a modern browser to study offline; keep the `assets` folder next to it. The page draws its own illustrations. All timings, sizes and board layouts are teaching examples unless a source is linked in the lesson.
 
 ## Companion Study Notes
 
 - [Course notes — CPU to GPU](Systems%20Anatomy%20-%20CPU%20to%20GPU.md)
-- [Detailed study notes — NVIDIA vs AMD GPU Products, HPC Parallel Computing, AI Stack, Training & Inference Optimization (繁體中文)](NVIDIA-AMD-AI-Stack-Notes.md) — product specs, 4 back-of-the-envelope formulas, CUDA vs ROCm 7, HPC collectives & scaling, Model/Tensor/Pipeline/FSDP/CP/EP parallelism, NeMo vs Primus, TRT-LLM/Dynamo vs Quark/AITER/vLLM/SGLang, profiling, TCO & FAE-AI interview prep
+- [Detailed study notes — NVIDIA vs AMD GPU Products, HPC Parallel Computing, AI Stack, Training & Inference Optimization (繁體中文)](NVIDIA-AMD-AI-Stack-Notes.md) — product specs, 4 back-of-the-envelope formulas, CUDA vs ROCm 7, HPC collectives & scaling, Model/Tensor/Pipeline/FSDP/CP/EP parallelism, NeMo vs Primus, TRT-LLM/Dynamo vs Quark/AITER/vLLM/SGLang, profiling, TCO and interview prep
 - [Learning Cookbook](Learning%20Cookbook.md) — CPU, GPU, HPC, and AI infrastructure study tracks
 - [Learning Recipe Template](Learning%20Recipe%20Template.md) — Copy it for each new concept
 

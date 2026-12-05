@@ -67,7 +67,7 @@ const lessonTraces = {
   "model-parallelism": [
     c => c.dpMode === "fsdp" ? "fsdp.all_gather(W); backward(); reduce_scatter(g)" : "ddp.forward(batch_shard); all_reduce(grads)",
     c => c.vendor === "amd" ? "y = row_gemm(col_gemm(x, W0)); rccl.all_reduce(y)" : "y = row_gemm(col_gemm(x, W0)); nccl.all_reduce(y)",
-    "stage0.send(act) → stage1.recv(act)  # 1F1B schedule",
+    "stage0.send(act) → stage1.recv(act)  # micro-batches",
     "ring_attn.step(q_shard, kv_chunk); pass_kv_next()",
     c => c.vendor === "amd" ? "router.all_to_all(tokens, backend=RCCL_rocSHMEM)" : "router.all_to_all(tokens, backend=DeepEP_NVSHMEM)",
   ],

@@ -14,7 +14,7 @@
     nvshmem: ["NVIDIA · NVSHMEM Documentation", "https://docs.nvidia.com/nvshmem/api/index.html"],
     nemo: ["NVIDIA · NeMo Framework User Guide", "https://docs.nvidia.com/nemo-framework/user-guide/latest/index.html"],
     megatron: ["NVIDIA · Megatron-LM / Megatron-Core (GitHub)", "https://github.com/NVIDIA/Megatron-LM"],
-    modelopt: ["NVIDIA · TensorRT Model Optimizer (GitHub)", "https://github.com/NVIDIA/TensorRT-Model-Optimizer"],
+    modelopt: ["NVIDIA · Model Optimizer (GitHub)", "https://github.com/NVIDIA/Model-Optimizer"],
     trtllm: ["NVIDIA · TensorRT-LLM (GitHub)", "https://github.com/NVIDIA/TensorRT-LLM"],
     dynamo: ["NVIDIA · Dynamo Distributed Inference (GitHub)", "https://github.com/ai-dynamo/dynamo"],
     nixl: ["NIXL · Inference Transfer Library (GitHub)", "https://github.com/ai-dynamo/nixl"],
@@ -227,7 +227,7 @@
         name: "Pipeline (PP)",
         tag: "Layer slice",
         title: "Slice consecutive layers into stages across nodes",
-        copy: (c) => `Pipeline Parallelism puts early layers on Node 0 and later layers on Node 1, sending only activations point-to-point over ${mpVendor[c.vendor].inter}. Splitting the batch into micro-batches (1F1B) shrinks idle pipeline bubbles.`,
+        copy: (c) => `Pipeline Parallelism puts early layers on Node 0 and later layers on Node 1, sending only activations point-to-point over ${mpVendor[c.vendor].inter}. More micro-batches per batch shrink the idle bubble (about (stages − 1) ÷ micro-batches); interleaved schedules shrink it further.`,
       },
       {
         name: "Context CP",
@@ -281,7 +281,7 @@
       const shelfTitles = [
         c.dpMode === "ddp" ? "Data Parallel (DDP) · slice batch only" : "ZeRO-3 / FSDP · slice batch + shard weights/grads/Adam",
         "Tensor Parallel (TP) · Y = X[W0 | W1] → All-Reduce every layer",
-        "Pipeline Parallel (PP) · Stages 0 → 1 with 1F1B micro-batches",
+        "Pipeline Parallel (PP) · Stages 0 → 1 with micro-batches",
         "Sequence & Context Parallel (SP / CP) · slice long token sequence",
         "Expert Parallel (MoE EP) · router dispatches tokens All-to-All",
       ];
@@ -320,7 +320,7 @@
         ["Primary trade-off", [
           c.dpMode === "fsdp" ? "Huge memory savings; adds weight All-Gather to overlap" : "Simplest scaling, but entire model must fit on 1 GPU",
           "Cuts per-GPU weights & latency; breaks down over slow cross-node links",
-          "Tiny network traffic, but introduces pipeline bubbles (mitigated by 1F1B)",
+          "Tiny network traffic, but leaves pipeline bubbles (more micro-batches or interleaving shrink them)",
           "Enables 128K–1M contexts; must overlap KV ring transfers with attention",
           "Scales trillion-param MoEs; sensitive to expert load imbalance & All-to-All latency",
         ][c.step]],
@@ -403,7 +403,7 @@
         tag: "Low precision",
         title: "Low-precision GEMMs paired with FP32 master weights",
         copy: (c) => c.prec === "bf16"
-          ? "In BF16 mixed precision, matrix multiplies run in 16-bit while master weights stay in FP32. It is reliable but leaves half the Tensor/Matrix Core peak throughput unused."
+          ? "In BF16 mixed precision, matrix multiplies run in 16-bit while master weights stay in FP32. It is reliable, but FP8 GEMMs on the same GPU have about twice the peak throughput."
           : `${trainVendor[c.vendor].lowp} runs forward and backward GEMMs in FP8 or block-scaled FP4 while keeping FP32 master weights and dynamic scaling factors so training still converges.`,
         note: ["Illustrative bars", "Real step-time gains depend on communication overlap, sequence length, and hardware generation."],
       },
@@ -507,7 +507,7 @@
     sources: [SRC.nemo, SRC.megatron, SRC.te, SRC.nccl, SRC.nvshmem, SRC.primus, SRC.rccl, SRC.rocshmem, SRC.aiter],
   };
 
-  /* --------------------------------------------------- 12 · Inference serving */
+  /* --------------------------------------------------- 13 · Inference serving */
   const inferVendor = {
     nvidia: {
       name: "NVIDIA · TensorRT-LLM + Dynamo",
@@ -524,7 +524,7 @@
       engine: "vLLM / SGLang + AITER + CK",
       router: "SGLang / vLLM KV Router",
       xfer: "NIXL / Mooncake · RoCEv2",
-      cache: "Radix / Paged KV + HiCache / MoRI",
+      cache: "Radix / Paged KV + HiCache",
       spec: "Speculative decoding / MTP",
     },
   };
