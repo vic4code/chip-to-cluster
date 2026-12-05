@@ -38,6 +38,9 @@ Work through the [interactive course](https://vic4code.github.io/systems-anatomy
 | 11 | [Model & data parallelism: DP, TP, PP, CP, EP](https://vic4code.github.io/systems-anatomy/#/model-parallelism/1) | AI stack, parallelism & optimization |
 | 12 | [Training at scale: NeMo vs Primus](https://vic4code.github.io/systems-anatomy/#/training-optimization/1) | AI stack, parallelism & optimization |
 | 13 | [Inference serving: TRT-LLM & Dynamo vs ROCm](https://vic4code.github.io/systems-anatomy/#/inference-optimization/1) | AI stack, parallelism & optimization |
+| 14 | [Inside the package: NVIDIA vs AMD](https://vic4code.github.io/systems-anatomy/#/gpu-packages/1) | Clusters at scale |
+| 15 | [Deploy a training job on a Slurm GPU cluster](https://vic4code.github.io/systems-anatomy/#/slurm-cluster/1) | Clusters at scale |
+| 16 | [Optimize a multi-node GPU job](https://vic4code.github.io/systems-anatomy/#/cluster-optimization/1) | Clusters at scale |
 
 ## Track 1 · CPU and operating systems
 
@@ -67,6 +70,17 @@ Use the [NVIDIA NCA-AIIO exam blueprint](https://www.nvidia.com/en-gb/learn/cert
 | 2 | Model & data parallelism (DDP, ZeRO-3/FSDP, TP, PP, SP/CP, MoE EP) | Explain why TP stays inside a node (NVLink / xGMI) while PP/DP cross nodes, and compute static AdamW training memory for a 70B model. |
 | 3 | Large-scale training suites (NeMo + Megatron-Core vs ROCm Primus) | Diagnose a low-MFU run using Nsight (`nsys`/`ncu`) or ROCm profilers (`rocprof-sys`/`rocprof-compute`). |
 | 4 | Inference optimization (ModelOpt / TRT-LLM / Dynamo vs Quark / AITER / vLLM / SGLang) | Contrast NVFP4 (16-elem E4M3) with OCP MXFP4 (32-elem E8M0), and design a disaggregated Prefill–Decode pool using NIXL or Mooncake. |
+
+## Track 4 · CUDA / ROCm ecosystem and GPU clusters
+
+Full notes: [GPU cluster & CUDA/ROCm learning map](GPU-Cluster-CUDA-Learning-Map.md).
+
+| Order | Learn | Produce |
+| --- | --- | --- |
+| 1 | CUDA vs ROCm ecosystem layers, PMPP and hello-gpu kernels, GPU Gems 2 ch. 35 principles | Write vector add and reduction, measure effective bandwidth, and place the kernel on a roofline. |
+| 2 | GPU packages, 8-GPU nodes and 72-GPU racks (H100/B200 vs MI300X/MI355X, NVL72 vs Helios) | Explain HBM capacity as stacks × size and why a full mesh needs collectives to use all links. |
+| 3 | Slurm GPU clusters: GRES, topology, srun ranks, containers, health checks, requeue | Write a 2-node sbatch for torchrun and the gres.conf line for NVIDIA or AMD. |
+| 4 | Multi-node optimization: affinity, rails, busbw, overlap, stragglers, checkpoint interval | Run nccl-tests or rccl-tests, compare busbw with link speed, and compute a Young checkpoint interval. |
 
 ## First review
 

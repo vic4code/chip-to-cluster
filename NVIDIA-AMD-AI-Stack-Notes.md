@@ -122,7 +122,7 @@ $$\text{硬體嶺點（Arithmetic Intensity 門檻）} = \frac{\text{峰值算�
 | --- | --- | --- | --- |
 | **卡內 HBM** | 5,000 – 8,000 GB/s | **~0.13 – 0.2 ms** | 單卡矩陣計算與 KV 讀取 |
 | **節點內 NVLink + NVSwitch**（H100 / B200） | 每卡 450 / 900 GB/s 單向（雙向 0.9 / 1.8 TB/s）；經 NVSwitch，**任兩張卡之間都拿得到全頻寬** | **~1 – 2 ms** | **Tensor Parallelism (TP)**、單機內 EP |
-| **節點內 xGMI / Infinity Fabric**（MI300X / MI355X 8 卡） | **全互連 mesh**：每對 GPU 只有 1 條直連，MI300X 每條約 64 GB/s 單向（AMD 規格 128 GB/s 雙向；7 條合計 896 GB/s 雙向），MI355X 每條 153.6 GB/s 雙向 | MI300X 單一對卡點對點 **~16 ms**（MI355X 約 13 ms）；集合通訊同時用滿 7 條時約 **~2 ms** | TP（靠 RCCL 同時用滿所有連結）、單機內 EP |
+| **節點內 xGMI / Infinity Fabric**（MI300X / MI355X 8 卡） | **全互連 mesh**：每對 GPU 只有 1 條直連，MI300X 每條約 64 GB/s 單向（AMD 規格 128 GB/s 雙向；7 條合計 896 GB/s 雙向），MI355X 每條 144 GB/s（AMD 規格頁未標方向，比照 MI300X 視為雙向；2026-12-05 查看） | MI300X 單一對卡點對點 **~16 ms**（MI355X 約 14 ms）；集合通訊同時用滿 7 條時約 **~2 ms** | TP（靠 RCCL 同時用滿所有連結）、單機內 EP |
 | **跨節點 400G/800G RDMA (IB / RoCEv2)** | 50 – 100 GB/s（單埠） | **~10 – 20 ms** | **Pipeline Parallelism (PP)**、**DP/FSDP**、PD 分離 KV 傳輸 |
 | **一般 PCIe Gen5 x16** | ~64 GB/s（實測常 ~50 GB/s） | **~20 ms** | Host ↔ GPU 資料搬運（絕不該讓 TP 誤退回走 PCIe！） |
 
@@ -285,6 +285,8 @@ flowchart TB
 | **叢集容錯與調度** | Base Command / Run:ai / Slurm + Resiliency | **Primus-SaFE**（Topology-aware Scheduling + Fault Tolerance） | 萬卡長訓中偵測壞卡、快速從 Checkpoint 復原。 |
 
 ### 5.2 Model Parallelism vs Data Parallelism 深度拆解（矩陣怎麼切、顯存省多少？）
+
+> 延伸閱讀：Hugging Face 的 [The Ultra-Scale Playbook](https://huggingface.co/spaces/nanotron/ultrascale-playbook) 用互動圖和 4,100 多個實驗（最多 512 張 H100）完整走過 DP、ZeRO、TP、SP、CP、PP、EP，並給出「先塞進記憶體 → 湊 batch size → 提高吞吐量」的三步配置法；重點摘要見 [GPU 叢集學習地圖 §2.6](GPU-Cluster-CUDA-Learning-Map.md#26-the-ultra-scale-playbookhugging-face-nanotron-團隊)。
 
 初學分散式最常把 **Data Parallel** 和 **Model Parallel** 搞混。一句話分清楚：
 - **Data Parallel（DP / DDP / ZeRO / FSDP）**：**切資料（Batch）**。每張卡算不同的輸入樣本，再把梯度同步。
@@ -474,6 +476,8 @@ flowchart LR
 - [SGLang Documentation](https://docs.sglang.io/)
 - [Mooncake — KV-Cache Transfer Engine (GitHub)](https://github.com/kvcache-ai/Mooncake)
 
-### 延伸閱讀（本 Repo 相關筆記）
+### 延伸閱讀（本 Repo 相關筆記與外部教材）
+- [The Ultra-Scale Playbook: Training LLMs on GPU Clusters](https://huggingface.co/spaces/nanotron/ultrascale-playbook)（Hugging Face nanotron 團隊）
+- [GPU 叢集與 CUDA / ROCm 生態學習地圖](GPU-Cluster-CUDA-Learning-Map.md)
 - [Systems Anatomy — CPU to GPU](Systems%20Anatomy%20-%20CPU%20to%20GPU.md)
 - [Learning Cookbook](Learning%20Cookbook.md)

@@ -89,4 +89,24 @@ const lessonTraces = {
     c => c.vendor === "amd" ? "kv = prefill_pool.run(p); mooncake.send(kv, decode)" : "kv = prefill_pool.run(p); nixl.send(kv, decode)",
     c => c.vendor === "amd" ? "router.send_warm_kv(); spec_decode.verify()" : "dynamo.route_warm_kv(); eagle3.verify()",
   ],
+  "gpu-packages": [
+    "capacity = 8 * 24  # GB: MI300X HBM3 stacks × size",
+    "capacity = 8 * 36  # GB: MI355X HBM3E stacks × size",
+    "nvswitch.any_to_any(8)  |  xgmi.full_mesh(8, links=7)",
+    "rack.scale_up_domain(gpus=72)  # NVL72 | Helios",
+  ],
+  "slurm-cluster": [
+    "sbatch --nodes=2 --gpus-per-node=8 --ntasks-per-node=8 train.sh",
+    c => c.vendor === "amd" ? "gres.conf: AutoDetect=rsmi; select/cons_tres" : "gres.conf: AutoDetect=nvml; select/cons_tres",
+    c => c.vendor === "amd" ? "srun apptainer exec --rocm pytorch.sif python train.py" : "srun --container-image=nvcr.io#nvidia/pytorch:<tag> python train.py",
+    c => c.vendor === "amd" ? "rccl.all_reduce(grads)  # xGMI + RoCEv2 RDMA" : "nccl.all_reduce(grads)  # NVLink + InfiniBand RDMA",
+    c => c.vendor === "amd" ? "rvs -c $RVS_CONF/gst_single.conf || scontrol update nodename=$HOST state=drain reason=rvs" : "dcgmi diag -r 2 || scontrol update nodename=$HOST state=drain reason=dcgm",
+  ],
+  "cluster-optimization": [
+    c => c.bind === "bad" ? "srun python train.py  # unbound: crosses sockets" : "srun --cpu-bind=map_ldom:0*4,1*4 python train.py",
+    "nic[k] = rail[k]  # GPU k → NIC k → leaf k",
+    c => c.vendor === "amd" ? "srun --mpi=pmix all_reduce_perf -b 8 -e 8G -g 1  # rccl-tests MPI=1" : "srun --mpi=pmix all_reduce_perf -b 8 -e 8G -g 1  # nccl-tests MPI=1",
+    "DDP(model, bucket_cap_mb=25)  # all-reduce overlaps backward",
+    "ckpt_every = sqrt(2 * ckpt_min * mtbf_min)  # ≈ 44 min (illustrative)",
+  ],
 };
