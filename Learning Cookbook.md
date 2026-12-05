@@ -82,6 +82,18 @@ Full notes: [GPU cluster & CUDA/ROCm learning map](GPU-Cluster-CUDA-Learning-Map
 | 3 | Slurm GPU clusters: GRES, topology, srun ranks, containers, health checks, requeue | Write a 2-node sbatch for torchrun and the gres.conf line for NVIDIA or AMD. |
 | 4 | Multi-node optimization: affinity, rails, busbw, overlap, stragglers, checkpoint interval | Run nccl-tests or rccl-tests, compare busbw with link speed, and compute a Young checkpoint interval. |
 
+## Track 5 · Hands-on labs and interview practice
+
+Question bank: [AI infra / FAE interview prep](AI-Infra-Interview-Prep.md). Labs: [labs/](labs/).
+
+| Order | Learn | Produce |
+| --- | --- | --- |
+| 1 | Memory estimates and roofline (labs 01, 02) | Explain 16 B per parameter and place two kernels on your own measured roofline. |
+| 2 | Collectives, DDP vs FSDP, profiling (labs 05, 07) | Quote busbw and memory per rank from your run; show the all-reduce calls in a trace. |
+| 3 | Slurm operations (lab 06) | Run a 2-node job, requeue it from a checkpoint, drain and resume a node. |
+| 4 | Inference metrics, POC and TCO (labs 08, 09) | Pick the goodput point under an SLA and fill in the one-page POC report. |
+| 5 | GPU-only labs (03, 04) on Colab or AMD Developer Cloud | Measure a fused Triton kernel and fix a warp-size bug after HIPIFY. |
+
 ## First review
 
 1. Can you explain what changes when a thread waits?

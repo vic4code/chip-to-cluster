@@ -48,8 +48,25 @@ Open `index.html` in a modern browser to study offline; keep the `assets` folder
 - [Course notes — CPU to GPU](Systems%20Anatomy%20-%20CPU%20to%20GPU.md)
 - [Detailed study notes — NVIDIA vs AMD GPU Products, HPC Parallel Computing, AI Stack, Training & Inference Optimization (繁體中文)](NVIDIA-AMD-AI-Stack-Notes.md) — product specs, 4 back-of-the-envelope formulas, CUDA vs ROCm 7, HPC collectives & scaling, Model/Tensor/Pipeline/FSDP/CP/EP parallelism, NeMo vs Primus, TRT-LLM/Dynamo vs Quark/AITER/vLLM/SGLang, profiling, TCO and interview prep
 - [GPU cluster & CUDA/ROCm learning map (繁體中文)](GPU-Cluster-CUDA-Learning-Map.md) — CUDA vs ROCm ecosystem, book and tutorial path, illustrated product comparisons, Slurm configs and sbatch scripts, multi-node optimization checklist
+- [AI infra / FAE interview prep (繁體中文)](AI-Infra-Interview-Prep.md) — job requirements mapped to skills, ~50 questions with answer outlines in 9 categories, whiteboard math, STAR and English self-intro, a two-week practice plan
 - [Learning Cookbook](Learning%20Cookbook.md) — CPU, GPU, HPC, and AI infrastructure study tracks
 - [Learning Recipe Template](Learning%20Recipe%20Template.md) — Copy it for each new concept
+
+## Hands-on Labs
+
+[`labs/`](labs/) holds 9 runnable exercises that back the interview answers with your own measurements (READMEs in 繁體中文):
+
+| Lab | What you do | Runs on |
+| --- | --- | --- |
+| [01 Memory calculator](labs/01-memory-calculator/) | Training (ZeRO) and inference (KV cache) memory per GPU | Any Python 3.9+ |
+| [02 Microbenchmark](labs/02-microbench/) | Achieved GEMM TFLOPS and memory GB/s on a roofline | PyTorch: CPU, MPS, CUDA, ROCm |
+| [03 Triton softmax](labs/03-triton-kernel/) | Fused kernel vs eager, effective bandwidth | GPU (not run in this repo) |
+| [04 CUDA → HIP port](labs/04-hipify-port/) | HIPIFY output vs a wavefront-64-safe fix | GPU (not compiled in this repo) |
+| [05 Distributed](labs/05-distributed/) | All-reduce algbw/busbw, DDP vs FSDP memory per rank | PyTorch on CPU or GPU |
+| [06 Slurm in Docker](labs/06-slurm-docker/) | 2-node sbatch, torchrun, checkpoint + requeue, drain/resume | Docker |
+| [07 Profiling](labs/07-profiling/) | Read a PyTorch profiler trace, DDP bucket size vs all-reduce calls | PyTorch on CPU or GPU |
+| [08 Inference benchmark](labs/08-inference-bench/) | TTFT, TPOT, throughput vs concurrency | Fake server (CPU) or vLLM (GPU) |
+| [09 POC report and TCO](labs/09-poc-report/) | One-page POC template, cost per 1M tokens | Any Python 3.9+ |
 
 ### Check the course
 
