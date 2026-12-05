@@ -155,5 +155,40 @@
         "Sending a follow-up to the node that holds its KV skips prefill; speculative decoding checks several draft tokens in one pass.",
       ],
     },
+    "gpu-packages": {
+      minutes: 7, level: "Intermediate",
+      metrics: ["NVIDIA memory", "AMD memory"],
+      learn: [["How chiplets and HBM stacks set capacity and bandwidth", 0], ["What changed from Hopper/CDNA 3 to Blackwell/CDNA 4", 1], ["Switch vs mesh inside an 8-GPU node", 2], ["What a 72-GPU rack-scale domain is", 3]],
+      ideas: [
+        "Memory per GPU is HBM stacks × stack size; bandwidth grows with the number of stacks.",
+        "Both vendors now join several dies into one GPU; software still sees a single device.",
+        "A switch gives every pair full speed; a mesh gives each pair one link, so collectives must use all links.",
+        "A rack-scale domain lets 72 GPUs share one scale-up fabric, so tensor and expert parallelism can span the rack.",
+      ],
+    },
+    "slurm-cluster": {
+      minutes: 8, level: "Advanced",
+      metrics: ["Job state", "Nodes", "GPUs (GRES)"],
+      learn: [["How sbatch asks for nodes, GPUs and tasks", 0], ["How GRES and topology pick the nodes", 1], ["How srun maps one rank to one GPU", 2], ["How NCCL/RCCL traffic crosses the fabric", 3], ["How checkpoints, health checks and requeue recover a job", 4]],
+      ideas: [
+        "You ask Slurm for resources (nodes, GPUs, tasks); the scheduler decides which machines.",
+        "GPUs are generic resources (GRES); a topology plugin keeps a job's nodes close together.",
+        "One rank per GPU: srun starts the tasks, Slurm variables give each its rank, and the script takes the master address from the node list.",
+        "Inside a node collectives use NVLink or Infinity Fabric; between nodes they use RDMA over the fabric.",
+        "At scale failures are normal: checkpoint, drain unhealthy nodes, requeue, and resume.",
+      ],
+    },
+    "cluster-optimization": {
+      minutes: 8, level: "Advanced",
+      metrics: ["Focus", "Data path"],
+      learn: [["Why CPU, GPU and NIC affinity matters", 0], ["What a rail-optimized fabric is", 1], ["How to read busbw from nccl-tests / rccl-tests", 2], ["How bucketed all-reduce overlaps compute", 3], ["How stragglers and checkpoint intervals affect goodput", 4]],
+      ideas: [
+        "Keep each rank on the CPU cores, PCIe switch and NIC closest to its GPU.",
+        "Rails keep GPU k of every node on the same leaf switch, so collectives take one hop.",
+        "Benchmark the fabric first: busbw far below link speed means a hardware or configuration fault.",
+        "Start each bucket's all-reduce as soon as it is ready so communication hides under backward compute.",
+        "Every collective waits for the slowest rank; check health before jobs and checkpoint on a schedule.",
+      ],
+    },
   };
 })();

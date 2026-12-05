@@ -15,8 +15,8 @@ if (!base) {
   base = `http://127.0.0.1:${server.address().port}/`;
 }
 
-const NEW = ["stack", "memory-precision", "prefill-decode", "gpu-links", "ai-software-stack", "model-parallelism", "training-optimization", "inference-optimization"];
-const ALL = ["cpu", "context-switch", "openbot", "gpu", "stack", "products", "memory-precision", "prefill-decode", "gpu-links", "ai-software-stack", "model-parallelism", "training-optimization", "inference-optimization"];
+const NEW = ["stack", "memory-precision", "prefill-decode", "gpu-links", "ai-software-stack", "model-parallelism", "training-optimization", "inference-optimization", "gpu-packages", "slurm-cluster", "cluster-optimization"];
+const ALL = ["cpu", "context-switch", "openbot", "gpu", "stack", "products", "memory-precision", "prefill-decode", "gpu-links", "ai-software-stack", "model-parallelism", "training-optimization", "inference-optimization", "gpu-packages", "slurm-cluster", "cluster-optimization"];
 const results = [];
 const engine = process.env.COURSE_BROWSER === "webkit" ? webkit : chromium;
 const browser = await engine.launch();
@@ -197,16 +197,22 @@ await check("Notebook pseudocode follows deep links, models, and vendor toggles"
   await open(page, "inference-optimization/1");
   await toggle(page, "inference-optimization", "MXFP4");
   assert((await page.locator("#inference-optimization .trace-lines [aria-current=step]").textContent()).includes("MXFP4"), "MXFP4 trace");
+  await open(page, "slurm-cluster/2");
+  await toggle(page, "slurm-cluster", "AMD");
+  assert((await page.locator("#slurm-cluster .trace-lines [aria-current=step]").textContent()).includes("rsmi"), "AMD GRES trace");
+  await open(page, "cluster-optimization/1");
+  await toggle(page, "cluster-optimization", "Unbound");
+  assert((await page.locator("#cluster-optimization .trace-lines [aria-current=step]").textContent()).includes("unbound"), "unbound affinity trace");
 });
 
 // A · Engineering
-await check("A1 lesson count: 13 lessons, numbered, Cookbook stays in Reference", async (page) => {
+await check("A1 lesson count: 16 lessons, numbered, Cookbook stays in Reference", async (page) => {
   await open(page, "cpu/1");
   const meta = await page.$$eval("[data-lesson] .lesson-meta", (els) => els.map((e) => e.textContent));
-  assert(meta.filter((m) => /Lesson \d\d \/ 13/.test(m)).length === 13, "expected 13 numbered lessons, got " + meta.join(";"));
+  assert(meta.filter((m) => /Lesson \d\d \/ 16/.test(m)).length === 16, "expected 16 numbered lessons, got " + meta.join(";"));
   const groups = await page.$$eval(".course-group", (gs) => gs.map((g) => g.querySelector("summary").textContent + ":" + g.querySelectorAll("a").length));
-  assert(groups.includes("Reference:1") && groups.some((g) => g.startsWith("AI stack") && g.endsWith(":4")), "groups " + groups);
-  assert((await page.textContent(".course-progress")).includes("0 / 13"), "progress total");
+  assert(groups.includes("Reference:1") && groups.some((g) => g.startsWith("AI stack") && g.endsWith(":4")) && groups.some((g) => g.startsWith("Clusters at scale") && g.endsWith(":3")), "groups " + groups);
+  assert((await page.textContent(".course-progress")).includes("0 / 16"), "progress total");
 });
 
 await check("A1 direct step URLs open the right step with matching text", async (page) => {
@@ -270,10 +276,10 @@ await check("A4 saved completion survives and new lessons count", async (page) =
   await page.goto(base + "#/inference-optimization/1");
   await page.reload();
   await page.waitForFunction(() => document.querySelector(".course-progress"));
-  assert((await page.textContent(".course-progress")).includes("3 / 13"), "carried progress: " + await page.textContent(".course-progress"));
+  assert((await page.textContent(".course-progress")).includes("3 / 16"), "carried progress: " + await page.textContent(".course-progress"));
   assert(await page.$eval('a[href="#/memory-precision/1"]', (a) => a.dataset.complete) === "true", "legacy id mapped");
   await page.locator(".complete-button").click();
-  assert((await page.textContent(".course-progress")).includes("4 / 13"), "new lesson counts");
+  assert((await page.textContent(".course-progress")).includes("4 / 16"), "new lesson counts");
   await open(page, "cookbook");
   assert(await page.$eval(".complete-button", (b) => b.hidden), "cookbook not counted");
 });
@@ -529,7 +535,7 @@ await check("Sweep: every label ≥ 11 px, no stacked markers, no label running 
 }, { viewport: { width: 900, height: 844 } });
 
 for (const viewport of [[1024, 768], [1100, 800], [1200, 800], [1280, 800], [1366, 768], [1440, 900], [1680, 1050], [1920, 1080]].map(([width, height]) => ({ width, height }))) {
-  await check(`Desktop ${viewport.width}×${viewport.height}: every label ≥ 11 px and on its block, every step of lessons 01–13`, async (page) => {
+  await check(`Desktop ${viewport.width}×${viewport.height}: every label ≥ 11 px and on its block, every step of lessons 01–16`, async (page) => {
     const bad = [];
     for (const id of ALL) {
       await open(page, id + "/1");
@@ -680,7 +686,7 @@ await check("Labels stay at 11 px after widening, a step change, then shrinking 
 }, { viewport: { width: 332, height: 844 } });
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 667, height: 375 }, { width: 844, height: 390 }]) {
-  await check(`Phone ${viewport.width}×${viewport.height}: after Next and after Back, ≥ 80% of the diagram is visible above the sticky bar in all 13 lessons`, async (page) => {
+  await check(`Phone ${viewport.width}×${viewport.height}: after Next and after Back, ≥ 80% of the diagram is visible above the sticky bar in all 16 lessons`, async (page) => {
     const hidden = [];
     const share = (id) => page.$eval(`#${id} .visual-cell`, (cell) => {
       const box = (cell.querySelector("svg") ?? cell).getBoundingClientRect();

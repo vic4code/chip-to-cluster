@@ -23,7 +23,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -->
-<html lang="en" data-type="software"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Systems Anatomy | From CPU to GPU</title><meta name="description" content="Explore CPU scheduling, AI requests, the GPU software stack, memory and precision, GPU links, and the NVIDIA CUDA vs AMD ROCm stack for parallel training and inference in thirteen interactive lessons."><meta name="page-type" content="software"><meta name="site-kind" content="software">
+<html lang="en" data-type="software"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Systems Anatomy | From CPU to GPU</title><meta name="description" content="Explore CPU scheduling, AI requests, the GPU software stack, memory and precision, GPU links, and the NVIDIA CUDA vs AMD ROCm stack for parallel training and inference and GPU clusters with Slurm in sixteen interactive lessons."><meta name="page-type" content="software"><meta name="site-kind" content="software">
 <style>
 
 
@@ -510,6 +510,7 @@ footer { margin-top: 17px; }
 <li><strong>Parallelism &amp; training.</strong> Map 5D parallelism across <a href="https://github.com/NVIDIA/Megatron-LM">Megatron-Core</a> / <a href="https://docs.nvidia.com/nemo-framework/user-guide/latest/index.html">NeMo</a> and <a href="https://github.com/AMD-AGI/Primus">AMD ROCm Primus</a>.</li>
 <li><strong>Inference &amp; quantization.</strong> Compare NVFP4 and OCP MXFP4 across <a href="https://github.com/NVIDIA/Model-Optimizer">Model Optimizer</a>, <a href="https://quark.docs.amd.com/latest/">AMD Quark</a>, <a href="https://github.com/NVIDIA/TensorRT-LLM">TensorRT-LLM</a>, <a href="https://github.com/ai-dynamo/dynamo">Dynamo</a>, <a href="https://docs.vllm.ai/en/latest/">vLLM</a>, and <a href="https://docs.sglang.io/">SGLang</a>.</li>
 </ol><p><a href="https://github.com/vic4code/systems-anatomy/blob/main/NVIDIA-AMD-AI-Stack-Notes.md">Read the full NVIDIA vs AMD AI stack &amp; HPC notes</a> · <a href="https://github.com/vic4code/systems-anatomy/blob/main/Learning%20Cookbook.md">Full learning map</a></p></div></div>
+<div class="subsection"><h3>CUDA &amp; ROCm ecosystem, GPU clusters &amp; Slurm</h3><div class="card module"><p>Interactive lessons 14–16 move from one GPU package to a whole cluster: <a href="#/gpu-packages/1">NVIDIA vs AMD packages, nodes and racks</a>, <a href="#/slurm-cluster/1">a training job on a Slurm GPU cluster</a>, and <a href="#/cluster-optimization/1">multi-node optimization</a>.</p><ol><li><strong>Kernels first.</strong> Read <em>Programming Massively Parallel Processors</em> from the <a href="https://github.com/alternbits/awesome-cuda-books">awesome-cuda-books</a> list, then profile and optimize kernels on ROCm with <a href="https://github.com/datawhalechina/hello-gpu">hello-gpu</a>.</li><li><strong>Optimization habits.</strong> Profile before changing code, keep work data-parallel and avoid branches in inner loops (<a href="https://developer.nvidia.com/gpugems/gpugems2/part-iv-general-purpose-computation-gpus-primer/chapter-35-gpu-program-optimization">GPU Gems 2, chapter 35</a>).</li><li><strong>Clusters.</strong> Configure <a href="https://slurm.schedmd.com/gres.html">Slurm GRES</a> and <a href="https://slurm.schedmd.com/topology.html">topology</a>, then follow <a href="https://www.amd.com/en/products/software/rocm/hpc.html">ROCm for HPC</a> and the <a href="https://www.amd.com/en/developer.html">AMD Developer Central</a> guides.</li></ol><p><a href="https://github.com/vic4code/systems-anatomy/blob/main/GPU-Cluster-CUDA-Learning-Map.md">Read the GPU cluster &amp; CUDA/ROCm learning map</a></p></div></div>
 </section>
 <nav class="footnav" id="lesson-navigation" aria-label="Previous and next chapter"><a id="prev-chapter"></a><a id="next-chapter"></a></nav>
 <footer>Hardware positions and timing are teaching illustrations. <a href="https://github.com/wheresryan22/anatomy">Anatomy toolkit</a><a href="https://byte-sized-algorithms.vercel.app/">Lesson inspiration: Algo Lab</a><a href="https://github.com/vic4code/systems-anatomy">Source repository</a></footer>
@@ -520,6 +521,7 @@ footer { margin-top: 17px; }
 <script src="assets/scenes.js"></script>
 <script src="assets/lessons-gpu.js"></script>
 <script src="assets/lessons-ai-stack.js"></script>
+<script src="assets/lessons-cluster.js"></script>
 <script>const trace={"duration":1200,"core":[[0,20,"w1"],[110,200,"b"],[300,350,"b"],[470,500,"b"],[500,520,"w2"],[520,530,"tool"],[550,620,"tool"],[640,650,"w2"],[730,790,"b"],[900,905,"w1"],[1195,1200,"w2"]],"net":[[20,30,"net"],[476,490,"net"],[640,650,"net"],[889,900,"net"],[1182,1195,"net"]],"cloudWork":[[50,476,"cloud"],[670,889,"cloud"],[901,1182,"cloud"]],"diskWork":[[530,550,"tool"]],"control":{"terminal":[0,0],"cpu":[113.18529962702826,29.25374741246614],"ram":[219.4690565938718,56.72372973880621],"disk":[325.7528135607154,84.19371206514634],"network":[440.31842171978053,113.80421249483763],"cloud":[596.2932858399536,154.11730344128486]}};
 const $ = (id) => document.getElementById(id);
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -890,7 +892,7 @@ newLesson("context-switch", contextBlock);
 const nvdriverNote = $("gpu").querySelector(".card.module.subsection");
 const scenes = window.SystemsAnatomyScenes;
 const mounted = {};
-for (const id of ["stack","memory-precision","prefill-decode","gpu-links","ai-software-stack","model-parallelism","training-optimization","inference-optimization"]) {
+for (const id of ["stack","memory-precision","prefill-decode","gpu-links","ai-software-stack","model-parallelism","training-optimization","inference-optimization","gpu-packages","slurm-cluster","cluster-optimization"]) {
   mounted[id] = scenes.mount(scenes.lessons[id]);
   $("main").insertBefore(mounted[id].section, $("lesson-navigation"));
 }
@@ -909,6 +911,9 @@ const lessons = [
   mounted["model-parallelism"],
   mounted["training-optimization"],
   mounted["inference-optimization"],
+  mounted["gpu-packages"],
+  mounted["slurm-cluster"],
+  mounted["cluster-optimization"],
   {id:"cookbook", title:"Learning Cookbook", goal:"Use a repeatable lesson template for CPU, GPU, HPC, and AI infrastructure."},
 ];
 
@@ -1123,9 +1128,10 @@ const groups = [
   ["AI requests & drivers",byId(["openbot","gpu","stack"])],
   ["GPU generations & technology",byId(["products","memory-precision","prefill-decode","gpu-links"])],
   ["AI stack, parallelism & optimization",byId(["ai-software-stack","model-parallelism","training-optimization","inference-optimization"])],
+  ["Clusters at scale",byId(["gpu-packages","slurm-cluster","cluster-optimization"])],
   ["Reference",byId(["cookbook"])],
 ];
-const aiStackGroup = groups.find(([name]) => name.startsWith("AI stack"))[1];
+const aiStackGroup = groups.filter(([name]) => name.startsWith("AI stack") || name.startsWith("Clusters")).flatMap(([, members]) => members);
 function trackOf(lesson) {
   if (lesson.id === "cookbook") return "reference";
   return aiStackGroup.includes(lesson) ? "ai-stack" : "foundations";

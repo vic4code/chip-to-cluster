@@ -71,6 +71,11 @@ const examples = [
   ["model-parallelism", [1, 2, 5], blocks("node0", "node1")],
   ["training-optimization", [1, 2, 4], blocks("node0", "node1")],
   ["inference-optimization", [1, 4, 5], blocks("router", "prefill", "decode")],
+  ["gpu-packages", [1, 2], blocks("left-sub", "right-sub")],
+  ["gpu-packages", [3], blocks("left-board", "right-board")],
+  ["gpu-packages", [4], blocks("left-floor", "right-floor")],
+  ["slurm-cluster", [1, 5], blocks("nodeA", "nodeB", "nodeC", "leaf")],
+  ["cluster-optimization", [1, 2], blocks("n0", "n1", "rail0")],
 ];
 try {
   const page = await browser.newPage({viewport: {width: 1440, height: 900}, reducedMotion: "reduce"});
