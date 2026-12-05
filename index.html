@@ -1177,6 +1177,7 @@ function buildCoach(lesson, heading, canvas, explanation) {
     const list = make("ul");
     lesson.learnItems = meta.learn.map(([text, at]) => {
       const item = make("li", null, text);
+      item.append(make("span", "visually-hidden"));
       item.dataset.at = at;
       list.append(item);
       return item;
@@ -1212,7 +1213,10 @@ function syncCoach(lesson, index) {
   lesson.keyIdea.hidden = ownNote || !idea;
   if (idea) lesson.keyIdea.lastChild.textContent = idea;
 
-  // What changed: compare with the state seen on the previous step.
+  // What changed: compare with the state seen on the previous step. A toggle changes the state
+  // without changing the step, so the history from other toggle values is dropped.
+  if (lesson.coachIndex === index && lesson.seen.has(index) && JSON.stringify(lesson.seen.get(index)) !== JSON.stringify(pairs)) lesson.seen = new Map();
+  lesson.coachIndex = index;
   lesson.seen.set(index, pairs);
   const before = index > 0 ? lesson.seen.get(index - 1) : null;
   const list = lesson.changed.querySelector("ul");
@@ -1235,6 +1239,7 @@ function syncCoach(lesson, index) {
   for (const item of lesson.learnItems ?? []) {
     const ticked = done || index >= Number(item.dataset.at);
     item.dataset.done = String(ticked);
+    item.querySelector(".visually-hidden").textContent = ticked ? " (covered)" : " (not yet)";
   }
 }
 
@@ -1578,7 +1583,7 @@ function routeChapter() {
   }
   const lesson = lessons.find((item) => item.id === target) ?? lessons[0];
   const changed = activeLesson !== lesson;
-  if (changed) { stopGpu(); menu(false); }
+  if (changed) { stopGpu(); menu(false); scenes.setPaused(false); }
   activeLesson = lesson;
   document.querySelectorAll(".top-links a[data-route]").forEach((link) => {
     const selected = link.dataset.route === trackOf(lesson);
@@ -1629,12 +1634,13 @@ if ("ResizeObserver" in window) {
   for (const id of toolkitScenes) watcher.observe($(id));
 }
 document.addEventListener("keydown",(event) => {
-  if (searchBox.open || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey ||
-      event.target.closest("button,a,input,summary,select,textarea,[contenteditable]")) return;
+  if (searchBox.open || event.repeat || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey ||
+      event.target.closest("input,select,textarea,[contenteditable]")) return;
   const replay = activeLesson?.scene?.querySelector(".sa-replay");
   if (!replay) return;
+  const onControl = event.target.closest("button,a,summary");
   if (event.key === "r" || event.key === "R") { event.preventDefault(); replay.click(); }
-  if (event.key === " ") { event.preventDefault(); scenes.setPaused(!scenes.isPaused()); }
+  if (event.key === " " && !onControl) { event.preventDefault(); scenes.setPaused(!scenes.isPaused()); }
 });
 document.addEventListener("keydown",(event) => {
   if (searchBox.open || !activeLesson.getSteps || !["ArrowLeft","ArrowRight"].includes(event.key) ||

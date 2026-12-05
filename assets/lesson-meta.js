@@ -67,7 +67,7 @@
     products: {
       minutes: 4, level: "Beginner",
       metrics: ["Model", "Memory", "Weights alone"],
-      learn: [["Name the main NVIDIA and AMD data-center GPUs", 0], ["Check whether 70B FP16 weights fit on one GPU", 0], ["Turn memory size into a device count", 1]],
+      learn: [["Name the main NVIDIA and AMD data-center GPUs", 0], ["Check whether 70B FP16 weights fit on one GPU", 0], ["Turn memory size into a device count", 0]],
       ideas: ["Weights alone set a floor: 70B parameters × 2 bytes ≈ 140 GB, before the KV cache and workspace."],
     },
     "memory-precision": {

@@ -122,7 +122,7 @@ $$\text{硬體嶺點（Arithmetic Intensity 門檻）} = \frac{\text{峰值算�
 | --- | --- | --- | --- |
 | **卡內 HBM** | 5,000 – 8,000 GB/s | **~0.13 – 0.2 ms** | 單卡矩陣計算與 KV 讀取 |
 | **節點內 NVLink + NVSwitch**（H100 / B200） | 每卡 450 / 900 GB/s 單向（雙向 0.9 / 1.8 TB/s）；經 NVSwitch，**任兩張卡之間都拿得到全頻寬** | **~1 – 2 ms** | **Tensor Parallelism (TP)**、單機內 EP |
-| **節點內 xGMI / Infinity Fabric**（MI300X / MI355X 8 卡） | **全互連 mesh**：每對 GPU 只有 1 條直連，MI300X 每條約 64 GB/s 單向（AMD 規格 128 GB/s 雙向；7 條合計 896 GB/s 雙向），MI355X 每條 153.6 GB/s 雙向 | 單一對卡點對點 **~16 ms**；集合通訊同時用滿 7 條時約 **~2 ms** | TP（靠 RCCL 同時用滿所有連結）、單機內 EP |
+| **節點內 xGMI / Infinity Fabric**（MI300X / MI355X 8 卡） | **全互連 mesh**：每對 GPU 只有 1 條直連，MI300X 每條約 64 GB/s 單向（AMD 規格 128 GB/s 雙向；7 條合計 896 GB/s 雙向），MI355X 每條 153.6 GB/s 雙向 | MI300X 單一對卡點對點 **~16 ms**（MI355X 約 13 ms）；集合通訊同時用滿 7 條時約 **~2 ms** | TP（靠 RCCL 同時用滿所有連結）、單機內 EP |
 | **跨節點 400G/800G RDMA (IB / RoCEv2)** | 50 – 100 GB/s（單埠） | **~10 – 20 ms** | **Pipeline Parallelism (PP)**、**DP/FSDP**、PD 分離 KV 傳輸 |
 | **一般 PCIe Gen5 x16** | ~64 GB/s（實測常 ~50 GB/s） | **~20 ms** | Host ↔ GPU 資料搬運（絕不該讓 TP 誤退回走 PCIe！） |
 

@@ -111,10 +111,46 @@ await check("Coach layer: chips, metric cards, key idea, what changed, checklist
   assert(await page.evaluate(() => document.documentElement.classList.contains("sa-paused")), "paused class");
   await page.keyboard.press(" ");
   assert(await page.locator("#prefill-decode .sa-pause").getAttribute("aria-pressed") === "false", "Space resumes");
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(1800);
+  const running = () => page.$eval("#prefill-decode svg", (svg) => svg.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length);
+  assert(await running() === 0, "step animation has finished before replay");
+  await page.locator("#prefill-decode .controls button", { hasText: "Back" }).focus();
   await page.keyboard.press("r");
   assert(page.url().endsWith("#/prefill-decode/2"), "R keeps the step");
-  assert(await page.$eval("#prefill-decode svg", (svg) => svg.querySelectorAll(".sa-changed").length) > 0, "R replays the step's change highlights");
+  assert(await running() > 0, "R (even with focus on a button) restarts the step's animation");
+  // Pausing never hides the next step: moving on resumes.
+  await page.locator("body").click({ position: { x: 5, y: 300 } });
+  await page.keyboard.press(" ");
+  await page.keyboard.press("ArrowRight");
+  await page.waitForURL("**/#/prefill-decode/3");
+  assert(await page.locator("#prefill-decode .sa-pause").getAttribute("aria-pressed") === "false", "a new step resumes the animation");
+  assert(await page.locator("#prefill-decode .learn-card li").first().textContent().then((t) => t.includes("(covered)")), "checklist state is announced");
+});
+
+await check("Coach metric cards: every card visible, labels ≥ 11 px, clear of Replay/Pause at all widths", async (page) => {
+  for (const width of [320, 390, 667, 844, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: width < 700 ? 844 : 900 });
+    for (const id of ["prefill-decode", "gpu-links", "memory-precision", "inference-optimization", "cpu", "products"]) {
+      await open(page, id + (id === "products" ? "/1" : "/2"));
+      const issues = await page.evaluate((id) => {
+        const sec = document.getElementById(id), strip = sec.querySelector(".metric-strip"), out = [];
+        const sb = strip.getBoundingClientRect();
+        for (const m of strip.querySelectorAll(".metric")) {
+          const b = m.getBoundingClientRect();
+          if (b.right > sb.right + 1 || b.bottom > sb.bottom + 1 || b.right > innerWidth || b.left < 0) out.push("clipped card");
+          for (const t of m.querySelectorAll("dt, dd")) if (parseFloat(getComputedStyle(t).fontSize) < 11) out.push("label < 11px");
+          const dt = m.querySelector("dt");
+          if (dt.scrollWidth > dt.clientWidth + 1) out.push("label cut off");
+        }
+        for (const t of sec.querySelectorAll(".sa-scene-tools button")) {
+          const b = t.getBoundingClientRect();
+          if (b.left < sb.right && b.right > sb.left && b.top < sb.bottom && b.bottom > sb.top) out.push("covers Replay/Pause");
+        }
+        return [...new Set(out)];
+      }, id);
+      assert(!issues.length, `${width}px ${id}: ${issues.join(", ")}`);
+    }
+  }
 });
 
 await check("Retired Security lesson links open the course start instead of a random step", async (page) => {

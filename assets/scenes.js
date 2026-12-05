@@ -860,12 +860,14 @@
     }
 
     function select(index, animate) {
+      setPaused(false); // a new step always plays; Pause only holds the current one
       step = Math.max(0, Math.min(def.steps.length - 1, index));
       stepButtons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === step)));
       render(animate);
     }
 
     replay.addEventListener("click", () => {
+      setPaused(false);
       if (scene.before) scene.prev = scene.before;
       render(true);
     });
