@@ -15,8 +15,8 @@ if (!base) {
   base = `http://127.0.0.1:${server.address().port}/`;
 }
 
-const NEW = ["stack", "memory-precision", "prefill-decode", "gpu-links", "trust-boundaries", "access-control", "data-protection", "incident-response", "rag-isolation"];
-const ALL = ["cpu", "context-switch", "openbot", "gpu", "stack", "products", "memory-precision", "prefill-decode", "gpu-links", "trust-boundaries", "access-control", "data-protection", "incident-response", "rag-isolation"];
+const NEW = ["stack", "memory-precision", "prefill-decode", "gpu-links", "ai-software-stack", "model-parallelism", "training-optimization", "inference-optimization"];
+const ALL = ["cpu", "context-switch", "openbot", "gpu", "stack", "products", "memory-precision", "prefill-decode", "gpu-links", "ai-software-stack", "model-parallelism", "training-optimization", "inference-optimization"];
 const results = [];
 const engine = process.env.COURSE_BROWSER === "webkit" ? webkit : chromium;
 const browser = await engine.launch();
@@ -66,15 +66,16 @@ const calloutText = (page, id, key) => page.$eval(`#${id} .visual-cell`, (cell, 
 // The notebooks share one route and step model across the diagram, code and navigation.
 await check("Notebook tracks, search and context match the selected lesson", async (page) => {
   await open(page, "cpu/1");
-  await page.getByRole("navigation", { name: "Site" }).getByText("Security").click();
-  assert(await page.locator(".top-links [aria-current=page]").textContent() === "Security", "security entry");
+  await page.getByRole("navigation", { name: "Site" }).getByText("AI Stack").click();
+  assert(await page.locator(".top-links [aria-current=page]").textContent() === "AI Stack", "ai-stack entry");
   await page.keyboard.press("/");
   await page.getByRole("searchbox").fill("no such topic");
   assert(await page.locator("#search-empty").isVisible(), "empty search");
   await page.getByRole("searchbox").fill("prefill");
+  await page.locator("#search-results a").first().filter({ hasText: "Prefill and decode" }).waitFor();
   await page.getByRole("searchbox").press("Enter");
   await page.waitForURL("**/#/prefill-decode/1");
-  assert(await page.locator(".top-links [aria-current=page]").textContent() === "System", "track follows search");
+  assert(await page.locator(".top-links [aria-current=page]").textContent() === "Systems", "track follows search");
   assert(!await page.locator("#lesson-search").isVisible(), "search closes");
   await page.keyboard.press("ArrowRight");
   await page.waitForURL("**/#/prefill-decode/2");
@@ -82,8 +83,86 @@ await check("Notebook tracks, search and context match the selected lesson", asy
   assert(await page.locator(".course-group", { has: page.locator("a[aria-current=page]") }).locator(".group-count").textContent() === "1/4", "group progress");
 });
 
+await check("Coach layer: chips, metric cards, key idea, what changed, checklist, pause and replay keys", async (page) => {
+  for (const id of ALL.concat(["products"])) {
+    await open(page, id + "/1");
+    const chips = await page.locator(`#${id} .lesson-chips .chip`).count();
+    assert(chips === 3, id + " lesson chips: " + chips);
+    const learn = await page.locator(`#${id} .learn-card li`).count();
+    assert(learn >= 3, id + " learn items: " + learn);
+    const metrics = await page.$$eval(`#${id} .metric`, (els) => els.map((m) => [m.querySelector("dt").textContent, m.querySelector("dd").textContent]));
+    const state = await readout(page, id);
+    assert(metrics.length >= 1 && metrics.every(([k, v]) => state[k] === v), id + " metric cards mirror the live state");
+    const idea = await page.locator(`#${id} .key-idea`).isVisible();
+    const note = await page.locator(`#${id} .sa-notice`).isVisible().catch(() => false);
+    assert(idea !== note, id + " exactly one key-idea box");
+  }
+  await open(page, "prefill-decode/1");
+  assert(!await page.locator("#prefill-decode .what-changed").isVisible(), "no diff on the first step");
+  assert(await page.locator('#prefill-decode .learn-card li[data-done="true"]').count() === 0, "nothing ticked at step 1");
+  await page.locator("#prefill-decode .controls .primary").click();
+  await page.waitForURL("**/#/prefill-decode/2");
+  const changed = await page.$$eval("#prefill-decode .what-changed li", (els) => els.map((li) => li.dataset.sign + li.textContent));
+  assert(changed.some((c) => c.startsWith("~Phase: Prefill")), "what changed lists the new phase: " + changed.join(" | "));
+  assert(await page.locator('#prefill-decode .learn-card li[data-done="true"]').count() === 1, "KV item ticked at step 2");
+  await page.locator("body").click({ position: { x: 5, y: 300 } });
+  await page.keyboard.press(" ");
+  assert(await page.locator("#prefill-decode .sa-pause").getAttribute("aria-pressed") === "true", "Space pauses");
+  assert(await page.evaluate(() => document.documentElement.classList.contains("sa-paused")), "paused class");
+  await page.keyboard.press(" ");
+  assert(await page.locator("#prefill-decode .sa-pause").getAttribute("aria-pressed") === "false", "Space resumes");
+  await page.waitForTimeout(1800);
+  const running = () => page.$eval("#prefill-decode svg", (svg) => svg.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length);
+  assert(await running() === 0, "step animation has finished before replay");
+  await page.locator("#prefill-decode .controls button", { hasText: "Back" }).focus();
+  await page.keyboard.press("r");
+  assert(page.url().endsWith("#/prefill-decode/2"), "R keeps the step");
+  assert(await running() > 0, "R (even with focus on a button) restarts the step's animation");
+  // Pausing never hides the next step: moving on resumes.
+  await page.locator("body").click({ position: { x: 5, y: 300 } });
+  await page.keyboard.press(" ");
+  await page.keyboard.press("ArrowRight");
+  await page.waitForURL("**/#/prefill-decode/3");
+  assert(await page.locator("#prefill-decode .sa-pause").getAttribute("aria-pressed") === "false", "a new step resumes the animation");
+  assert(await page.locator("#prefill-decode .learn-card li").first().textContent().then((t) => t.includes("(covered)")), "checklist state is announced");
+});
+
+await check("Coach metric cards: every card visible, labels ≥ 11 px, clear of Replay/Pause at all widths", async (page) => {
+  for (const width of [320, 390, 667, 844, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: width < 700 ? 844 : 900 });
+    for (const id of ["prefill-decode", "gpu-links", "memory-precision", "inference-optimization", "cpu", "products"]) {
+      await open(page, id + (id === "products" ? "/1" : "/2"));
+      const issues = await page.evaluate((id) => {
+        const sec = document.getElementById(id), strip = sec.querySelector(".metric-strip"), out = [];
+        const sb = strip.getBoundingClientRect();
+        for (const m of strip.querySelectorAll(".metric")) {
+          const b = m.getBoundingClientRect();
+          if (b.right > sb.right + 1 || b.bottom > sb.bottom + 1 || b.right > innerWidth || b.left < 0) out.push("clipped card");
+          for (const t of m.querySelectorAll("dt, dd")) if (parseFloat(getComputedStyle(t).fontSize) < 11) out.push("label < 11px");
+          const dt = m.querySelector("dt");
+          if (dt.scrollWidth > dt.clientWidth + 1) out.push("label cut off");
+        }
+        for (const t of sec.querySelectorAll(".sa-scene-tools button")) {
+          const b = t.getBoundingClientRect();
+          if (b.left < sb.right && b.right > sb.left && b.top < sb.bottom && b.bottom > sb.top) out.push("covers Replay/Pause");
+        }
+        return [...new Set(out)];
+      }, id);
+      assert(!issues.length, `${width}px ${id}: ${issues.join(", ")}`);
+    }
+  }
+});
+
+await check("Retired Security lesson links open the course start instead of a random step", async (page) => {
+  for (const hash of ["trust-boundaries/1", "access-control/2", "data-protection/3", "incident-response/4", "rag-isolation/3"]) {
+    await open(page, hash);
+    await page.waitForURL("**/#/cpu/1");
+    assert(!await page.locator("#cpu").isHidden(), hash + " shows lesson 01");
+  }
+});
+
 await check("Notebook header controls and step tags fit at phone and tablet widths", async (page) => {
-  await open(page, "data-protection/2");
+  await open(page, "ai-software-stack/2");
   for (const width of [320, 390, 681, 768, 844, 900, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     const failures = await page.evaluate(() => {
@@ -93,7 +172,7 @@ await check("Notebook header controls and step tags fit at phone and tablet widt
       for (const [i, box] of boxes.entries()) {
         if (box.right > innerWidth || boxes.slice(i + 1).some(other => box.left < other.right && box.right > other.left && box.top < other.bottom && box.bottom > other.top)) issues.push(visible[i].textContent);
       }
-      const panel = document.querySelector("#data-protection .panel");
+      const panel = document.querySelector("#ai-software-stack .panel");
       if (panel.querySelector(".sa-tag").getBoundingClientRect().bottom > panel.querySelector("h2").getBoundingClientRect().top) issues.push("step tag covers title");
       return issues;
     });
@@ -101,7 +180,7 @@ await check("Notebook header controls and step tags fit at phone and tablet widt
   }
 });
 
-await check("Notebook pseudocode follows deep links, models, and security outcomes", async (page) => {
+await check("Notebook pseudocode follows deep links, models, and vendor toggles", async (page) => {
   for (const id of ALL) {
     await open(page, id + "/2");
     const current = page.locator("#" + id + " .trace-lines [aria-current=step]");
@@ -112,25 +191,22 @@ await check("Notebook pseudocode follows deep links, models, and security outcom
       assert(await current.evaluate(el => el === el.parentNode.children[1]), id + " matches step 2");
     }
   }
-  await open(page, "data-protection/2");
-  await toggle(page, "data-protection", "Expired");
-  assert((await page.locator("#data-protection .trace-lines [aria-current=step]").textContent()).includes("no application data"), "blocked TLS trace");
-  await open(page, "trust-boundaries/5");
-  await toggle(page, "trust-boundaries", "Office network");
-  assert((await page.locator("#trust-boundaries .trace-lines [aria-current=step]").textContent()).includes("no_principal"), "office request has no verified principal");
-  await open(page, "incident-response/4");
-  await toggle(page, "incident-response", "Confirmed incident");
-  assert((await page.locator("#incident-response .trace-lines [aria-current=step]").textContent()).includes("revoke"), "confirmed incident trace");
+  await open(page, "ai-software-stack/2");
+  await toggle(page, "ai-software-stack", "AMD · ROCm");
+  assert((await page.locator("#ai-software-stack .trace-lines [aria-current=step]").textContent()).includes("aiter"), "AMD stack trace");
+  await open(page, "inference-optimization/1");
+  await toggle(page, "inference-optimization", "MXFP4");
+  assert((await page.locator("#inference-optimization .trace-lines [aria-current=step]").textContent()).includes("MXFP4"), "MXFP4 trace");
 });
 
 // A · Engineering
-await check("A1 lesson count: 14 lessons, numbered, Cookbook stays in Reference", async (page) => {
+await check("A1 lesson count: 13 lessons, numbered, Cookbook stays in Reference", async (page) => {
   await open(page, "cpu/1");
   const meta = await page.$$eval("[data-lesson] .lesson-meta", (els) => els.map((e) => e.textContent));
-  assert(meta.filter((m) => /Lesson \d\d \/ 14/.test(m)).length === 14, "expected 14 numbered lessons, got " + meta.join(";"));
+  assert(meta.filter((m) => /Lesson \d\d \/ 13/.test(m)).length === 13, "expected 13 numbered lessons, got " + meta.join(";"));
   const groups = await page.$$eval(".course-group", (gs) => gs.map((g) => g.querySelector("summary").textContent + ":" + g.querySelectorAll("a").length));
-  assert(groups.includes("Reference:1") && groups.some((g) => g.startsWith("Security") && g.endsWith(":5")), "groups " + groups);
-  assert((await page.textContent(".course-progress")).includes("0 / 14"), "progress total");
+  assert(groups.includes("Reference:1") && groups.some((g) => g.startsWith("AI stack") && g.endsWith(":4")), "groups " + groups);
+  assert((await page.textContent(".course-progress")).includes("0 / 13"), "progress total");
 });
 
 await check("A1 direct step URLs open the right step with matching text", async (page) => {
@@ -191,13 +267,13 @@ await check("A3 old 7-lesson links still open the same content", async (page) =>
 await check("A4 saved completion survives and new lessons count", async (page) => {
   await page.goto(base);
   await page.evaluate(() => localStorage.setItem("systems-anatomy.completed", JSON.stringify(["cpu", "gpu-technologies", "stack"])));
-  await page.goto(base + "#/rag-isolation/1");
+  await page.goto(base + "#/inference-optimization/1");
   await page.reload();
   await page.waitForFunction(() => document.querySelector(".course-progress"));
-  assert((await page.textContent(".course-progress")).includes("3 / 14"), "carried progress: " + await page.textContent(".course-progress"));
+  assert((await page.textContent(".course-progress")).includes("3 / 13"), "carried progress: " + await page.textContent(".course-progress"));
   assert(await page.$eval('a[href="#/memory-precision/1"]', (a) => a.dataset.complete) === "true", "legacy id mapped");
   await page.locator(".complete-button").click();
-  assert((await page.textContent(".course-progress")).includes("4 / 14"), "new lesson counts");
+  assert((await page.textContent(".course-progress")).includes("4 / 13"), "new lesson counts");
   await open(page, "cookbook");
   assert(await page.$eval(".complete-button", (b) => b.hidden), "cookbook not counted");
 });
@@ -241,11 +317,11 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }
   }, { viewport });
 }
 
-await check("A8 English only, fictional data labelled", async (page) => {
+await check("A8 English only, computing track rendered", async (page) => {
   await open(page, "cpu/1");
   const text = await page.evaluate(() => document.body.innerText);
   assert(!/[぀-ヿ㐀-鿿]/.test(text), "non-English characters found");
-  await open(page, "trust-boundaries/1");
+  await open(page, "ai-software-stack/1");
   assert((await page.textContent("main")).length > 0, "rendered");
 });
 
@@ -349,120 +425,60 @@ await check("Gate 9 interconnect: own memory, link separate, all-reduce 2 + 3 �
   assert(route[1] > route[3], "local read should move from HBM (front) to compute: " + route);
 });
 
-await check("Gate 1 trust and identity: no network trust, read allowed, edit denied", async (page) => {
-  await open(page, "trust-boundaries/2");
-  await toggle(page, "trust-boundaries", "Office network");
-  let r = await readout(page, "trust-boundaries");
-  assert(r["Identity verified by API"].startsWith("None"), "office network not trusted");
-  await page.locator("#trust-boundaries .steps button").nth(3).click();
-  r = await readout(page, "trust-boundaries");
-  assert(r["Store reached?"] === "No", "office request reached store");
-  await toggle(page, "trust-boundaries", "Internal service");
-  await page.locator("#trust-boundaries .steps button").nth(2).click();
-  assert((await readout(page, "trust-boundaries"))["Policy decision"].startsWith("Denied"), "service without grant denied");
-  const zone = await page.$eval("#trust-boundaries svg", (s) => [...s.querySelectorAll(".sa-zone-label")].map((t) => t.textContent));
-  assert(zone[0] === "Internal network" && !zone.includes("User device"), "service drawn in user device zone: " + zone);
-  for (const origin of ["Office network", "Internal service"]) {
-    await toggle(page, "trust-boundaries", origin);
-    await page.locator("#trust-boundaries .steps button").nth(2).click();
-    const s3 = await sceneHash(page, "trust-boundaries");
-    await page.locator("#trust-boundaries .steps button").nth(3).click();
-    assert(await sceneHash(page, "trust-boundaries") !== s3, origin + ": steps 3 and 4 look identical");
-    assert((await diagramText(page, "trust-boundaries")).includes("Store not contacted"), origin + ": boundary 2 not marked");
-  }
-  await open(page, "access-control/1");
-  const names = await page.$$eval("#access-control .steps button", (b) => b.map((x) => x.lastChild.textContent));
-  assert(names.join("|") === "Sign-in required|Signed in · read allowed|Signed in · edit denied", "step names " + names);
-  const decisions = [];
-  for (let n = 0; n < 3; n += 1) { await page.locator("#access-control .steps button").nth(n).click(); decisions.push((await readout(page, "access-control")).Decision); }
-  assert(decisions[0].startsWith("Sign-in required") && decisions[1] === "Read allowed" && decisions[2].startsWith("Edit denied"), decisions.join());
-  await toggle(page, "access-control", "Shown");
-  assert((await readout(page, "access-control")).Decision.startsWith("Edit denied"), "shown button grants nothing");
-  const r2 = await readout(page, "access-control");
-  assert(r2["Policy enforced by"].includes("Document API") && r2["Sign-in verified by"].includes("Sign-in service"), "who verifies / enforces");
+await check("Gate 10 AI software stack: CUDA vs ROCm 1:1 layers across all 5 steps", async (page) => {
+  await open(page, "ai-software-stack/2");
+  let r = await readout(page, "ai-software-stack");
+  assert(r["Key components"].includes("CUTLASS") && r["1:1 counterpart"].includes("AITER"), "NVIDIA fused layer");
+  await toggle(page, "ai-software-stack", "AMD · ROCm");
+  r = await readout(page, "ai-software-stack");
+  assert(r["Key components"].includes("Composable Kernel") && r["Key components"].includes("AITER"), "AMD fused layer");
+  await page.locator("#ai-software-stack .steps button").nth(2).click();
+  r = await readout(page, "ai-software-stack");
+  assert(r["Key components"].includes("hipBLASLt") && r["Key components"].includes("RCCL"), "AMD math/comm");
 });
 
-await check("Gate 2 data protection: transit to TLS termination, next hop separate, cert ≠ permission", async (page) => {
-  await open(page, "data-protection/2");
-  let r = await readout(page, "data-protection");
-  assert(r["In transit"].includes("browser → TLS termination"), "transit scope");
-  assert(r.Certificate.includes("binds the name to a public key") && r.CertificateVerify.includes("private key"), "certificate vs CertificateVerify");
-  await page.locator("#data-protection .steps button").nth(2).click();
-  r = await readout(page, "data-protection");
-  assert(r["Next hop"].startsWith("Separate"), "next hop separate");
-  await page.locator("#data-protection .steps button").nth(0).click();
-  await toggle(page, "data-protection", "Expired");
-  assert((await readout(page, "data-protection")).Certificate.includes("refused"), "expired stops");
-  // The failed state must hold on every later step, each step must name its skipped stage,
-  // and the certificate control must stay available to retry.
-  const expectSkipped = [null, "no application data sent", "never opened", "document never reached the service", "no write occurred"];
-  for (const choice of ["Expired", "Other name"]) {
-    await toggle(page, "data-protection", choice);
-    const seen = new Set();
-    for (let n = 1; n < 5; n += 1) {
-      await page.locator("#data-protection .steps button").nth(n).click();
-      const rr = await readout(page, "data-protection");
-      const svg = await diagramText(page, "data-protection");
-      const title = await page.$eval("#data-protection .explanation h2", (h) => h.textContent);
-      assert(rr["In transit"].startsWith("No connection") && rr["In use"] === "Document never reached the service", `${choice} step ${n + 1} leaked a connection`);
-      assert(!/plaintext|holds it as plain text|at rest · encrypted|service can read/i.test(svg + title), `${choice} step ${n + 1} shows data that never moved`);
-      assert(svg.includes(expectSkipped[n]) && title.includes(expectSkipped[n]), `${choice} step ${n + 1} does not name the skipped stage`);
-      assert(svg.includes("Connection refused") && svg.includes("Certificate rejected · no application data sent") && !svg.includes("TLS hello only"), `${choice} step ${n + 1} lost the refused state or the certificate-rejected label`);
-      if (n === 1) {
-        const body = await page.$eval("#data-protection .explanation .panel", (el) => el.textContent);
-        assert(body.includes("The browser received and rejected the server certificate before sending the request.") && !/Only the TLS hello/.test(body), `${choice} step 2 text`);
-      }
-      seen.add(await sceneHash(page, "data-protection"));
-      assert(await page.locator("#data-protection .sa-toggle").isVisible(), "certificate control hidden on step " + (n + 1));
-    }
-    assert(seen.size === 4, `${choice}: denied steps 2–5 are not visually distinct`);
-  }
-  await toggle(page, "data-protection", "Expired");
-  await toggle(page, "data-protection", "Valid");
-  assert((await readout(page, "data-protection"))["At rest"] === "Encrypted on disk", "retry works");
-  await toggle(page, "data-protection", "Other name");
-  assert((await readout(page, "data-protection"))["At rest"] === "No write occurred", "other name holds at last step");
+await check("Gate 11 model & data parallelism: DDP vs FSDP, TP intra-node, PP/CP/EP", async (page) => {
+  await open(page, "model-parallelism/1");
+  let r = await readout(page, "model-parallelism");
+  assert(r["Parallel dimension"].includes("DDP"), "DDP default");
+  await toggle(page, "model-parallelism", "ZeRO-3 / FSDP");
+  r = await readout(page, "model-parallelism");
+  assert(r["Collective primitive"].includes("All-Gather"), "FSDP collective");
+  await page.locator("#model-parallelism .steps button").nth(1).click();
+  r = await readout(page, "model-parallelism");
+  assert(r["Recommended domain"].includes("NVLink"), "TP inside node");
+  await toggle(page, "model-parallelism", "AMD · xGMI");
+  r = await readout(page, "model-parallelism");
+  assert(r["Recommended domain"].includes("Infinity Fabric"), "AMD xGMI");
+  await page.locator("#model-parallelism .steps button").nth(4).click();
+  r = await readout(page, "model-parallelism");
+  assert(r["Collective primitive"].includes("All-to-All") && r["Collective primitive"].includes("rocSHMEM"), "MoE EP");
 });
 
-await check("Gate 3 incident response: event → review → decision, owner, safe log fields", async (page) => {
-  await open(page, "incident-response/1");
-  let r = await readout(page, "incident-response");
-  assert(r["Alert status"] === "No alert", "one denial is not an incident");
-  assert(r["Log fields"].includes("user-7f3a") && r["Log fields"].includes("req-5c21"), "fields");
-  assert(!/token\s*[:=]|eyJ/i.test(r["Log fields"]), "no tokens in log");
-  await page.locator("#incident-response .steps button").nth(1).click();
-  assert((await readout(page, "incident-response"))["Alert status"] === "Under review", "under review");
-  await page.locator("#incident-response .steps button").nth(2).click();
-  assert((await readout(page, "incident-response"))["Alert status"] === "Expected activity", "expected");
-  await toggle(page, "incident-response", "Confirmed incident");
-  r = await readout(page, "incident-response");
-  assert(r["Alert status"] === "Confirmed incident" && r.Recovery.startsWith("Not yet"), "confirmed, not recovered");
-  await page.locator("#incident-response .steps button").nth(4).click();
-  r = await readout(page, "incident-response");
-  assert(r.Owner.startsWith("Rae Kim") && r["Alert status"].startsWith("Recovered (verified)"), "owner verifies recovery");
+await check("Gate 12 training optimization: NeMo vs Primus, BF16 vs FP8/FP4 with FP32 master", async (page) => {
+  await open(page, "training-optimization/4");
+  let r = await readout(page, "training-optimization");
+  assert(r["Active strategy"].includes("BF16") && r["Master weights"].includes("FP32"), "BF16 baseline");
+  await toggle(page, "training-optimization", "FP8 / FP4");
+  r = await readout(page, "training-optimization");
+  assert(r["Active strategy"].includes("FP8 / FP4"), "low-precision training");
+  await toggle(page, "training-optimization", "AMD · ROCm Primus");
+  await page.locator("#training-optimization .steps button").nth(4).click();
+  r = await readout(page, "training-optimization");
+  assert(r["Training stack"].includes("Primus"), "AMD Primus suite");
 });
 
-await check("Gate 4 RAG: only eligible chunks reach the model; revoke clears sources", async (page) => {
-  for (const who of ["Ava", "Ari", "Ben"]) {
-    await open(page, "rag-isolation/5");
-    await toggle(page, "rag-isolation", who);
-    const r = await readout(page, "rag-isolation");
-    const tenant = who === "Ben" ? "H-" : "L-";
-    const context = r["Model context"];
-    assert(!context.split(", ").some((id) => /^[LH]-/.test(id) && !id.startsWith(tenant)), who + " cross-tenant chunk in context: " + context);
-    if (who === "Ari") assert(r["Cited sources"] === "No accessible sources", "restricted user gets no sources");
-    if (who === "Ava") assert(context === "L-1, L-2" && !context.includes("L-3"), "Ava context " + context);
-  }
-  await open(page, "rag-isolation/1");
-  const ranks = (await diagramText(page, "rag-isolation")).match(/top match #\d/g);
-  assert(ranks && ranks.sort().join() === "top match #1,top match #2,top match #3", "Harbor ranks " + ranks);
-  await open(page, "rag-isolation/6");
-  await toggle(page, "rag-isolation", "Ava");
-  await toggle(page, "rag-isolation", "Revoked");
-  const r = await readout(page, "rag-isolation");
-  assert(r["Cited sources"] === "No accessible sources" && r.Cache.includes("cleared"), "revocation");
-  const svg = await diagramText(page, "rag-isolation");
-  assert(!svg.includes("Launch window opens"), "cached quote still visible");
+await check("Gate 13 inference optimization: NVFP4 vs MXFP4, TRT-LLM/Dynamo vs Quark/AITER/SGLang", async (page) => {
+  await open(page, "inference-optimization/1");
+  let r = await readout(page, "inference-optimization");
+  assert(r["Quantization format"].includes("NVFP4") && r["Quantization format"].includes("16 elements"), "NVFP4 spec");
+  await toggle(page, "inference-optimization", "MXFP4");
+  r = await readout(page, "inference-optimization");
+  assert(r["Quantization format"].includes("MXFP4") && r["Quantization format"].includes("32 elements") && r["Scale & hardware"].includes("E8M0"), "MXFP4 spec");
+  await toggle(page, "inference-optimization", "AMD · Quark");
+  await page.locator("#inference-optimization .steps button").nth(3).click();
+  r = await readout(page, "inference-optimization");
+  assert(r["KV transfer / cache"].includes("Mooncake"), "AMD PD transfer");
 });
 
 // Readability (QA A7, Tech Lead): measured from the real screen transform of every label.
@@ -513,7 +529,7 @@ await check("Sweep: every label ≥ 11 px, no stacked markers, no label running 
 }, { viewport: { width: 900, height: 844 } });
 
 for (const viewport of [[1024, 768], [1100, 800], [1200, 800], [1280, 800], [1366, 768], [1440, 900], [1680, 1050], [1920, 1080]].map(([width, height]) => ({ width, height }))) {
-  await check(`Desktop ${viewport.width}×${viewport.height}: every label ≥ 11 px and on its block, every step of lessons 01–14`, async (page) => {
+  await check(`Desktop ${viewport.width}×${viewport.height}: every label ≥ 11 px and on its block, every step of lessons 01–13`, async (page) => {
     const bad = [];
     for (const id of ALL) {
       await open(page, id + "/1");
@@ -542,10 +558,10 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }
         for (const o of m.overlaps) bad.push(`${id}/${n}: ${o}`);
       }
     }
-    await open(page, "data-protection/2");
-    await toggle(page, "data-protection", "Expired");
+    await open(page, "ai-software-stack/2");
+    await toggle(page, "ai-software-stack", "AMD · ROCm");
     await page.waitForTimeout(120);
-    for (const o of (await page.evaluate(measureLesson, "data-protection")).overlaps) bad.push(`data-protection Expired: ${o}`);
+    for (const o of (await page.evaluate(measureLesson, "ai-software-stack")).overlaps) bad.push(`ai-software-stack AMD: ${o}`);
     assert(!bad.length, bad.join("; "));
   }, { viewport, reducedMotion: "reduce" }); // reduced motion: packets and the thread tag at rest
 }
@@ -576,7 +592,7 @@ for (const viewport of [{ width: 1200, height: 800 }, { width: 1440, height: 900
 // Short desktop windows keep the clicked control in place: no scroll-to-diagram (only touch screens).
 await check("Desktop 1280×500: Next and step dots do not scroll the page", async (page) => {
   const moved = [];
-  for (const id of ["stack", "prefill-decode", "trust-boundaries"]) {
+  for (const id of ["stack", "prefill-decode", "inference-optimization"]) {
     await open(page, id + "/1");
     const next = page.locator(`#${id} .controls .primary`);
     await next.scrollIntoViewIfNeeded();
@@ -621,11 +637,11 @@ for (const width of [390, 681, 844, 1024, 1440]) {
       const [markers, items] = await markerBalance(page, id);
       if (markers !== items) bad.push(`${id}: ${markers} markers, ${items} legend items`);
     }
-    await open(page, "data-protection/2");
-    await toggle(page, "data-protection", "Expired");
+    await open(page, "inference-optimization/1");
+    await toggle(page, "inference-optimization", "MXFP4");
     await page.waitForTimeout(80);
-    const [m, i] = await markerBalance(page, "data-protection");
-    if (m !== i) bad.push(`data-protection Expired: ${m} markers, ${i} legend items`);
+    const [m, i] = await markerBalance(page, "inference-optimization");
+    if (m !== i) bad.push(`inference-optimization MXFP4: ${m} markers, ${i} legend items`);
     assert(!bad.length, bad.join("; "));
   }, { viewport: { width, height: width === 844 ? 390 : 900 } });
 }
@@ -664,7 +680,7 @@ await check("Labels stay at 11 px after widening, a step change, then shrinking 
 }, { viewport: { width: 332, height: 844 } });
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 667, height: 375 }, { width: 844, height: 390 }]) {
-  await check(`Phone ${viewport.width}×${viewport.height}: after Next and after Back, ≥ 80% of the diagram is visible above the sticky bar in all 14 lessons`, async (page) => {
+  await check(`Phone ${viewport.width}×${viewport.height}: after Next and after Back, ≥ 80% of the diagram is visible above the sticky bar in all 13 lessons`, async (page) => {
     const hidden = [];
     const share = (id) => page.$eval(`#${id} .visual-cell`, (cell) => {
       const box = (cell.querySelector("svg") ?? cell).getBoundingClientRect();

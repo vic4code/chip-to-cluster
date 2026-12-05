@@ -5,7 +5,7 @@ created: YYYY-MM-DD
 updated: YYYY-MM-DD
 tags:
   - learning
-track: systems | gpu | security
+track: systems | gpu | hpc | ai-stack
 level: foundation | intermediate | applied
 ---
 

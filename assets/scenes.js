@@ -27,6 +27,20 @@
   const DESK_PX = 12.4;
   // Below this drawing width the lesson switches to its portrait layout (rotated or compactViewBox).
   const NARROW = 560;
+  // Scene clock: stops while the learner pauses the animation (Space or the Pause button).
+  const clock = { paused: false, since: 0, hidden: 0 };
+  const sceneNow = () => performance.now() - clock.hidden - (clock.paused ? performance.now() - clock.since : 0);
+  function setPaused(paused) {
+    if (paused === clock.paused) return;
+    if (paused) clock.since = performance.now();
+    else clock.hidden += performance.now() - clock.since;
+    clock.paused = paused;
+    document.documentElement.classList.toggle("sa-paused", paused);
+    document.querySelectorAll(".sa-pause").forEach((button) => {
+      button.setAttribute("aria-pressed", String(paused));
+      button.textContent = paused ? "▶ Resume" : "❚❚ Pause";
+    });
+  }
   const resolve = (value, ctx) => (typeof value === "function" ? value(ctx) : value);
 
   function svg(tag, attrs = {}, parent) {
@@ -404,8 +418,9 @@
       if (!animate || !length) { if (keep) place(1); else dot.remove(); return; }
       place(0);
       dot.style.opacity = delay ? "0" : "1";
-      const start = performance.now() + delay;
-      const tick = (now) => {
+      const start = sceneNow() + delay;
+      const tick = () => {
+        const now = sceneNow();
         const t = Math.min(1, Math.max(0, (now - start) / duration));
         if (now >= start) dot.style.opacity = "1";
         const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -550,7 +565,15 @@
     const replay = html("button", "sa-replay", "↻ Replay step");
     replay.type = "button";
     replay.setAttribute("aria-label", "Replay this step's animation");
-    sceneHost.append(replay, status);
+    replay.title = "Replay (R)";
+    const pause = html("button", "sa-pause", "❚❚ Pause");
+    pause.type = "button";
+    pause.title = "Pause or resume the animation (Space)";
+    pause.setAttribute("aria-pressed", String(clock.paused));
+    pause.addEventListener("click", () => setPaused(!clock.paused));
+    const tools = html("div", "sa-scene-tools");
+    tools.append(replay, pause);
+    sceneHost.append(tools, status);
     if (def.legend) {
       const legend = html("div", "sa-legend");
       for (const [label, color] of def.legend) {
@@ -837,12 +860,14 @@
     }
 
     function select(index, animate) {
+      setPaused(false); // a new step always plays; Pause only holds the current one
       step = Math.max(0, Math.min(def.steps.length - 1, index));
       stepButtons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === step)));
       render(animate);
     }
 
     replay.addEventListener("click", () => {
+      setPaused(false);
       if (scene.before) scene.prev = scene.before;
       render(true);
     });
@@ -885,5 +910,5 @@
     };
   }
 
-  window.SystemsAnatomyScenes = { mount, declutter, stackMarkers, lineQuads, quadDistance, shrinkQuad, quadPoints, P, iso, place, lessons: {} };
+  window.SystemsAnatomyScenes = { setPaused, isPaused: () => clock.paused, mount, declutter, stackMarkers, lineQuads, quadDistance, shrinkQuad, quadPoints, P, iso, place, lessons: {} };
 })();
