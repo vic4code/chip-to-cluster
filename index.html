@@ -1050,7 +1050,7 @@ function revealScene(lesson) {
   const box = drawing.getBoundingClientRect();
   const bottom = innerHeight - (phone.matches ? 64 : 0);
   const visible = Math.max(0, Math.min(box.bottom, bottom) - Math.max(box.top, 0));
-  if (visible < box.height * 0.8) lesson.scene.scrollIntoView({ block: "start", behavior: motion.matches ? "auto" : "smooth" });
+  if (visible < box.height * 0.9) lesson.scene.scrollIntoView({ block: "start", behavior: motion.matches ? "auto" : "smooth" });
 }
 
 function makeControls(lesson) {
@@ -1147,8 +1147,8 @@ function buildCoach(lesson, heading, canvas, explanation) {
 
   lesson.metrics = make("dl", "metric-strip");
   lesson.metrics.setAttribute("aria-label", "Key numbers for this step");
-  if (lesson.scene.classList.contains("sa-canvas")) lesson.scene.prepend(lesson.metrics);
-  else canvas.insertBefore(lesson.metrics, lesson.scene);
+  lesson.visual = canvas;
+  placeMetrics(lesson);
 
   lesson.keyIdea = make("div", "key-idea");
   lesson.keyIdea.append(make("strong", null, "Key idea"), make("span"));
@@ -1187,6 +1187,15 @@ function buildCoach(lesson, heading, canvas, explanation) {
   }
   lesson.seen = new Map();
 }
+
+// Wide screens: metric cards share the diagram's top band with Replay and Pause. Narrower screens:
+// they sit above the diagram box, so scrolling the diagram into view shows the drawing itself.
+const metricBand = matchMedia("(min-width: 1100px)");
+function placeMetrics(lesson) {
+  if (metricBand.matches && lesson.scene.classList.contains("sa-canvas")) lesson.scene.prepend(lesson.metrics);
+  else lesson.visual.insertBefore(lesson.metrics, lesson.scene);
+}
+metricBand.addEventListener("change", () => lessons.forEach((lesson) => { if (lesson.metrics) placeMetrics(lesson); }));
 
 function readState(lesson) {
   return [...$(lesson.id).querySelectorAll(".state-rows > div")].map((row) => [row.querySelector("dt").textContent, row.querySelector("dd").textContent]);
