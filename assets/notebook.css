@@ -12,7 +12,7 @@
   --mint: #f6d9ce;
 }
 .course-top { background: var(--paper); }
-.wordmark-icon { background: #2a292d; box-shadow: 0 1px 3px #28201f33; }
+.wordmark-icon { background: none; }
 .wordmark b { padding: 0 4px; border-radius: 4px; background: #f3cabc; }
 .top-links { gap: 6px; flex:1; }
 .top-links a, .top-links a[aria-current="page"] {
