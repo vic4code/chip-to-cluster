@@ -20,14 +20,18 @@ tags:
 
 # NVIDIA vs AMD：GPU 產品、HPC 平行運算、AI 軟體堆疊、訓練與推論最佳化完全筆記
 
-> **對應互動課程（Systems Anatomy 線上版）**
-> - Lesson 05：[CUDA, ROCm, and drivers](https://vic4code.github.io/systems-anatomy/#/stack/1)
-> - Lesson 06：[NVIDIA and AMD generations](https://vic4code.github.io/systems-anatomy/#/products/1)
-> - Lesson 07–09：[Memory & precision](https://vic4code.github.io/systems-anatomy/#/memory-precision/1) · [Prefill & decode](https://vic4code.github.io/systems-anatomy/#/prefill-decode/1) · [Two GPUs, one job](https://vic4code.github.io/systems-anatomy/#/gpu-links/1)
-> - **NEW Lesson 10**：[AI software stack: CUDA vs ROCm](https://vic4code.github.io/systems-anatomy/#/ai-software-stack/1)
-> - **NEW Lesson 11**：[Model & data parallelism: DP, TP, PP, CP, EP](https://vic4code.github.io/systems-anatomy/#/model-parallelism/1)
-> - **NEW Lesson 12**：[Training at scale: NeMo vs Primus](https://vic4code.github.io/systems-anatomy/#/training-optimization/1)
-> - **NEW Lesson 13**：[Inference serving: TRT-LLM & Dynamo vs ROCm](https://vic4code.github.io/systems-anatomy/#/inference-optimization/1)
+> **對應互動課程（Chip to Cluster 線上版）**
+> - Lesson 03–04：[Inside a GPU](https://vic4code.github.io/chip-to-cluster/#/gpu-cores/1) · [GPU memory](https://vic4code.github.io/chip-to-cluster/#/gpu-memory/1)（GPU 底層原理，詳見 [GPU-Foundations-Bottlenecks-Industry.md](GPU-Foundations-Bottlenecks-Industry.md)）
+> - Lesson 07：[CUDA, ROCm, and drivers](https://vic4code.github.io/chip-to-cluster/#/stack/1)
+> - Lesson 08–09：[NVIDIA and AMD generations](https://vic4code.github.io/chip-to-cluster/#/products/1) · [Decode a GPU product name](https://vic4code.github.io/chip-to-cluster/#/product-names/1)
+> - Lesson 10–13：[Memory & precision](https://vic4code.github.io/chip-to-cluster/#/memory-precision/1) · [Prefill & decode](https://vic4code.github.io/chip-to-cluster/#/prefill-decode/1) · [Two GPUs, one job](https://vic4code.github.io/chip-to-cluster/#/gpu-links/1) · [Where a GPU job waits](https://vic4code.github.io/chip-to-cluster/#/bottlenecks/1)
+> - Lesson 14：[AI software stack: CUDA vs ROCm](https://vic4code.github.io/chip-to-cluster/#/ai-software-stack/1)
+> - Lesson 15：[Model & data parallelism: DP, TP, PP, CP, EP](https://vic4code.github.io/chip-to-cluster/#/model-parallelism/1)
+> - Lesson 16：[Training at scale: NeMo vs Primus](https://vic4code.github.io/chip-to-cluster/#/training-optimization/1)
+> - Lesson 17：[Inference serving: TRT-LLM & Dynamo vs ROCm](https://vic4code.github.io/chip-to-cluster/#/inference-optimization/1)
+> - Lesson 18：[Choose an optimization: the trade-off map](https://vic4code.github.io/chip-to-cluster/#/optimization-playbook/1)
+> - Lesson 19–22：[From data center to one GPU lane](https://vic4code.github.io/chip-to-cluster/#/datacenter/1) 與 Clusters at scale（見 [GPU-Cluster-CUDA-Learning-Map.md](GPU-Cluster-CUDA-Learning-Map.md)）
+> - Lesson 23–25：[Who builds what](https://vic4code.github.io/chip-to-cluster/#/vendor-map/1) · [Benchmarks](https://vic4code.github.io/chip-to-cluster/#/benchmarks/1) · [Customer problems](https://vic4code.github.io/chip-to-cluster/#/customer-problems/1)
 >
 > **適用目標**：建立對 AMD／NVIDIA 產品與數字的工程直覺、吃透大型 HPC／平行運算與訓練／推論軟體堆疊，並對齊 **AMD Field Application Engineer – AI（HPC Centre of Excellence）類職缺**與雲端 AI Infra／SA 面試。
 >
@@ -479,5 +483,5 @@ flowchart LR
 ### 延伸閱讀（本 Repo 相關筆記與外部教材）
 - [The Ultra-Scale Playbook: Training LLMs on GPU Clusters](https://huggingface.co/spaces/nanotron/ultrascale-playbook)（Hugging Face nanotron 團隊）
 - [GPU 叢集與 CUDA / ROCm 生態學習地圖](GPU-Cluster-CUDA-Learning-Map.md)
-- [Systems Anatomy — CPU to GPU](Systems%20Anatomy%20-%20CPU%20to%20GPU.md)
+- [Chip to Cluster — CPU to GPU](Chip%20to%20Cluster%20-%20CPU%20to%20GPU.md)
 - [Learning Cookbook](Learning%20Cookbook.md)

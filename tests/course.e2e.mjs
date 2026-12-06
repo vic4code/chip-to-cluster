@@ -1,4 +1,4 @@
-// End-to-end checks for the Systems Anatomy course.
+// End-to-end checks for the Chip to Cluster course.
 // Usage: npm test            (serves this folder on a free port)
 //        node tests/course.e2e.mjs https://example.test/   (any served copy)
 import { chromium, webkit } from "playwright";
@@ -15,8 +15,8 @@ if (!base) {
   base = `http://127.0.0.1:${server.address().port}/`;
 }
 
-const NEW = ["stack", "memory-precision", "prefill-decode", "gpu-links", "ai-software-stack", "model-parallelism", "training-optimization", "inference-optimization", "gpu-packages", "slurm-cluster", "cluster-optimization"];
-const ALL = ["cpu", "context-switch", "openbot", "gpu", "stack", "products", "memory-precision", "prefill-decode", "gpu-links", "ai-software-stack", "model-parallelism", "training-optimization", "inference-optimization", "gpu-packages", "slurm-cluster", "cluster-optimization"];
+const NEW = ["gpu-cores", "gpu-memory", "stack", "product-names", "memory-precision", "prefill-decode", "gpu-links", "bottlenecks", "ai-software-stack", "model-parallelism", "training-optimization", "inference-optimization", "optimization-playbook", "datacenter", "gpu-packages", "slurm-cluster", "cluster-optimization", "vendor-map", "benchmarks", "customer-problems"];
+const ALL = ["cpu", "context-switch", "gpu-cores", "gpu-memory", "openbot", "gpu", "stack", "products", "product-names", "memory-precision", "prefill-decode", "gpu-links", "bottlenecks", "ai-software-stack", "model-parallelism", "training-optimization", "inference-optimization", "optimization-playbook", "datacenter", "gpu-packages", "slurm-cluster", "cluster-optimization", "vendor-map", "benchmarks", "customer-problems"];
 const results = [];
 const engine = process.env.COURSE_BROWSER === "webkit" ? webkit : chromium;
 const browser = await engine.launch();
@@ -80,7 +80,7 @@ await check("Notebook tracks, search and context match the selected lesson", asy
   await page.keyboard.press("ArrowRight");
   await page.waitForURL("**/#/prefill-decode/2");
   await page.locator(".complete-button").click();
-  assert(await page.locator(".course-group", { has: page.locator("a[aria-current=page]") }).locator(".group-count").textContent() === "1/4", "group progress");
+  assert(await page.locator(".course-group", { has: page.locator("a[aria-current=page]") }).locator(".group-count").textContent() === "1/6", "group progress (GPU generations & technology has 6 lessons)");
 });
 
 await check("Coach layer: chips, metric cards, key idea, what changed, checklist, pause and replay keys", async (page) => {
@@ -206,13 +206,13 @@ await check("Notebook pseudocode follows deep links, models, and vendor toggles"
 });
 
 // A · Engineering
-await check("A1 lesson count: 16 lessons, numbered, Cookbook stays in Reference", async (page) => {
+await check("A1 lesson count: 25 lessons, numbered, Cookbook stays in Reference", async (page) => {
   await open(page, "cpu/1");
   const meta = await page.$$eval("[data-lesson] .lesson-meta", (els) => els.map((e) => e.textContent));
-  assert(meta.filter((m) => /Lesson \d\d \/ 16/.test(m)).length === 16, "expected 16 numbered lessons, got " + meta.join(";"));
+  assert(meta.filter((m) => /Lesson \d\d \/ 25/.test(m)).length === 25, "expected 25 numbered lessons, got " + meta.join(";"));
   const groups = await page.$$eval(".course-group", (gs) => gs.map((g) => g.querySelector("summary").textContent + ":" + g.querySelectorAll("a").length));
-  assert(groups.includes("Reference:1") && groups.some((g) => g.startsWith("AI stack") && g.endsWith(":4")) && groups.some((g) => g.startsWith("Clusters at scale") && g.endsWith(":3")), "groups " + groups);
-  assert((await page.textContent(".course-progress")).includes("0 / 16"), "progress total");
+  assert(groups.includes("Reference:1") && groups.some((g) => g.startsWith("AI stack") && g.endsWith(":5")) && groups.some((g) => g.startsWith("CPU, GPU") && g.endsWith(":4")) && groups.some((g) => g.startsWith("Industry") && g.endsWith(":3")) && groups.some((g) => g.startsWith("Clusters at scale") && g.endsWith(":4")), "groups " + groups);
+  assert((await page.textContent(".course-progress")).includes("0 / 25"), "progress total");
 });
 
 await check("A1 direct step URLs open the right step with matching text", async (page) => {
@@ -276,10 +276,10 @@ await check("A4 saved completion survives and new lessons count", async (page) =
   await page.goto(base + "#/inference-optimization/1");
   await page.reload();
   await page.waitForFunction(() => document.querySelector(".course-progress"));
-  assert((await page.textContent(".course-progress")).includes("3 / 16"), "carried progress: " + await page.textContent(".course-progress"));
+  assert((await page.textContent(".course-progress")).includes("3 / 25"), "carried progress: " + await page.textContent(".course-progress"));
   assert(await page.$eval('a[href="#/memory-precision/1"]', (a) => a.dataset.complete) === "true", "legacy id mapped");
   await page.locator(".complete-button").click();
-  assert((await page.textContent(".course-progress")).includes("4 / 16"), "new lesson counts");
+  assert((await page.textContent(".course-progress")).includes("4 / 25"), "new lesson counts");
   await open(page, "cookbook");
   assert(await page.$eval(".complete-button", (b) => b.hidden), "cookbook not counted");
 });
@@ -535,7 +535,7 @@ await check("Sweep: every label ≥ 11 px, no stacked markers, no label running 
 }, { viewport: { width: 900, height: 844 } });
 
 for (const viewport of [[1024, 768], [1100, 800], [1200, 800], [1280, 800], [1366, 768], [1440, 900], [1680, 1050], [1920, 1080]].map(([width, height]) => ({ width, height }))) {
-  await check(`Desktop ${viewport.width}×${viewport.height}: every label ≥ 11 px and on its block, every step of lessons 01–16`, async (page) => {
+  await check(`Desktop ${viewport.width}×${viewport.height}: every label ≥ 11 px and on its block, every step of lessons 01–25`, async (page) => {
     const bad = [];
     for (const id of ALL) {
       await open(page, id + "/1");
@@ -548,7 +548,7 @@ for (const viewport of [[1024, 768], [1100, 800], [1200, 800], [1280, 800], [136
   }, { viewport });
 }
 
-// Markers must not hide a label. Checked once moving parts (lesson 03's thread tag) have settled.
+// Markers must not hide a label. Checked once moving parts (lesson 05's thread tag) have settled.
 for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }, { width: 667, height: 375 }, { width: 844, height: 390 }, { width: 1024, height: 768 }, { width: 1440, height: 900 }]) {
   await check(`Markers cover no label and no other marker · ${viewport.width}×${viewport.height}`, async (page) => {
     const bad = [];
@@ -572,9 +572,9 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }
   }, { viewport, reducedMotion: "reduce" }); // reduced motion: packets and the thread tag at rest
 }
 
-// Lesson 03: the moving thread tag must pass under the marker numbers, never hide one (Side Projects QA).
+// Lesson 05: the moving thread tag must pass under the marker numbers, never hide one (Side Projects QA).
 for (const viewport of [{ width: 1200, height: 800 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }, { width: 390, height: 844 }]) {
-  await check(`Lesson 03 markers stay on top while the thread tag moves · ${viewport.width}×${viewport.height}`, async (page) => {
+  await check(`Lesson 05 markers stay on top while the thread tag moves · ${viewport.width}×${viewport.height}`, async (page) => {
     const bad = [];
     await open(page, "openbot/1");
     await page.waitForTimeout(300);
@@ -652,7 +652,7 @@ for (const width of [390, 681, 844, 1024, 1440]) {
   }, { viewport: { width, height: width === 844 ? 390 : 900 } });
 }
 
-await check("Lesson 06 keeps readable labels after 680 → 676 → 320 px without reload (Tech Lead case)", async (page) => {
+await check("Lesson 08 keeps readable labels after 680 → 676 → 320 px without reload (Tech Lead case)", async (page) => {
   await open(page, "products/1");
   const sizes = [];
   for (const width of [676, 320]) {
@@ -660,17 +660,17 @@ await check("Lesson 06 keeps readable labels after 680 → 676 → 320 px withou
     await settle(page); await settle(page);
     sizes.push((await page.evaluate(measureLesson, "products")).min);
   }
-  assert(sizes.every((s) => s >= 11), "lesson 06 label sizes " + sizes.join(" → "));
+  assert(sizes.every((s) => s >= 11), "lesson 08 label sizes " + sizes.join(" → "));
 }, { viewport: { width: 680, height: 844 } });
 
-await check("667×375 landscape: lesson 07 step 1 labels are readable (Tech Lead case)", async (page) => {
+await check("667×375 landscape: lesson 10 step 1 labels are readable (Tech Lead case)", async (page) => {
   await open(page, "memory-precision/1");
   await settle(page);
   const m = await page.evaluate(measureLesson, "memory-precision");
   assert(m.min >= 11, `min ${m.min} px "${m.minText}"`);
 }, { viewport: { width: 667, height: 375 } });
 
-await check("Labels stay at 11 px after widening, a step change, then shrinking 1 px at a time (lesson 05)", async (page) => {
+await check("Labels stay at 11 px after widening, a step change, then shrinking 1 px at a time (lesson 07)", async (page) => {
   await open(page, "stack/1");
   await page.setViewportSize({ width: 344, height: 844 });
   await page.waitForTimeout(80);
@@ -686,7 +686,7 @@ await check("Labels stay at 11 px after widening, a step change, then shrinking 
 }, { viewport: { width: 332, height: 844 } });
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 667, height: 375 }, { width: 844, height: 390 }]) {
-  await check(`Phone ${viewport.width}×${viewport.height}: after Next and after Back, ≥ 80% of the diagram is visible above the sticky bar in all 16 lessons`, async (page) => {
+  await check(`Phone ${viewport.width}×${viewport.height}: after Next and after Back, ≥ 80% of the diagram is visible above the sticky bar in all 25 lessons`, async (page) => {
     const hidden = [];
     const share = (id) => page.$eval(`#${id} .visual-cell`, (cell) => {
       const box = (cell.querySelector("svg") ?? cell).getBoundingClientRect();
@@ -694,7 +694,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 667, height: 375 }
       const barTop = bar && getComputedStyle(bar).display !== "none" ? Math.min(innerHeight, bar.getBoundingClientRect().top) : innerHeight;
       return Math.max(0, Math.min(box.bottom, barTop) - Math.max(box.top, 0)) / box.height;
     });
-    // Lesson 06 is driven by its model buttons; it has Next/Back only in the phone bar (≤ 680 px).
+    // Lesson 08 is driven by its model buttons; it has Next/Back only in the phone bar (≤ 680 px).
     for (const id of viewport.width > 680 ? ALL.filter((x) => x !== "products") : ALL) {
       await open(page, id + "/1");
       for (const [name, hash] of [["Next", "/2"], ["Back", "/1"]]) {
@@ -712,7 +712,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 667, height: 375 }
   }, { viewport, hasTouch: true });
 }
 
-await check("Lesson 06: selecting a model changes the capacity diagram numerically", async (page) => {
+await check("Lesson 08: selecting a model changes the capacity diagram numerically", async (page) => {
   await open(page, "products/1");
   const read = () => page.evaluate(() => [document.querySelector("#cap-bar").getAttribute("width"), document.querySelector("#cap-fit").textContent, document.querySelector("#cap-need").textContent]);
   const v100 = await read();

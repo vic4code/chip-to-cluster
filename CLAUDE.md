@@ -1,10 +1,10 @@
-# CLAUDE.md — Systems Anatomy
+# CLAUDE.md — Chip to Cluster
 
 ## Project overview
-- **Repository:** `vic4code/systems-anatomy`
-- **Live site:** `https://vic4code.github.io/systems-anatomy/` (GitHub Pages serving the repo root directly; no build step).
-- **Stack:** Vanilla HTML (`index.html`), classic JS scripts (`assets/lesson-meta.js` for chips, key ideas, the checklist and metric cards; `assets/scenes.js`, `assets/scene-floor.js`, `assets/lesson-traces.js`, `assets/lessons-gpu.js`, `assets/lessons-ai-stack.js`, `assets/lessons-cluster.js`), CSS (`assets/notebook.css`, `assets/scenes.css`), and Playwright E2E checks (`tests/course.e2e.mjs`, `tests/scene-floor.e2e.mjs`).
-- **Companion notes:** Markdown study guides in the repo root (`Systems Anatomy - CPU to GPU.md`, `NVIDIA-AMD-AI-Stack-Notes.md`, `GPU-Cluster-CUDA-Learning-Map.md` with diagram captures in `docs/img/`, `Learning Cookbook.md`, `AI-Infra-Interview-Prep.md`).
+- **Repository:** `vic4code/chip-to-cluster`
+- **Live site:** `https://vic4code.github.io/chip-to-cluster/` (GitHub Pages serving the repo root directly; no build step).
+- **Stack:** Vanilla HTML (`index.html`), classic JS scripts (`assets/lesson-meta.js` for chips, key ideas, the checklist and metric cards; `assets/scenes.js`, `assets/scene-floor.js`, `assets/lesson-traces.js`, `assets/lessons-gpu.js`, `assets/lessons-ai-stack.js`, `assets/lessons-cluster.js`, `assets/lessons-datacenter.js`, `assets/lessons-gpu-basics.js`, `assets/lessons-diagnose.js`, `assets/lessons-industry.js`), CSS (`assets/notebook.css`, `assets/scenes.css`), and Playwright E2E checks (`tests/course.e2e.mjs`, `tests/scene-floor.e2e.mjs`).
+- **Companion notes:** Markdown study guides in the repo root (`Chip to Cluster - CPU to GPU.md`, `NVIDIA-AMD-AI-Stack-Notes.md`, `GPU-Cluster-CUDA-Learning-Map.md` with diagram captures in `docs/img/`, `Learning Cookbook.md`, `AI-Infra-Interview-Prep.md`, `GPU-Foundations-Bottlenecks-Industry.md`).
 - **Hands-on labs:** `labs/01-…` to `labs/09-…`, each with a Traditional Chinese README and runnable scripts (Python, CUDA/HIP, Slurm in Docker). Labs are not part of the site or `npm test`; sample outputs in READMEs must come from a real run, and anything not run in this repo is labelled as such.
 
 ## Conventions & invariants
@@ -18,6 +18,6 @@
 ## Verification
 ```sh
 npm test                                                         # runs course.e2e.mjs + scene-floor.e2e.mjs locally
-node tests/course.e2e.mjs https://vic4code.github.io/systems-anatomy/       # verify live site
-node tests/scene-floor.e2e.mjs https://vic4code.github.io/systems-anatomy/  # verify live floor contacts
+node tests/course.e2e.mjs https://vic4code.github.io/chip-to-cluster/       # verify live site
+node tests/scene-floor.e2e.mjs https://vic4code.github.io/chip-to-cluster/  # verify live floor contacts
 ```

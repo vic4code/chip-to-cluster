@@ -57,7 +57,8 @@ export function measureLesson(id) {
     if (hit && cell.contains(hit) && !m.g.contains(hit) && !hit.closest("g[aria-hidden]")) overlaps.push(`marker ${m.n} painted over by ${hit.tagName.toLowerCase()}${hit.className?.baseVal ? "." + hit.className.baseVal.split(" ")[0] : hit.className ? "." + String(hit.className).split(" ")[0] : ""}`);
   }
   // A packet resting on a marker hides its number.
-  for (const dot of cell.querySelectorAll("svg g[aria-hidden] .sa-packet")) {
+  // Continuous-traffic packets (.sa-flow) never rest, so only resting packets are checked.
+  for (const dot of cell.querySelectorAll("svg g[aria-hidden] .sa-packet:not(.sa-flow)")) {
     const c = dot.getBoundingClientRect();
     if (!c.width || Number(getComputedStyle(dot.parentNode).opacity) === 0) continue;
     const x = c.x + c.width / 2, y = c.y + c.height / 2, r = c.width / 2;
@@ -85,7 +86,7 @@ export function measureLesson(id) {
     const out = Math.max(face.left - r.left, r.right - face.right, face.top - r.top, r.bottom - face.bottom);
     if (out > 3) spills.push(`"${t.textContent.trim().slice(0, 24)}" spills ${Math.round(out)} px`);
   }
-  // Labels running into other labels (scene-engine drawings; lessons 01–04 stack workbook sheets on purpose).
+  // Labels running into other labels (scene-engine drawings; lessons 01, 02, 05 and 06 stack workbook sheets on purpose).
   const collisions = [];
   for (const svgEl of cell.querySelectorAll("svg.sa-svg")) {
     const items = [];

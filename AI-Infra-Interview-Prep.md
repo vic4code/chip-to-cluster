@@ -4,7 +4,7 @@
 
 - **題目怎麼答**：看這份文件。每題有考點、答題骨架、延伸追問。
 - **證明你做過**：每題都標了對應的 [labs/](labs/) 實作。面試時講自己量到的數字，比背規格更有說服力。
-- **觀念從哪學**：連到 [互動課程](https://vic4code.github.io/systems-anatomy/) 的章節、[NVIDIA-AMD-AI-Stack-Notes.md](NVIDIA-AMD-AI-Stack-Notes.md)（下稱「筆記」）與 [GPU-Cluster-CUDA-Learning-Map.md](GPU-Cluster-CUDA-Learning-Map.md)（下稱「學習地圖」）。
+- **觀念從哪學**：連到 [互動課程](https://vic4code.github.io/chip-to-cluster/) 的章節、[NVIDIA-AMD-AI-Stack-Notes.md](NVIDIA-AMD-AI-Stack-Notes.md)（下稱「筆記」）與 [GPU-Cluster-CUDA-Learning-Map.md](GPU-Cluster-CUDA-Learning-Map.md)（下稱「學習地圖」）。
 
 > 筆記 §8.2 已有 10 題高頻題（POC 第一週、HIPIFY 地雷、NVFP4 vs MXFP4、64K decode、平行拓樸、精度驗證、MFU 25%、1→8 節點預測、RFP 峰值比較、缺融合算子）。本文不重複那 10 題，而是補齊其他類別，並在相關處標「見筆記 Q1–Q10」。
 
@@ -31,15 +31,15 @@
 | 職缺要求（摘要） | 面試會怎麼考 | 先讀 | 用哪個 lab 證明 |
 | --- | --- | --- | --- |
 | 以 RFP 為導向的 POC，在 Instinct GPU 與 EPYC CPU 上跑通 AI 工作負載 | 情境題：第一週怎麼規劃、成功條件怎麼定 | 筆記 Q1、§8.1 | [09 POC 報告](labs/09-poc-report/)、[08 推論](labs/08-inference-bench/) |
-| 用 PyTorch / TensorFlow / JAX 跑訓練與推論並調校 | 平行策略、顯存估算、profiling | 課程 [Model parallelism](https://vic4code.github.io/systems-anatomy/#/model-parallelism)、[Training optimization](https://vic4code.github.io/systems-anatomy/#/training-optimization) | [01 顯存](labs/01-memory-calculator/)、[05 分散式](labs/05-distributed/)、[07 profiling](labs/07-profiling/) |
+| 用 PyTorch / TensorFlow / JAX 跑訓練與推論並調校 | 平行策略、顯存估算、profiling | 課程 [Model parallelism](https://vic4code.github.io/chip-to-cluster/#/model-parallelism)、[Training optimization](https://vic4code.github.io/chip-to-cluster/#/training-optimization) | [01 顯存](labs/01-memory-calculator/)、[05 分散式](labs/05-distributed/)、[07 profiling](labs/07-profiling/) |
 | MLPerf、Hugging Face 等 benchmark | 公平比較、Offline vs Server、指標定義 | 筆記 §7.3 | [02 microbench](labs/02-microbench/)、[08 推論](labs/08-inference-bench/) |
 | 競爭比較、調校指南、白皮書、教育訓練、簡報 | 「把技術講給客戶聽」、報告結構 | 本文 G、H | [09 POC 報告](labs/09-poc-report/) |
 | 和 bid desk 一起做 TCO 模型 | 每百萬 token 成本、goodput、電力 | 筆記 §8.1 | [09 tco.py](labs/09-poc-report/tco.py) |
 | 用 JIRA 追問題並推動解決 | 怎麼寫一張工程師願意接的 ticket | 筆記 Q10、本文 G4 | [07 trace](labs/07-profiling/) 當作附件 |
 | MLOps：KVM、Kubernetes、OpenStack、OpenShift | GPU Operator、passthrough、SR-IOV | 筆記 §7.3、本文 E | [06 Slurm](labs/06-slurm-docker/)（排程觀念相通） |
 | Linux 管理與 HPC middleware | Slurm、MPI、模組、驅動版本 | 學習地圖 §4 | [06 Slurm](labs/06-slurm-docker/) |
-| 硬體（記憶體、互連、網路）對效能的影響 | Roofline、HBM、xGMI vs NVLink、RDMA | 課程 [GPU links](https://vic4code.github.io/systems-anatomy/#/gpu-links)、筆記 §1.2 | [02 microbench](labs/02-microbench/)、[05 all-reduce](labs/05-distributed/) |
-| 軟體堆疊（框架、精度、編譯器、函式庫）對效能的影響 | ROCm 堆疊各層、FP8 / MXFP4、hipBLASLt | 課程 [AI software stack](https://vic4code.github.io/systems-anatomy/#/ai-software-stack)、筆記 §2 | [03 Triton](labs/03-triton-kernel/) |
+| 硬體（記憶體、互連、網路）對效能的影響 | Roofline、HBM、xGMI vs NVLink、RDMA | 課程 [GPU links](https://vic4code.github.io/chip-to-cluster/#/gpu-links)、筆記 §1.2 | [02 microbench](labs/02-microbench/)、[05 all-reduce](labs/05-distributed/) |
+| 軟體堆疊（框架、精度、編譯器、函式庫）對效能的影響 | ROCm 堆疊各層、FP8 / MXFP4、hipBLASLt | 課程 [AI software stack](https://vic4code.github.io/chip-to-cluster/#/ai-software-stack)、筆記 §2 | [03 Triton](labs/03-triton-kernel/) |
 | 加分：HIP / CUDA / C++ / Fortran / OpenMP | 移植、warp size、offload | 筆記 §3、學習地圖 §1 | [04 HIPIFY](labs/04-hipify-port/) |
 | 加分：效能預測、跨節點網路、記憶體與快取階層 | 1→N 節點預測、busbw | 筆記 Q8、學習地圖 §5 | [05 all-reduce](labs/05-distributed/)、[06 Slurm](labs/06-slurm-docker/) |
 | 英文溝通、10–20% 出差 | 英文自我介紹、用英文講一個技術題 | 本文 H | 用英文講一遍任一 lab |
@@ -65,7 +65,7 @@
 **A1. GPU 和 CPU 在設計上最大的差別是什麼？什麼工作適合 GPU？**
 - 考點：throughput vs latency 導向。
 - 骨架：CPU 少量大核心、大快取、分支預測，追求單執行緒延遲；GPU 大量小核心、用大量執行緒輪替隱藏記憶體延遲，追求吞吐。適合大量相同運算、資料平行的工作（矩陣乘、卷積、attention）。分支多、資料依賴強的工作留在 CPU。
-- 課程：[Watch work reach the GPU](https://vic4code.github.io/systems-anatomy/#/gpu)。
+- 課程：[Watch work reach the GPU](https://vic4code.github.io/chip-to-cluster/#/gpu)。
 
 **A2. 一張資料中心 GPU 的規格，你會先看哪三個數字？**
 - 骨架：HBM 容量（裝不裝得下、要幾張）、HBM 頻寬（小 batch decode 速度上限）、矩陣算力與支援的精度（訓練與 prefill 速度）。然後才看互連（scale-up 網域大小）與功耗。
@@ -73,7 +73,7 @@
 
 **A3. MI300X 為什麼可以有 192 GB HBM？chiplet 設計對軟體有什麼影響？**
 - 骨架：多個運算 chiplet（XCD）與 I/O die 用 3D 堆疊與 Infinity Fabric 連在一起，周圍放 8 疊 HBM3，每疊 24 GB。好處是容量大、良率好；對軟體的影響是記憶體存取有 NUMA 特性、L2 是每個 XCD 各自的，大部分情況由函式庫處理，但可以用分區模式（SPX/CPX、NPS1/NPS4）配合工作負載。
-- 學習地圖 §3.1；課程 [GPU packages](https://vic4code.github.io/systems-anatomy/#/gpu-packages)。
+- 學習地圖 §3.1；課程 [GPU packages](https://vic4code.github.io/chip-to-cluster/#/gpu-packages)。
 - 追問：「什麼時候會用 CPX 模式？」→ 很多小模型或多租戶推論，把一張卡切成多個獨立 GPU。
 
 **A4. 節點內 8 張 GPU 怎麼連？AMD 和 NVIDIA 的拓樸差在哪？**
@@ -87,7 +87,7 @@
 
 **A6. 記憶體階層從 register 到 HBM 有哪些層？寫 kernel 時為什麼要在意？**
 - 骨架：register → LDS / shared memory（每個 CU / SM）→ L1 → L2 → （AMD 有 Infinity Cache）→ HBM。越往外越大越慢。好的 kernel 會把資料搬進 LDS 重複使用（tiling），減少 HBM 存取。
-- 課程 [Memory and precision](https://vic4code.github.io/systems-anatomy/#/memory-precision)。
+- 課程 [Memory and precision](https://vic4code.github.io/chip-to-cluster/#/memory-precision)。
 
 **A7. 什麼是 Roofline？怎麼用它判斷瓶頸？**
 - 骨架：橫軸 arithmetic intensity（FLOP/byte），縱軸可達 FLOPS。斜線是頻寬上限，平線是算力上限，交點是 ridge point = 峰值算力 / 頻寬。kernel 在左邊是 memory-bound（要減少搬運：fusion、降精度、加大 batch），在右邊是 compute-bound（用更低精度、更好的數學函式庫）。
@@ -147,7 +147,7 @@
 | TP | 每層矩陣切開 | 每層 all-reduce activation，量大又頻繁 | 節點內（xGMI / NVLink） |
 | PP | 不同層放不同卡 | 相鄰 stage 傳 activation（點對點） | 可跨節點，要壓 bubble |
 
-- 見筆記 Q5；課程 [Model parallelism](https://vic4code.github.io/systems-anatomy/#/model-parallelism)；Lab [05](labs/05-distributed/)。
+- 見筆記 Q5；課程 [Model parallelism](https://vic4code.github.io/chip-to-cluster/#/model-parallelism)；Lab [05](labs/05-distributed/)。
 
 **C3. 什麼是 MFU？怎麼算？**
 - 骨架：Model FLOPs Utilization = 實際模型 FLOPs / 硬體峰值。dense transformer 訓練每個 token 約 6N FLOPs（forward 2N、backward 4N）。MFU = 6 × N × tokens/s ÷（GPU 數 × 單卡峰值）。算例見 I3。
@@ -159,7 +159,7 @@
 
 **C5. BF16、FP16、FP8 訓練差在哪？**
 - 骨架：FP16 範圍小，需要 loss scaling；BF16 指數位和 FP32 一樣，範圍大、通常不用 loss scaling，是現在主流；FP8 要搭配每個 tensor 的 scale（例如 delayed scaling），通常由 Transformer Engine 類的函式庫處理，換來更高算力與更少搬運，要監控 loss 曲線是否偏離 BF16 基準。
-- 課程 [Memory and precision](https://vic4code.github.io/systems-anatomy/#/memory-precision)。
+- 課程 [Memory and precision](https://vic4code.github.io/chip-to-cluster/#/memory-precision)。
 
 **C6. 大型訓練多久存一次 checkpoint？中斷了怎麼辦？**
 - 骨架：Young 公式：最佳間隔 ≈ √(2 × 存檔時間 × 平均故障間隔)。用非同步 / 分散式 checkpoint 降低存檔時間。排程端用 `--requeue` 與 `--signal`，收到訊號就存檔並重新排隊，重啟後自動接續。
@@ -175,7 +175,7 @@
 
 **D1. prefill 和 decode 有什麼不同？各自的瓶頸？**
 - 骨架：prefill 一次處理整段 prompt，大量矩陣乘，通常 compute-bound，決定 TTFT；decode 每次只產生一個 token，每步要把權重與 KV cache 從 HBM 讀一次，小 batch 時 memory-bound，決定 TPOT。
-- 課程 [Prefill and decode](https://vic4code.github.io/systems-anatomy/#/prefill-decode)。
+- 課程 [Prefill and decode](https://vic4code.github.io/chip-to-cluster/#/prefill-decode)。
 
 **D2. KV cache 是什麼？怎麼算大小？怎麼省？**
 - 骨架：把每個 token 每層的 K、V 存起來，避免重算。大小 = 2 × 層數 × KV heads × head_dim × token 數 × batch × bytes。省法：GQA / MQA（模型設計）、FP8 KV、PagedAttention 減少碎片、前綴共用（prefix caching / RadixAttention）、KV 下放到 CPU 記憶體或 SSD。
@@ -401,4 +401,4 @@ evaluation and statistics fits benchmarking and POC work well.
 - [labs/](labs/)：9 個實作 lab
 - [NVIDIA-AMD-AI-Stack-Notes.md](NVIDIA-AMD-AI-Stack-Notes.md)：規格、軟體堆疊、筆記 §8.2 的 10 題
 - [GPU-Cluster-CUDA-Learning-Map.md](GPU-Cluster-CUDA-Learning-Map.md)：CUDA / ROCm 生態、Slurm、多節點優化、Ultra-Scale Playbook
-- [互動課程](https://vic4code.github.io/systems-anatomy/)
+- [互動課程](https://vic4code.github.io/chip-to-cluster/)

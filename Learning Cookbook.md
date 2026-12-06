@@ -16,31 +16,41 @@ tags:
 Start with one question. Read one primary source, watch one mechanism, predict what happens in one new case, and answer one checkpoint without opening the answer. Add each finished recipe to the relevant track.
 
 Use the [Learning Recipe Template](Learning%20Recipe%20Template.md). Worked examples and full guides:
-- [Systems Anatomy — CPU to GPU](Systems%20Anatomy%20-%20CPU%20to%20GPU.md)
+- [Chip to Cluster — CPU to GPU](Chip%20to%20Cluster%20-%20CPU%20to%20GPU.md)
 - [NVIDIA vs AMD AI Stack, HPC, Training & Inference Optimization (繁體中文)](NVIDIA-AMD-AI-Stack-Notes.md)
+- [GPU foundations, bottlenecks, optimization trade-offs and industry map (繁體中文)](GPU-Foundations-Bottlenecks-Industry.md)
 
 ## Interactive course order
 
-Work through the [interactive course](https://vic4code.github.io/systems-anatomy/) in this order. Each lesson has steps, live numbers, a key idea per step, a "You'll learn" checklist, a self-test and primary sources.
+Work through the [interactive course](https://vic4code.github.io/chip-to-cluster/) in this order. Each lesson has steps, live numbers, a key idea per step, a "You'll learn" checklist, a self-test and primary sources.
 
 | Order | Lesson | Chapter |
 | --- | --- | --- |
-| 01 | [One desk, two workbooks](https://vic4code.github.io/systems-anatomy/#/cpu/1) | CPU & operating systems |
-| 02 | [What does the CPU save?](https://vic4code.github.io/systems-anatomy/#/context-switch/1) | CPU & operating systems |
-| 03 | [Follow one AI request](https://vic4code.github.io/systems-anatomy/#/openbot/1) | AI requests & drivers |
-| 04 | [Watch work reach the GPU](https://vic4code.github.io/systems-anatomy/#/gpu/1) | AI requests & drivers |
-| 05 | [CUDA, ROCm, and drivers](https://vic4code.github.io/systems-anatomy/#/stack/1) | AI requests & drivers |
-| 06 | [NVIDIA and AMD generations](https://vic4code.github.io/systems-anatomy/#/products/1) | GPU generations & technology |
-| 07 | [Memory, bandwidth, and precision](https://vic4code.github.io/systems-anatomy/#/memory-precision/1) | GPU generations & technology |
-| 08 | [Prefill and decode](https://vic4code.github.io/systems-anatomy/#/prefill-decode/1) | GPU generations & technology |
-| 09 | [Two GPUs, one job](https://vic4code.github.io/systems-anatomy/#/gpu-links/1) | GPU generations & technology |
-| 10 | [AI software stack: CUDA vs ROCm](https://vic4code.github.io/systems-anatomy/#/ai-software-stack/1) | AI stack, parallelism & optimization |
-| 11 | [Model & data parallelism: DP, TP, PP, CP, EP](https://vic4code.github.io/systems-anatomy/#/model-parallelism/1) | AI stack, parallelism & optimization |
-| 12 | [Training at scale: NeMo vs Primus](https://vic4code.github.io/systems-anatomy/#/training-optimization/1) | AI stack, parallelism & optimization |
-| 13 | [Inference serving: TRT-LLM & Dynamo vs ROCm](https://vic4code.github.io/systems-anatomy/#/inference-optimization/1) | AI stack, parallelism & optimization |
-| 14 | [Inside the package: NVIDIA vs AMD](https://vic4code.github.io/systems-anatomy/#/gpu-packages/1) | Clusters at scale |
-| 15 | [Deploy a training job on a Slurm GPU cluster](https://vic4code.github.io/systems-anatomy/#/slurm-cluster/1) | Clusters at scale |
-| 16 | [Optimize a multi-node GPU job](https://vic4code.github.io/systems-anatomy/#/cluster-optimization/1) | Clusters at scale |
+| 01 | [One desk, two workbooks](https://vic4code.github.io/chip-to-cluster/#/cpu/1) | CPU, GPU & operating systems |
+| 02 | [What does the CPU save?](https://vic4code.github.io/chip-to-cluster/#/context-switch/1) | CPU, GPU & operating systems |
+| 03 | [Inside a GPU: thousands of small lanes](https://vic4code.github.io/chip-to-cluster/#/gpu-cores/1) | CPU, GPU & operating systems |
+| 04 | [GPU memory: hiding the wait](https://vic4code.github.io/chip-to-cluster/#/gpu-memory/1) | CPU, GPU & operating systems |
+| 05 | [Follow one AI request](https://vic4code.github.io/chip-to-cluster/#/openbot/1) | AI requests & drivers |
+| 06 | [Watch work reach the GPU](https://vic4code.github.io/chip-to-cluster/#/gpu/1) | AI requests & drivers |
+| 07 | [CUDA, ROCm, and drivers](https://vic4code.github.io/chip-to-cluster/#/stack/1) | AI requests & drivers |
+| 08 | [NVIDIA and AMD generations](https://vic4code.github.io/chip-to-cluster/#/products/1) | GPU generations & technology |
+| 09 | [Decode a GPU product name](https://vic4code.github.io/chip-to-cluster/#/product-names/1) | GPU generations & technology |
+| 10 | [Memory, bandwidth, and precision](https://vic4code.github.io/chip-to-cluster/#/memory-precision/1) | GPU generations & technology |
+| 11 | [Prefill and decode](https://vic4code.github.io/chip-to-cluster/#/prefill-decode/1) | GPU generations & technology |
+| 12 | [Two GPUs, one job](https://vic4code.github.io/chip-to-cluster/#/gpu-links/1) | GPU generations & technology |
+| 13 | [Where a GPU job waits](https://vic4code.github.io/chip-to-cluster/#/bottlenecks/1) | GPU generations & technology |
+| 14 | [AI software stack: CUDA vs ROCm](https://vic4code.github.io/chip-to-cluster/#/ai-software-stack/1) | AI stack, parallelism & optimization |
+| 15 | [Model & data parallelism: DP, TP, PP, CP, EP](https://vic4code.github.io/chip-to-cluster/#/model-parallelism/1) | AI stack, parallelism & optimization |
+| 16 | [Training at scale: NeMo vs Primus](https://vic4code.github.io/chip-to-cluster/#/training-optimization/1) | AI stack, parallelism & optimization |
+| 17 | [Inference serving: TRT-LLM & Dynamo vs ROCm](https://vic4code.github.io/chip-to-cluster/#/inference-optimization/1) | AI stack, parallelism & optimization |
+| 18 | [Choose an optimization: the trade-off map](https://vic4code.github.io/chip-to-cluster/#/optimization-playbook/1) | AI stack, parallelism & optimization |
+| 19 | [From data center to one GPU lane](https://vic4code.github.io/chip-to-cluster/#/datacenter/1) | Clusters at scale |
+| 20 | [Inside the package: NVIDIA vs AMD](https://vic4code.github.io/chip-to-cluster/#/gpu-packages/1) | Clusters at scale |
+| 21 | [Deploy a training job on a Slurm GPU cluster](https://vic4code.github.io/chip-to-cluster/#/slurm-cluster/1) | Clusters at scale |
+| 22 | [Optimize a multi-node GPU job](https://vic4code.github.io/chip-to-cluster/#/cluster-optimization/1) | Clusters at scale |
+| 23 | [Intel, AMD and NVIDIA: who builds what](https://vic4code.github.io/chip-to-cluster/#/vendor-map/1) | Industry, benchmarks & customers |
+| 24 | [Read the scoreboards: benchmarks and leaderboards](https://vic4code.github.io/chip-to-cluster/#/benchmarks/1) | Industry, benchmarks & customers |
+| 25 | [Real customer problems, NVIDIA and AMD answers](https://vic4code.github.io/chip-to-cluster/#/customer-problems/1) | Industry, benchmarks & customers |
 
 ## Track 1 · CPU and operating systems
 
@@ -81,6 +91,17 @@ Full notes: [GPU cluster & CUDA/ROCm learning map](GPU-Cluster-CUDA-Learning-Map
 | 2 | GPU packages, 8-GPU nodes and 72-GPU racks (H100/B200 vs MI300X/MI355X, NVL72 vs Helios) | Explain HBM capacity as stacks × size and why a full mesh needs collectives to use all links. |
 | 3 | Slurm GPU clusters: GRES, topology, srun ranks, containers, health checks, requeue | Write a 2-node sbatch for torchrun and the gres.conf line for NVIDIA or AMD. |
 | 4 | Multi-node optimization: affinity, rails, busbw, overlap, stragglers, checkpoint interval | Run nccl-tests or rccl-tests, compare busbw with link speed, and compute a Young checkpoint interval. |
+
+## Track 6 · GPU internals, bottlenecks and the industry
+
+Full notes: [GPU foundations, bottlenecks and industry](GPU-Foundations-Bottlenecks-Industry.md).
+
+| Order | Learn | Produce |
+| --- | --- | --- |
+| 1 | SMs vs CUs, warps vs wavefronts, SIMT, divergence, occupancy, memory hierarchy (lessons 03–04) | Explain latency hiding without notes and rewrite a divergent branch so a warp stays together. |
+| 2 | Product names and the data path from storage to network (lessons 09, 13) | Decode three product names and name the bottleneck for training, prefill and small-batch decode. |
+| 3 | Optimization trade-offs (lesson 18) | For one bottleneck, list two fixes with what each gains and costs. |
+| 4 | Industry map, benchmarks and customer problems (lessons 23–25) | Read one MLPerf or InferenceX result fairly and map a customer problem to an NVIDIA and an AMD answer. |
 
 ## Track 5 · Hands-on labs and interview practice
 

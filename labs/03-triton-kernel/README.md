@@ -19,7 +19,7 @@
 ```python
 # Runtime → Change runtime type → T4 GPU
 !pip install -q triton
-!wget -q https://raw.githubusercontent.com/vic4code/systems-anatomy/main/labs/03-triton-kernel/softmax_triton.py
+!wget -q https://raw.githubusercontent.com/vic4code/chip-to-cluster/main/labs/03-triton-kernel/softmax_triton.py
 !python softmax_triton.py
 ```
 
