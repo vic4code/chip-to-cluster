@@ -1,4 +1,4 @@
-/* Systems Anatomy · interactive scene lessons (GPU and AI stack tracks).
+/* Chip to Cluster · interactive scene lessons (GPU and AI stack tracks).
    Original illustrations drawn at runtime as isometric SVG. */
 
 .sa-canvas { display: grid; align-content: center; padding: 46px 0 8px !important; }
@@ -61,6 +61,9 @@
 .sa-packet[data-tone="kv"] { fill: #356283; }
 .sa-packet[data-tone="pass"] { fill: #2e7556; }
 .sa-packet[data-tone="stop"] { fill: #b3261e; }
+.sa-packet[data-tone="work"] { fill: #9a6e1c; }
+.sa-packet[data-tone="weights"] { fill: #c4603f; }
+.sa-packet[data-tone="ink"] { fill: #302c30; }
 .sa-packet-label { font-size: 13px; font-weight: 700; fill: #fff9ef; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 
 /* Callouts and badges */
@@ -184,3 +187,36 @@
 @media (max-height: 520px) and (orientation: landscape) {
   .sa-canvas.sa-compact .sa-svg { max-height: calc(100vh - 136px); max-height: calc(100svh - 136px); }
 }
+
+/* Live meters, worksheets, people, icons, clickable objects and continuous traffic. */
+.sa-pill.sa-gauge .sa-gauge-box { fill: #fffaf2; stroke: #2c282a; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.sa-pill.sa-gauge .sa-gauge-track { fill: #e9dfd2; stroke: none; }
+.sa-pill.sa-gauge .sa-gauge-fill { fill: #2e7556; stroke: none; }
+.sa-pill.sa-gauge .sa-gauge-fill[data-tone="work"] { fill: #cf9f45; }
+.sa-pill.sa-gauge .sa-gauge-fill[data-tone="stop"] { fill: #b3261e; }
+.sa-pill.sa-gauge .sa-gauge-fill[data-tone="kv"] { fill: #356283; }
+.sa-pill.sa-gauge .sa-gauge-fill[data-tone="active"] { fill: #a84028; }
+.sa-pill.sa-gauge text { fill: #2c282a; font-weight: 750; text-anchor: start; dominant-baseline: central; }
+.sa-pill.sa-card .sa-card-box { fill: #fffaf2; stroke: #2c282a; stroke-width: 1.8; vector-effect: non-scaling-stroke; filter: drop-shadow(3px 3px 0 rgba(44, 40, 42, .18)); }
+.sa-card .sa-card-title { fill: #5d5149; font-weight: 750; letter-spacing: .08em; text-anchor: start; dominant-baseline: central; }
+.sa-card .sa-card-rule { stroke: #d8cbbb; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.sa-card .sa-card-label { fill: #2c282a; font-weight: 600; text-anchor: start; dominant-baseline: central; }
+.sa-card .sa-card-value { fill: #2c282a; font-weight: 750; text-anchor: end; dominant-baseline: central; }
+.sa-pill.sa-card .sa-card-hi { fill: #d5ebd9; stroke: none; }
+.sa-pill.sa-card .sa-card-hi[data-tone="stop"] { fill: #f6d3cf; }
+.sa-pill.sa-card .sa-card-hi[data-tone="work"] { fill: #f5e3bd; }
+.sa-pill.sa-card .sa-card-hi[data-tone="kv"] { fill: #d4e3ef; }
+.sa-card text[data-hi="true"] { font-weight: 800; }
+.sa-person rect, .sa-person circle { fill: #8fb3cf; stroke: #2c282a; stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+.sa-person[data-tone="active"] rect, .sa-person[data-tone="active"] circle { fill: #f0a487; }
+.sa-person[data-tone="pass"] rect, .sa-person[data-tone="pass"] circle { fill: #9cc9ad; }
+.sa-person[data-tone="work"] rect, .sa-person[data-tone="work"] circle { fill: #f0cf86; }
+.sa-icon { fill: none; stroke: #2c282a; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; opacity: .85; }
+.sa-block[data-tone="active"] .sa-icon, .sa-block[data-tone="ink"] .sa-icon, .sa-block[data-tone="kv"] .sa-icon,
+.sa-block[data-tone="pass"] .sa-icon, .sa-block[data-tone="stop"] .sa-icon, .sa-block[data-tone="weights"] .sa-icon { stroke: #fff9ef; }
+.sa-block[data-tone="active"] .sa-icon, .sa-block[data-tone="pass"] .sa-icon, .sa-block[data-tone="kv"] .sa-icon, .sa-block[data-tone="stop"] .sa-icon { stroke: #2c282a; }
+.sa-link { cursor: pointer; }
+.sa-link .sa-face { transition: filter .15s ease; }
+.sa-link:hover .sa-face, .sa-link:focus-visible .sa-face { filter: brightness(1.08) drop-shadow(0 0 4px rgba(46, 117, 86, .7)); }
+.sa-link:focus-visible { outline: none; }
+.sa-flow { stroke-width: 2; pointer-events: none; }

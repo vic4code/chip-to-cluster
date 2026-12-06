@@ -10,9 +10,9 @@ tags:
   - llm-inference
 ---
 
-# Systems Anatomy — CPU to GPU
+# Chip to Cluster — CPU to GPU
 
-Use this note as the syllabus and review sheet. Open the [interactive diagrams in the repository](https://github.com/vic4code/systems-anatomy) and work through one lesson at a time. Run the animation, then answer the checkpoint before opening the answer.
+Use this note as the syllabus and review sheet. Open the [interactive diagrams in the repository](https://github.com/vic4code/chip-to-cluster) and work through one lesson at a time. Run the animation, then answer the checkpoint before opening the answer.
 
 ## 1. CPU, RAM and threads
 

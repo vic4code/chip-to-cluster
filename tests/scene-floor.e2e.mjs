@@ -76,6 +76,20 @@ const examples = [
   ["gpu-packages", [4], blocks("left-floor", "right-floor")],
   ["slurm-cluster", [1, 5], blocks("nodeA", "nodeB", "nodeC", "leaf")],
   ["cluster-optimization", [1, 2], blocks("n0", "n1", "rail0")],
+  ["gpu-cores", [1], blocks("cpu-die", "gpu-die")],
+  ["gpu-cores", [2, 3], blocks("die")],
+  ["gpu-cores", [4, 5, 6, 7, 8], blocks("sm")],
+  ["gpu-memory", [1, 6, 7, 8], blocks("m-sm", "m-hbm")],
+  ["vendor-map", [1, 5], blocks("vm-intel-cpu", "vm-fab-tsmc")],
+  ["benchmarks", [1, 4], blocks("bm-board", "bm-tile0")],
+  ["customer-problems", [1, 9], blocks("cp-site", "cp-base")],
+  ["product-names", [2, 4], blocks("pn-board")],
+  ["bottlenecks", [1, 4], blocks("bn-gpu", "bn-storage")],
+  ["optimization-playbook", [2, 3], blocks("op-cls-idle")],
+  ["datacenter", [1], blocks("spine", "power", "cooling")],
+  ["datacenter", [4], blocks("rk-base")],
+  ["datacenter", [7], blocks("board")],
+  ["datacenter", [9], blocks("sm")],
 ];
 try {
   const page = await browser.newPage({viewport: {width: 1440, height: 900}, reducedMotion: "reduce"});

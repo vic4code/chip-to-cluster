@@ -1,4 +1,4 @@
-/* Systems Anatomy · scene engine for interactive lessons.
+/* Chip to Cluster · scene engine for interactive lessons.
    Draws original isometric SVG scenes at runtime. Each lesson is data:
    steps, optional toggles, a draw function, live readouts, a self-test and sources.
    Classic script (no modules) so index.html also works from file://. */
@@ -18,6 +18,26 @@
     return { x: cx - w / 2, y: cy - d / 2, w, d, h, ...extra };
   };
   const ROT = { u: 0.95, v: 0.8 };
+  /* Glyphs for block tops, drawn on a 24-unit grid centred on 0 (stroked, no fill). */
+  const ICONS = {
+    chip: "M-7 -7H7V7H-7Z M-3 -3H3V3H-3Z M-4 -7V-10 M0 -7V-10 M4 -7V-10 M-4 7V10 M0 7V10 M4 7V10 M-7 -4H-10 M-7 0H-10 M-7 4H-10 M7 -4H10 M7 0H10 M7 4H10",
+    memory: "M-9 -5H9V5H-9Z M-6 -2V2 M-2 -2V2 M2 -2V2 M6 -2V2 M-7 5V8 M-3 5V8 M1 5V8 M5 5V8",
+    server: "M-9 -8H9V-2H-9Z M-9 2H9V8H-9Z M-6 -5H-4 M-6 5H-4 M2 -5H6 M2 5H6",
+    db: "M-8 -6A8 3 0 0 0 8 -6A8 3 0 0 0 -8 -6V6A8 3 0 0 0 8 6V-6 M-8 0A8 3 0 0 0 8 0",
+    bolt: "M2 -10L-6 2H0L-2 10L6 -2H0Z",
+    fan: "M0 -9A9 9 0 1 1 0 9A9 9 0 1 1 0 -9 M0 0L0 -6 M0 0L5 3 M0 0L-5 3",
+    net: "M0 -9V-3 M0 3V9 M-9 0H-3 M3 0H9 M-3 -3H3V3H-3Z M-9 -9L-5 -5 M9 9L5 5 M9 -9L5 -5 M-9 9L-5 5",
+    switch: "M-10 -4H10V4H-10Z M-7 0H-5 M-3 0H-1 M1 0H3 M5 0H7",
+    drop: "M0 -10C4 -4 7 -1 7 3A7 7 0 0 1 -7 3C-7 -1 -4 -4 0 -10Z",
+    gauge: "M-9 4A9 9 0 0 1 9 4 M0 4L5 -3",
+    user: "M0 -8A3.5 3.5 0 1 1 0 -1A3.5 3.5 0 1 1 0 -8 M-7 9C-7 3 -4 1 0 1C4 1 7 3 7 9",
+    gear: "M0 -4A4 4 0 1 1 0 4A4 4 0 1 1 0 -4 M0 -10V-6 M0 6V10 M-10 0H-6 M6 0H10 M-7 -7L-4 -4 M7 7L4 4 M7 -7L4 -4 M-7 7L-4 4",
+    rack: "M-7 -10H7V10H-7Z M-7 -5H7 M-7 0H7 M-7 5H7 M-4 -7.5H-2 M-4 -2.5H-2 M-4 2.5H-2 M-4 7.5H-2",
+    cloud: "M-8 5H7A4 4 0 0 0 6 -3A6 6 0 0 0 -5 -3A4 4 0 0 0 -8 5Z",
+    disk: "M-9 -6H9V6H-9Z M3 0A2 2 0 1 1 3 0.1 M-6 3H-1",
+    lane: "M-9 -6H-5V6H-9Z M-2 -6H2V6H-2Z M5 -6H9V6H5Z",
+    matrix: "M-8 -8H8V8H-8Z M-8 -3H8 M-8 3H8 M-3 -8V8 M3 -8V8",
+  };
   // Single-column phone layout (index.html uses the same 680 px breakpoint).
   const phoneQuery = matchMedia("(max-width: 680px)");
   // Minimum label size. Face labels are drawn through an isometric matrix whose area scale is
@@ -63,6 +83,7 @@
       this.scene = scene;
       this.fs = scene.compact ? 1.32 : 1;
       this.travels = [];
+      this.flows = [];
       // compact: labels become numbered markers (phones and other single-column layouts).
       // narrow: the drawing itself uses its portrait layout. Lessons lay out by p.narrow.
       this.compact = scene.compact;
@@ -134,7 +155,7 @@
     group(key, sig) { return this.keyed(svg("g", {}, this.g), key, sig); }
     at(x, y, z = 0) { return P(x, y, z); }
 
-    block({ key, x, y, z = 0, w, d, h, tone = "base", dim = false, label, top, fs = 16, sig, parent }) {
+    block({ key, x, y, z = 0, w, d, h, tone = "base", dim = false, label, top, fs = 16, sig, parent, icon, link }) {
       [x, y] = this.mapBox(x, y, w, d);
       const g = this.keyed(svg("g", { class: "sa-block", "data-tone": tone, "data-dim": dim ? "true" : null }, parent ?? this.g), key, sig ?? [tone, dim, label, top, h].join("|"));
       // Fit an enlarged label to its own front face: wrap to the face width, and if the lines are
@@ -177,6 +198,40 @@
           const wide = line.length * size * 0.6;
           if ((this.compact || size > fs) && wide > faceW) { span.setAttribute("textLength", round(Math.max(faceW, wide * 0.78))); span.setAttribute("lengthAdjust", "spacingAndGlyphs"); }
         });
+      }
+      if (icon && ICONS[icon] && !(top && Math.min(w, d) < 80)) {
+        // A small glyph on the top face so the object reads as what it is (chip, memory, server...).
+        // With a top label as well, the glyph moves toward the back corner.
+        const [ix, iy] = P(x + w * (top ? 0.24 : 0.5), y + d * (top ? 0.24 : 0.5), z + h);
+        const k = Math.min(w, d) / 24 * (top ? 0.34 : 0.52);
+        svg("path", { class: "sa-icon", d: ICONS[icon], transform: `matrix(${round(COS * k * 100) / 100},${round(0.5 * k * 100) / 100},${round(-COS * k * 100) / 100},${round(0.5 * k * 100) / 100},${round(ix)},${round(iy)})` }, g);
+      }
+      if (link !== undefined && this.scene.onLink) {
+        // Click (or Enter) on the object to jump to the step that zooms into it.
+        const name = label ?? top ? [].concat(label ?? top).join(" ") : null;
+        const target = this.scene.linkName?.(link);
+        g.classList.add("sa-link");
+        g.setAttribute("role", "button");
+        g.setAttribute("tabindex", "0");
+        g.setAttribute("aria-label", name ? "Zoom into " + name + (target ? ": " + target : "") : target ? "Go to " + target : "Zoom in");
+        const go = (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          const keyboard = event.type === "keydown";
+          this.scene.onLink(link);
+          // The drawing is redrawn; keep keyboard focus on the same object if it still exists.
+          // The drawing is redrawn: keep keyboard focus on the same object, else the first object
+          // that zooms further, else the drawing itself.
+          if (keyboard) requestAnimationFrame(() => {
+            const root = this.scene.svgEl;
+            const next = root.querySelector(`[data-key="${CSS.escape(key)}"].sa-link`) ?? root.querySelector(".sa-link");
+            if (next) return next.focus();
+            root.setAttribute("tabindex", "-1");
+            root.focus();
+          });
+        };
+        g.addEventListener("click", go);
+        g.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") go(event); });
       }
       if (top) {
         const [cx, cy] = P(x + w / 2, y + d / 2, z + h);
@@ -347,12 +402,114 @@
     travel({ path, tone, label, delay = 0, duration = 1100, keep = true, r = 11 }) {
       this.travels.push({ path: path.map((point) => this.map3(point)), tone, label, delay, duration, keep, r });
     }
+
+    /* Continuous traffic: small packets that keep moving along a path while the step is shown
+       (requests, tokens, gradients). count packets are spaced evenly; period is one trip in ms.
+       Nothing is drawn with reduced motion: the wire's own dashes still show the direction. */
+    flow({ path, tone, count = 3, period = 1800, r = 5.5 }) {
+      this.flows.push({ path: path.map((point) => this.map3(point)), tone, count, period, r });
+    }
+
+    /* A live meter attached to an object: a small light panel with a bar and a value, such as
+       "SM busy ▮▮▮▯ 92%". tone "auto" colours the bar by load (green, amber, red). */
+    gauge({ key, at, dx = 0, dy = -50, value, max = 100, text, label, tone = "auto", fs = 13, sig, anchor = "middle" }) {
+      const shown = text ?? Math.round(value / max * 100) + "%";
+      const words = label ? [label + " " + shown] : [shown];
+      if (this.compact || this.scene.asMarker?.has(key)) return this.marker({ key, at, dx, dy, lines: words, tone: "light", sig: sig ?? [value, shown, label].join("|") });
+      const size = Math.max(fs * this.fs, this.min);
+      const track = size * 4.2;
+      const textW = words[0].length * size * 0.61;
+      const width = size * 0.9 + track + size * 0.7 + textW + size * 0.8;
+      const height = size * 2;
+      const [ax, ay] = this.mapAt(at);
+      let cx = ax + dx;
+      if (anchor === "start") cx += width / 2;
+      if (anchor === "end") cx -= width / 2;
+      let cy = ay + dy;
+      if (this.box) {
+        const [bx, by, bw, bh] = this.box;
+        cx = Math.max(bx + width / 2 + 4, Math.min(bx + bw - width / 2 - 4, cx));
+        cy = Math.max(by + height / 2 + 4, Math.min(by + bh - height / 2 - 4, cy));
+      }
+      const frac = Math.max(0, Math.min(1, value / max));
+      const level = tone !== "auto" ? tone : frac >= 0.85 ? "stop" : frac >= 0.6 ? "work" : "pass";
+      const g = this.group(key, sig ?? [value, shown, label, level].join("|"));
+      g.setAttribute("class", "sa-pill sa-gauge");
+      g.dataset.level = level; // not data-tone: the dark pill tones must not paint the meter
+      if (dx || dy) {
+        const ex = Math.max(cx - width / 2, Math.min(cx + width / 2, ax));
+        const ey = Math.max(cy - height / 2, Math.min(cy + height / 2, ay));
+        svg("path", { class: "sa-leader", d: `M${round(ax)} ${round(ay)}L${round(ex)} ${round(ey)}` }, g);
+        svg("circle", { class: "sa-dot", cx: round(ax), cy: round(ay), r: 3.2 }, g);
+      }
+      const left = cx - width / 2;
+      svg("rect", { class: "sa-gauge-box", x: round(left), y: round(cy - height / 2), width: round(width), height: round(height), rx: round(height / 2) }, g);
+      const tx = left + size * 0.9;
+      svg("rect", { class: "sa-gauge-track", x: round(tx), y: round(cy - size * 0.32), width: round(track), height: round(size * 0.64), rx: round(size * 0.32) }, g);
+      svg("rect", { class: "sa-gauge-fill", "data-tone": level, x: round(tx), y: round(cy - size * 0.32), width: round(Math.max(size * 0.64, track * frac)), height: round(size * 0.64), rx: round(size * 0.32) }, g);
+      const t = this.tag(svg("text", { "font-size": size, x: round(tx + track + size * 0.7), y: round(cy) }, g), key);
+      t.textContent = words[0];
+      return g;
+    }
+
+    /* A floating worksheet in a corner of the drawing: a title and rows of label / value, with the
+       row that matters highlighted, e.g. the arithmetic behind the step. Phones list it under the
+       diagram as a numbered note. corner: "tl", "tr", "bl" or "br". */
+    card({ key, title, rows, corner = "tr", at, fs = 12.5, sig, width: minWidth = 0 }) {
+      const flat = rows.map(([a, b]) => (b === undefined || b === "" ? a : /^[≈=<>~]/.test(String(b)) ? a + " " + b : a + " = " + b));
+      const sigText = sig ?? [title, ...flat].join("|");
+      const anchorAt = at ?? null;
+      if (this.compact || this.scene.asMarker?.has(key) || !this.box) {
+        const [bx, by, bw, bh] = this.box ?? this.scene.frame ?? [0, 0, 0, 0];
+        const xy = anchorAt ? this.mapAt(anchorAt) : [corner.includes("r") ? bx + bw - 40 : bx + 40, corner.includes("b") ? by + bh - 40 : by + 40];
+        return this.marker({ key, xy, lines: [title + ":", ...flat], tone: "light", sig: sigText, leader: false });
+      }
+      const size = Math.max(fs * this.fs, this.min);
+      const lineH = size * 1.55;
+      const labelW = Math.max(...rows.map(([a]) => a.length)) * size * 0.6;
+      const valueW = Math.max(0, ...rows.map(([, b]) => String(b ?? "").length)) * size * 0.6;
+      const width = Math.max(minWidth, title.length * size * 0.66 + size * 2, labelW + valueW + size * 3);
+      const height = size * 1.4 + lineH * (rows.length + 1) + size * 0.3;
+      const [bx, by, bw, bh] = this.box;
+      let x = corner.includes("r") ? bx + bw - width - 10 : bx + 10;
+      let y = corner.includes("b") ? by + bh - height - 10 : by + 10;
+      if (anchorAt) { [x, y] = this.mapAt(anchorAt); x = Math.max(bx + 6, Math.min(bx + bw - width - 6, x)); y = Math.max(by + 6, Math.min(by + bh - height - 6, y)); }
+      const g = this.group(key, sigText);
+      g.setAttribute("class", "sa-pill sa-card");
+      svg("rect", { class: "sa-card-box", x: round(x), y: round(y), width: round(width), height: round(height), rx: 10 }, g);
+      const head = this.tag(svg("text", { class: "sa-card-title", x: round(x + size), y: round(y + size * 1.5), "font-size": size * 0.92 }, g), key);
+      head.textContent = title.toUpperCase();
+      svg("path", { class: "sa-card-rule", d: `M${round(x + size)} ${round(y + size * 2.3)}H${round(x + width - size)}` }, g);
+      rows.forEach(([a, b, hi], i) => {
+        const ry = y + size * 2.3 + lineH * (i + 0.85);
+        if (hi) svg("rect", { class: "sa-card-hi", "data-tone": hi === true ? "pass" : hi, x: round(x + size * 0.5), y: round(ry - lineH * 0.48), width: round(width - size), height: round(lineH * 0.96), rx: 4 }, g);
+        const l = this.tag(svg("text", { class: "sa-card-label", "data-hi": hi ? "true" : null, x: round(x + size), y: round(ry), "font-size": size }, g), key);
+        l.textContent = a;
+        if (b !== undefined && b !== "") {
+          const v = this.tag(svg("text", { class: "sa-card-value", "data-hi": hi ? "true" : null, x: round(x + width - size), y: round(ry), "font-size": size }, g), key);
+          v.textContent = String(b);
+        }
+      });
+      return g;
+    }
+
+    /* A small person standing on the floor (users of a service, an operator). */
+    person({ key, x, y, tone = "kv", sig }) {
+      [x, y] = this.mapBox(x, y, 0, 0);
+      const [px, py] = P(x, y, 0);
+      const g = this.group(key, sig ?? "person" + tone);
+      g.setAttribute("class", "sa-person");
+      g.dataset.tone = tone;
+      svg("rect", { x: round(px - 7), y: round(py - 26), width: 14, height: 22, rx: 7 }, g);
+      svg("circle", { cx: round(px), cy: round(py - 33), r: 6.5 }, g);
+      return g;
+    }
   }
 
   class Scene {
     constructor(host, viewBox, title) {
       this.host = host;
-      this.svgEl = svg("svg", { class: "sa-svg", viewBox, role: "img", "aria-label": title });
+      this.svgEl = svg("svg", { class: "sa-svg", viewBox, role: "group", "aria-label": title });
       // Each lesson has its own paint server so a hidden lesson cannot mask the active face.
       const hatchId = "sa-hatch-" + uid;
       const defs = svg("defs", {}, this.svgEl);
@@ -365,11 +522,14 @@
       host.append(this.svgEl);
       this.prev = new Map();
       this.frames = new Set();
+      this.timers = new Set();
       this.compact = false;
     }
     cancel() {
       for (const frame of this.frames) cancelAnimationFrame(frame);
       this.frames.clear();
+      for (const timer of this.timers) clearTimeout(timer);
+      this.timers.clear();
       this.motionLayer.replaceChildren();
     }
     render(draw, animate) {
@@ -393,6 +553,41 @@
       this.callouts = painter.callouts;
       this.restingPackets = [];
       for (const travel of painter.travels) this.run(travel, animate && !motion.matches);
+      if (!motion.matches) for (const f of painter.flows) this.runFlow(f);
+    }
+    runFlow({ path, tone, count, period, r }) {
+      const route = svg("path", { d: path.map((p, i) => (i ? "L" : "M") + P(...p).map(round).join(" ")).join(""), fill: "none", stroke: "none" }, this.motionLayer);
+      let length = 0;
+      try { length = route.getTotalLength(); } catch { length = 0; }
+      if (!length) return;
+      const dots = Array.from({ length: count }, () => svg("circle", { class: "sa-packet sa-flow", "data-tone": tone, r }, this.motionLayer));
+      const start = sceneNow();
+      const tick = () => {
+        this.frames.delete(pending);
+        const base = ((sceneNow() - start) / period) % 1;
+        dots.forEach((dot, i) => {
+          const t = (base + i / count) % 1;
+          const { x, y } = route.getPointAtLength(t * length);
+          dot.setAttribute("cx", round(x));
+          dot.setAttribute("cy", round(y));
+          // Fade in at the start and out at the end of each trip so packets do not pop.
+          dot.style.opacity = String(Math.min(1, t * 8, (1 - t) * 8));
+        });
+        schedule();
+      };
+      // One pending frame per flow. While the lesson is hidden, poll slowly instead of animating.
+      let pending = null;
+      const schedule = () => {
+        if (pending) { this.frames.delete(pending); this.timers.delete(pending); }
+        if (this.svgEl.checkVisibility && !this.svgEl.checkVisibility()) {
+          pending = setTimeout(schedule, 500);
+          this.timers.add(pending);
+        } else {
+          pending = requestAnimationFrame(tick);
+          this.frames.add(pending);
+        }
+      };
+      schedule();
     }
     run({ path, tone, label, delay, duration, keep, r }, animate) {
       const route = svg("path", { d: path.map((p, i) => (i ? "L" : "M") + P(...p).map(round).join(" ")).join(""), fill: "none", stroke: "none" }, this.motionLayer);
@@ -732,6 +927,7 @@
       };
       scene.minUnits = minFor(box);
       scene.box = scene.compact ? null : box.split(/\s+/).map(Number);
+      scene.frame = box.split(/\s+/).map(Number); // the lesson's own frame, also on phones (card markers)
       scene.asMarker = new Set();
       const previous = scene.prev;
       // Later layout passes compare against the previous step too, so change highlights survive.
@@ -865,6 +1061,17 @@
       stepButtons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === step)));
       render(animate);
     }
+    // Clickable objects in the drawing (block link:) jump to a step, optionally setting toggles.
+    scene.linkName = (target) => {
+      const n = typeof target === "number" ? target : target.step;
+      return n && def.steps[n - 1] ? `step ${n}, ${def.steps[n - 1].name}` : null;
+    };
+    scene.onLink = (target) => {
+      if (typeof target === "number") return stepButtons[Math.max(0, Math.min(stepButtons.length - 1, target - 1))]?.click();
+      Object.assign(values, target.set ?? {});
+      if (target.step) stepButtons[Math.max(0, Math.min(stepButtons.length - 1, target.step - 1))]?.click();
+      else render(true);
+    };
 
     replay.addEventListener("click", () => {
       setPaused(false);
