@@ -1,4 +1,4 @@
-/* Lesson 04 · Inside one SM (AMD: one CU): how warps get issued, cycle by cycle.
+/* Lesson 05 · Inside one SM (AMD: one CU): how warps get issued, cycle by cycle.
    The SM / CU drawing is a self-drawn schematic (not to scale). Unit lists come from NVIDIA's Nsight
    Compute profiling guide and AMD's HIP hardware page; per-partition counts are per-SM totals divided
    by four and are labelled as derived. Cycle counts, warp-state mixes and latencies are teaching

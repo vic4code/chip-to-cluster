@@ -144,7 +144,7 @@
     p.block({ key: "blk-base", x: 0, y: -120, z: 0, w: 480, d: 40, h: 6, tone: "base", sig: "bb" });
     BLOCK.forEach((v, i) => {
       const max = Math.abs(v) === AMAX, pick = v === X;
-      p.block({ key: "bw" + i, x: i * 60 + 4, y: -116, z: 6, w: 52, d: 32, h: max || pick ? 22 : 12, tone: pick ? "active" : max ? "work" : "weights", top: p.compact ? null : String(v).replace("-", "−"), fs: 11, sig: "bw" + i + (max || pick) });
+      p.block({ key: "bw" + i, x: i * 60 + 4, y: -116, z: 6, w: 52, d: 32, h: 10, tone: pick ? "active" : max ? "work" : "weights", top: p.compact ? null : String(v).replace("-", "−"), fs: 11, sig: "bw" + i + (max || pick) });
     });
     p.pill({ key: "blk-l", at: [0, -100, 10], dx: -40, dy: -20, anchor: "end", text: ["One block of 8 weights", "max |x| = 0.96 sets the scale"], tone: "dark", fs: 12 });
     p.block({ key: "line", x: 0, y: 0, z: 0, w: 480, d: 40, h: 10, tone: c.fmt === "fp16" ? "weights" : "base", sig: "ln" + c.fmt });
@@ -158,10 +158,10 @@
     const drop = [[150, -100, 30], [lx(X), 20, 56], [lx(q.deq), 20, same ? 46 : 30]];
     p.wire({ key: "snap", path: drop, state: "flow", sig: "sn" + c.fmt + c.vendor });
     p.flow({ path: drop, tone: "active", count: 2, period: 1800 });
-    p.pill({ key: "x-l", at: [lx(X), 20, 56], dx: -50, dy: -54, text: "x = 0.31", tone: "active", fs: 13 });
+    p.pill({ key: "x-l", at: [lx(X), 20, 56], dx: p.narrow ? -70 : -170, dy: p.narrow ? 10 : 40, text: "x = 0.31", tone: "active", fs: 13 });
     if (!same) p.pill({ key: "q-l", at: [lx(q.deq), 20, 40], dx: 40, dy: 70, text: "→ " + String(Math.round(q.deq * 1e5) / 1e5), tone: q.err / X > 0.05 ? "stop" : "pass", fs: 13, sig: "ql" + q.deq });
     if (q.top !== undefined) p.pill({ key: "top-l", at: [lx(q.top), 20, 18], dx: 60, dy: 80, text: ["top level " + q.top, "0.96 is clamped here"], tone: q.top < 0.9 ? "stop" : "light", fs: 12, sig: "tl" + q.top });
-    p.caption({ key: "line-cap", at: [S.P(0, 40, 0)[0] + 10, S.P(0, 40, 0)[1] + 34], anchor: "end", text: c.fmt === "fp16" ? "65,536 FP16 codes: looks continuous" : c.fmt === "fp8" ? "FP8 levels crowd near 0" : c.fmt === "int4" ? "16 evenly spaced INT4 levels" : "15 uneven E2M1 levels × scale", fs: 13, sig: "lc" + c.fmt });
+    p.caption({ key: "line-cap", at: [S.P(0, 40, 0)[0] + 10, S.P(0, 40, 0)[1] + 84], anchor: "end", text: c.fmt === "fp16" ? "65,536 FP16 codes: looks continuous" : c.fmt === "fp8" ? "FP8 levels crowd near 0" : c.fmt === "int4" ? "16 evenly spaced INT4 levels" : "15 uneven E2M1 levels × scale", fs: 13, sig: "lc" + c.fmt });
     p.card({ key: "q-card", corner: "tr", title: "Quantize 0.31 · " + f.short, rows: q.rows });
     p.gauge({ key: "err-g", at: [lx(q.deq), 40, 10], dx: p.narrow ? -60 : -150, dy: 90, value: Math.min(100, q.err / X * 100 * 5), label: "error", text: pct(q.err) });
   }
@@ -464,7 +464,7 @@
                 ? "MXFP4 follows the OCP MX rule: the shared scale is the largest power of two not above the block maximum, divided by 4 (the largest power of two in FP4 E2M1). Here that scale is 0.125, so 0.31 rounds to code 2 (0.25), and the block maximum 0.96 overshoots 6 and is clamped to 0.75. The power-of-two scale is cheap in hardware but can waste range, which is why the spec allows other conversion algorithms."
                 : "NVFP4 picks the scale so the block maximum maps to 6, the largest FP4 E2M1 value, then stores that scale in FP8 E4M3: 0.16 becomes 0.15625. 0.31 ÷ 0.15625 ≈ 1.98 rounds to code 2, so x ≈ 0.3125. Because E4M3 scales are fractional, not powers of two, the block maximum also lands close to its true value.",
         note: ["Worksheet", "The 8 weights are an illustrative block; every number in the card is computed from the format's own rules (TensorRT INT8 formula, OCP MX conversion, NVFP4 blog). The real per-tensor FP8 scale would come from the whole tensor, not 8 values."] },
-      { name: "Granularity", tag: "Trade-off", title: "How many weights share one scale?",
+      { name: "Scales", tag: "Trade-off", title: "How many weights share one scale?",
         copy: (c) => { const gk = granKey(c); return {
           fp16: "A scale can be shared per tensor, per channel (row) or per block of a few dozen weights. Finer sharing tracks local ranges better but stores more scales. FP16 needs no scale at all; pick a format to see the trade-off.",
           fp8: "FP8 often uses one FP32 scale for the whole tensor: almost no overhead, and the wide E4M3 range copes with most weights. TensorRT-LLM also offers FP8 per-row and block scaling when one scale is too coarse. Coarser sharing is cheaper, but one large value can stretch the grid for everyone.",

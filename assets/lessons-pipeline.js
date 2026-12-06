@@ -371,7 +371,7 @@
         note: ["Megatron-LM", "\"The time spent in the bubble is the same for this new schedule\", but activations are stashed for p or fewer micro-batches instead of m."],
       },
       {
-        name: "Interleaved",
+        name: "Interleave",
         tag: "Technique",
         title: "Interleaved 1F1B: every GPU runs v smaller stages",
         copy: "Megatron-LM gives each GPU v model chunks instead of one block of layers: with v = 2, GPU 0 holds stages 0 and 4 of 8, GPU 1 holds stages 1 and 5, and so on. Each chunk's forward and backward take 1/v of the time, so the warm-up and drain ramps, and the bubble with them, shrink by v. The price is a second lap around the GPUs (the loop wire): point-to-point communication grows by v, and m must be a multiple of p.",
@@ -381,7 +381,7 @@
         name: "Zero Bubble",
         tag: "Technique",
         title: "Zero Bubble: split backward into B and W, fill gaps with W",
-        copy: "The backward pass does two jobs. B computes the gradient for the stage's input, which the previous GPU is waiting for; W computes the gradient for the stage's own weights, which nothing needs until the optimizer step. Zero Bubble sends B on at once and slots W (dark cells) into the idle time: its ZB-H1 schedule keeps 1F1B's memory and cuts the bubble to a third, ZB-H2 removes it with more activation memory, and the automatic ZB-2p schedule measured under 1% bubble rate.",
+        copy: "The backward pass does two jobs. B computes the gradient for the stage's input, which the previous GPU is waiting for; W computes the gradient for the stage's own weights, which nothing needs until the optimizer step. Zero Bubble sends B on at once and slots W (dark cells) into the idle time: its ZB-H1 schedule keeps 1F1B's memory and cuts the bubble to a third, ZB-H2 removes it with more activation memory, and the automatic ZB-2p schedule measured under 1% bubble rate in most of the paper's settings.",
         note: ["Zero Bubble, Table 2", "Bubble: 1F1B (p−1)(TF+TB+TW); ZB-H1 (p−1)(TF+TB−TW); ZB-H2 (p−1)(TF+TB−2TW) with (2p−1)MB peak activations. Here F = B = W = 1 slot (illustrative)."],
       },
       {
@@ -432,10 +432,10 @@
       return [
         ["Idle share", c.step === 8 ? "27% → 8% (m = 8)" : idle + "% per GPU", idle >= 40 ? "stop" : idle >= 15 ? undefined : "pass"],
         ["Idle slots / GPU", c.step === 8 ? "9 → 2 slots" : slots(s.idle[0]) + " of " + slots(s.end)],
-        ["Peak activations", c.step < 2 ? (k === "naive" ? "the whole batch" : "—") : peakText(k, s), "log"],
+        ["Peak activations", c.step === 8 ? "GPipe 8 · 1F1B ≤ 4 · DualPipe 5" : c.step < 2 ? (k === "naive" ? "the whole batch" : "—") : peakText(k, s), "log"],
         ["Schedule", c.step === 8 ? "GPipe → DualPipe" : NAME[k] + " · m = " + mOf(c)],
         ["Bubble formula", c.step === 8 ? "p − 1 ramps, shrunk or filled" : formula],
-        ["Weights per GPU", k === "dual" ? "2 stages: 2× parameters" : k === "inter" ? "2 half-size chunks: 1×" : "1 stage: 1×", k === "dual" ? "stop" : undefined],
+        ["Weights per GPU", c.step === 8 ? "1× → 2× (DualPipe)" : k === "dual" ? "2 stages: 2× parameters" : k === "inter" ? "2 half-size chunks: 1×" : "1 stage: 1×", k === "dual" ? "stop" : undefined],
       ];
     },
     quiz: [

@@ -422,6 +422,7 @@ footer { margin-top: 17px; }
 .home-hero-art { width: 100%; height: auto; max-height: 260px; }
 .home-hero-art text { font: 750 13px/1 ui-monospace, monospace; fill: #302c30; }
 .home-hero-art .home-hero-sub { font-size: 11px; font-weight: 600; fill: #e9dfd2; }
+@media (max-width: 680px) { .home-hero-art .home-hero-sub { font-size: 13.5px; } .home-hero-art text { font-size: 14px; } }
 .home-hero-wire { fill: none; stroke-width: 2; stroke-dasharray: 2 7; opacity: .7; }
 .home-hero-dot { stroke: #302c30; stroke-width: 2; }
 @media (max-width: 860px) { .home-hero { grid-template-columns: 1fr; } .home-hero-art { max-height: 200px; } }
@@ -1818,7 +1819,7 @@ document.addEventListener("keydown",(event) => {
 document.addEventListener("keydown",(event) => {
   if (searchBox.open || !activeLesson.getSteps || !["ArrowLeft","ArrowRight"].includes(event.key) ||
       event.altKey || event.metaKey || event.ctrlKey || event.shiftKey ||
-      event.target.closest("button,a,input,summary,select,textarea,[contenteditable]")) return;
+      event.target.closest("button:not(.gl-term),a,input,summary,select,textarea,[contenteditable]")) return;
   const index = selectedStep(activeLesson) + (event.key === "ArrowRight" ? 1 : -1);
   const target = activeLesson.getSteps()[index];
   if (target) { event.preventDefault(); target.click(); }

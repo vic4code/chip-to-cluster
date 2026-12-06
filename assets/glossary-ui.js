@@ -99,7 +99,7 @@ button.gl-term:focus-visible { outline: 2px solid #5279b2 !important; outline-of
   document.head.append(style);
 
   // ---------------------------------------------------------------- lesson lookup
-  // Numbers come from the rendered lesson headers ("Lesson 04 / 26"), so they follow the course order.
+  // Numbers come from the rendered lesson headers ("Lesson 05 / 30"), so they follow the course order.
   function lessonInfo(id) {
     const section = document.getElementById(id);
     if (!section || !section.matches("[data-lesson]")) return null;

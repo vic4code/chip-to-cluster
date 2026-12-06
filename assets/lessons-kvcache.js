@@ -49,11 +49,11 @@
   const V = {
     nvidia: {
       gpu: "H100", hbm: 80, bw: 3.35, cores: "SMs", stack: "TRT-LLM + Dynamo", short: "NVIDIA H100",
-      link: "NVLink", linkBw: 900, xfer: "NIXL", reuse: "KV cache reuse", offload: "Dynamo KVBM",
+      link: "NVLink", linkBw: 450, linkTotal: 900, xfer: "NIXL", reuse: "KV cache reuse", offload: "Dynamo KVBM",
     },
     amd: {
       gpu: "MI300X", hbm: 192, bw: 5.3, cores: "CUs", stack: "vLLM / SGLang on ROCm", short: "AMD MI300X",
-      link: "Infinity Fabric link", linkBw: 128, xfer: "Mooncake (RDMA)", reuse: "APC / RadixAttention", offload: "LMCache",
+      link: "Infinity Fabric link", linkBw: 64, linkTotal: 128, xfer: "Mooncake (RDMA)", reuse: "APC / RadixAttention", offload: "LMCache",
     },
   };
   // Illustrative token counts per request: total context, shared prefix, prompt (what prefill computes).
@@ -184,7 +184,7 @@
     {
       name: "Split P/D", tag: "Technique",
       title: "Disaggregated serving computes KV on a prefill GPU and ships it to a decode GPU",
-      copy: (c) => { const m = model(c); const kv = GB(m.w.prompt, TOK_BF16 / 2); return `Prefill is compute-heavy and decode is bandwidth-heavy, so large deployments run them on separate workers. The prefill GPU builds the prompt's KV cache (${fmtGB(kv)} for a ${int(m.w.prompt)}-token ${m.w.lower} prompt in FP8) and the decode GPU receives it before generating. Over ${m.v.link} at ${m.v.linkBw} GB/s that copy takes about ${ms(kv / m.v.linkBw * 1000)}; across nodes on a 400 Gb/s RDMA NIC, about ${ms(kv / NIC * 1000)}. ${c.vendor === "amd" ? "AMD's MI300X guides run SGLang with Mooncake over RDMA; Dynamo's NIXL is hardware-agnostic too." : "NVIDIA Dynamo moves the blocks with NIXL, its transfer library over NVLink, RDMA and storage."}`; },
+      copy: (c) => { const m = model(c); const kv = GB(m.w.prompt, TOK_BF16 / 2); return `Prefill is compute-heavy and decode is bandwidth-heavy, so large deployments run them on separate workers. The prefill GPU builds the prompt's KV cache (${fmtGB(kv)} for a ${int(m.w.prompt)}-token ${m.w.lower} prompt in FP8) and the decode GPU receives it before generating. Over ${m.v.link} at about ${m.v.linkBw} GB/s each way (${m.v.linkTotal} GB/s counting both directions) that copy takes about ${ms(kv / m.v.linkBw * 1000)}; across nodes on a 400 Gb/s RDMA NIC, about ${ms(kv / NIC * 1000)}. ${c.vendor === "amd" ? "AMD's MI300X guides run SGLang with Mooncake over RDMA; Dynamo's NIXL is hardware-agnostic too." : "NVIDIA Dynamo moves the blocks with NIXL, its transfer library over NVLink, RDMA and storage."}`; },
       note: ["Ideal transfer", "Time = KV bytes ÷ link bandwidth, ignoring latency and overlap. Engines stream KV layer by layer so most of it hides behind prefill. The NIC choice is illustrative."],
     },
     {
@@ -213,7 +213,7 @@
       case 5: return ["Prefix stored once", [["Shared, kept once", fmtGB(m.sharedGB)], ["Unique per request", fmtGB(m.uniqueGB)], ["Requests", int(m.base) + " → " + int(m.shared), "pass"], ["Prefill skipped", int(w.shared) + " tok"]]];
       case 6: return ["FP8 KV cache", [["Per token", "128 → 64 KiB"], ["Unique per request", fmtGB(m.uniqueGB / 2)], ["Requests", int(m.shared) + " → " + int(m.fp8), "kv"], ["Before shipping", "rerun your evals", "work"]]];
       case 7: { const sess = GB(w.tokens, TOK_BF16 / 2); return ["Park an idle session", [["Session KV (FP8)", fmtGB(sess)], ["PCIe Gen5 x16", "≈ 64 GB/s each way"], ["Reload", "≈ " + ms(sess / PCIE * 1000), "kv"], ["Or recompute", int(w.tokens) + " tokens of prefill", "stop"]]]; }
-      case 8: { const kv = GB(w.prompt, TOK_BF16 / 2); return ["KV hand-off per request", [["Prompt KV (FP8)", fmtGB(kv)], [v.link + " " + v.linkBw + " GB/s", "≈ " + ms(kv / v.linkBw * 1000), "kv"], ["400 Gb/s RDMA NIC", "≈ " + ms(kv / NIC * 1000)], ["Transport", v.xfer]]]; }
+      case 8: { const kv = GB(w.prompt, TOK_BF16 / 2); return ["KV hand-off per request", [["Prompt KV (FP8)", fmtGB(kv)], [v.link + " ≈ " + v.linkBw + " GB/s each way", "≈ " + ms(kv / v.linkBw * 1000), "kv"], ["400 Gb/s RDMA NIC", "≈ " + ms(kv / NIC * 1000)], ["Transport", v.xfer]]]; }
       case 9: return ["Admission control", [["KV budget", fmtGB(m.budget)], ["Shared prefix (FP8)", fmtGB(m.sharedGB / 2)], ["Per request (FP8)", fmtGB(m.uniqueGB / 2)], ["Max concurrent", int(m.fp8), "kv"], ["Request " + int(m.fp8 + 1), "waits", "stop"]]];
       default: return ["Levers · " + v.gpu + " · " + w.name, [["Contiguous, BF16", int(m.contig), "stop"], ["Paged (GQA, BF16)", int(m.base)], ["+ prefix sharing", int(m.shared)], ["+ FP8 KV", int(m.fp8), "kv"], ["Same model with MHA", int(m.mha), "stop"]]];
     }

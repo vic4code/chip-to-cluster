@@ -55,15 +55,15 @@
      Three screen rows: user mode (processes), kernel mode (scheduler, drivers), hardware (RAM,
      CPU, devices). Stations are snapped to the 40-unit floor grid. */
   const WIDE = {
-    p1: [-330, -215, 200, 80, 20], p2: [-60, -215, 160, 80, 20],
+    p1: [-330, -255, 200, 120, 20], p2: [-60, -255, 160, 120, 20],
     sched: [-330, -50, 200, 80, 22], drv: [-40, -50, 160, 80, 22], gdrv: [230, -25, 120, 80, 22],
-    ram: [-410, 125, 200, 80, 16], cpu: [-140, 120, 160, 120, 18],
+    ram: [-410, 120, 200, 120, 16], cpu: [-140, 120, 160, 120, 18],
     ssd: [90, 100, 80, 80, 40], nic: [210, 165, 80, 80, 28], gpu: [400, 120, 120, 120, 22],
   };
   const TALL = {
-    p1: [-130, -380, 200, 80, 20], p2: [150, -380, 160, 80, 20],
+    p1: [-130, -420, 200, 120, 20], p2: [150, -420, 160, 120, 20],
     sched: [-130, -215, 200, 80, 22], drv: [140, -215, 160, 80, 22], gdrv: [10, -110, 120, 80, 22],
-    ram: [150, 80, 200, 80, 16], cpu: [-130, 80, 160, 120, 18],
+    ram: [150, 80, 200, 120, 16], cpu: [-130, 80, 160, 120, 18],
     ssd: [-210, 260, 80, 80, 40], nic: [-80, 260, 80, 80, 28], gpu: [130, 260, 120, 120, 22],
   };
   const BAND = {
@@ -80,10 +80,10 @@
   const top = (b, dz = 0, fx = 0.5, fy = 0.5) => [b.x + b.w * fx, b.y + b.d * fy, b.h + dz];
   // Sub-block footprints (relative to their station) used for drawing and for anchors.
   const SUB = {
-    code1: (b) => [b.x + 8, b.y + 6, 184, 26], stackA: (b) => [b.x + 8, b.y + 42, 88, 28], stackB: (b) => [b.x + 104, b.y + 42, 88, 28],
-    code2: (b) => [b.x + 8, b.y + 6, 144, 26], stackC: (b) => [b.x + 8, b.y + 42, 144, 28],
+    code1: (b) => [b.x + 8, b.y + 8, 184, 40], stackA: (b) => [b.x + 8, b.y + 62, 88, 50], stackB: (b) => [b.x + 104, b.y + 62, 88, 50],
+    code2: (b) => [b.x + 8, b.y + 8, 144, 40], stackC: (b) => [b.x + 8, b.y + 62, 144, 50],
     regs: (b) => [b.x + 12, b.y + 10, 136, 50], tlb: (b) => [b.x + 12, b.y + 70, 80, 40], run: (b) => [b.x + 108, b.y + 70, 40, 40],
-    s1: (b) => [b.x + 12, b.y + 8, 84, 30], s2: (b) => [b.x + 104, b.y + 8, 84, 30], s3: (b) => [b.x + 12, b.y + 42, 176, 30],
+    s1: (b) => [b.x + 8, b.y + 8, 88, 50], s2: (b) => [b.x + 104, b.y + 8, 88, 50], s3: (b) => [b.x + 8, b.y + 66, 184, 46],
   };
   const subTop = (F, station, sub, h, dz = 0) => {
     const [x, y, w, d] = SUB[sub](F[station]);
@@ -245,16 +245,16 @@
     const running = (t) => s.run === t && step !== 4;
     p.block({ key: "p1", x: F.p1.x, y: F.p1.y, z: 0, w: F.p1.w, d: F.p1.d, h: F.p1.h, tone: "base", label: "train.py", fs: 14, sig: "p1", link: recap ? 1 : undefined });
     const [cx, cy, cw, cd] = SUB.code1(F.p1);
-    p.block({ key: "code1", x: cx, y: cy, z: F.p1.h, w: cw, d: cd, h: 10, tone: "ghost", top: "Code + heap", fs: 12, sig: "code1" + (step === 0) });
+    p.block({ key: "code1", x: cx, y: cy, z: F.p1.h, w: cw, d: cd, h: 10, tone: "ghost", top: p.compact ? "Code" : "Code + heap", fs: 12, sig: "code1" + (step === 0) });
     for (const t of ["A", "B"]) {
       const [x, y, w, d] = SUB["stack" + t](F.p1);
-      p.block({ key: "stack" + t, x, y, z: F.p1.h, w, d, h: 10, tone: TONE[t], dim: !running(t) && !recap, top: "Stack " + t, fs: 12 });
+      p.block({ key: "stack" + t, x, y, z: F.p1.h, w, d, h: 10, tone: TONE[t], dim: !running(t) && !recap, top: p.compact ? t : "Stack " + t, fs: 12 });
     }
     p.block({ key: "p2", x: F.p2.x, y: F.p2.y, z: 0, w: F.p2.w, d: F.p2.d, h: F.p2.h, tone: "base", label: "worker", fs: 14, sig: "p2" });
     const [x2, y2, w2, d2] = SUB.code2(F.p2);
-    p.block({ key: "code2", x: x2, y: y2, z: F.p2.h, w: w2, d: d2, h: 10, tone: "ghost", top: "Code + heap", fs: 12 });
+    p.block({ key: "code2", x: x2, y: y2, z: F.p2.h, w: w2, d: d2, h: 10, tone: "ghost", top: p.compact ? "Code" : "Code + heap", fs: 12 });
     const [xc, yc, wc, dc] = SUB.stackC(F.p2);
-    p.block({ key: "stackC", x: xc, y: yc, z: F.p2.h, w: wc, d: dc, h: 10, tone: TONE.C, dim: !running("C") && !recap, top: "Stack C", fs: 12 });
+    p.block({ key: "stackC", x: xc, y: yc, z: F.p2.h, w: wc, d: dc, h: 10, tone: TONE.C, dim: !running("C") && !recap, top: p.compact ? "C" : "Stack C", fs: 12 });
   }
 
   function drawKernel(p, c, F) {
@@ -280,7 +280,9 @@
       for (const [k, v] of [["s1", s1], ["s2", s2], ["s3", s3]]) {
         if (!v) continue;
         const [x, y, w, d] = SUB[k](F.ram);
-        p.block({ key: "ram-" + k, x, y, z: F.ram.h, w, d, h: k === "s3" ? 10 : 12, tone: v[1], top: v[0], fs: 12 });
+        const short = { "Page cache": "Cache", "Page tables": "PTs", "Data pages": "Data", "Pinned buffer": "Pinned" };
+        const name = p.compact ? (short[v[0]] ?? v[0].replace("Saved ", "Reg ").replace("PT train", "PT tr").replace("PT worker", "PT wk")) : v[0];
+        p.block({ key: "ram-" + k, x, y, z: F.ram.h, w, d, h: k === "s3" ? 10 : 12, tone: v[1], top: name, fs: 12 });
       }
     }
     // The logical CPU: the desk. Registers take the colour of the thread whose state they hold.
