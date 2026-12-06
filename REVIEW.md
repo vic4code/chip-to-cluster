@@ -1,4 +1,4 @@
-# REVIEW.md — Chip to Cluster
+# REVIEW.md — High Performance Computing
 
 ## What counts as a failure (blocks merge)
 1. Any failure in `npm test` (`tests/course.e2e.mjs` or `tests/scene-floor.e2e.mjs`).
@@ -16,4 +16,4 @@
 ## Review checklist for single-maintainer workflow
 - Self-verify with `npm test` + visual screenshots (desktop 1440/1920 + phone 390) before opening a PR.
 - Run a fresh-context subagent review categorizing findings as **Important** (must fix), **Nit**, or **Pre-existing**.
-- After merging to `main`, verify the live GitHub Pages site (`https://vic4code.github.io/chip-to-cluster/`) with `course.e2e.mjs` and `scene-floor.e2e.mjs`.
+- After merging to `main`, verify the live GitHub Pages site (`https://vic4code.github.io/high-performance-computing/`) with `course.e2e.mjs` and `scene-floor.e2e.mjs`.
