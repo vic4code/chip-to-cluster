@@ -216,8 +216,8 @@ body { font-size: 15px; }
 }
 .course-top a { text-decoration: none; }
 .wordmark { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); font-size: 17px; font-weight: 750; white-space: nowrap; }
-.wordmark-icon { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 7px; overflow: hidden; background: #302c30; }
-.wordmark-icon svg { width: 30px; }
+.wordmark-icon { width: 32px; height: 32px; display: grid; place-items: center; }
+.wordmark-icon svg { width: 32px; height: 32px; }
 .wordmark-short { display: none; }
 @media (max-width: 1100px) { .wordmark-long { display: none; } .wordmark-short { display: inline; } }
 .top-links { display: flex; align-items: center; gap: 14px; margin-right: auto; margin-left: clamp(18px,8vw,130px); }
@@ -241,6 +241,7 @@ body { font-size: 15px; }
 .rail a { color: var(--rail-text); display: flex; gap: 9px; align-items: center; min-height: 38px; padding: 6px 8px; }
 .rail a:hover { background: #ebe0d2; }
 .rail a[aria-current="page"] { background: #f2d6c6; border-color: transparent; color: #712e20; font-weight: 750; }
+.rail .path-count { margin-left: auto; padding-left: 6px; font: 650 11px/1.4 ui-monospace, monospace; opacity: .82; white-space: nowrap; }
 .lesson-number { flex: 0 0 23px; font: 650 11px/1.4 ui-monospace, monospace; opacity: .82; }
 .rail a[data-complete="true"] .lesson-number::after { content: ' ✓'; }
 .course-progress { display: grid; gap: 6px; padding: 10px 12px; margin-top: auto; color: var(--rail-muted); font-size: 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
@@ -434,40 +435,34 @@ footer { margin-top: 17px; }
 .home-stats { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; padding: 0; list-style: none; font: 650 .82rem/1.4 ui-monospace, monospace; color: #e9dfd2; }
 .home-stats strong { color: #fff9ef; }
 .home-section-title { margin: 26px 0 10px; font: 750 .78rem/1.4 ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--quiet); }
-.home-map { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
-.home-chapter { padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
-.home-chapter h3 { margin: 0 0 4px; font-size: 1.02rem; }
-.home-chapter > p { margin: 0 0 10px; color: var(--quiet); font-size: .9rem; }
-.home-chapter .home-chapter-meta { font: 650 .75rem/1.4 ui-monospace, monospace; color: var(--quiet); margin-bottom: 8px; }
-.home-lessons { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
-.home-lessons a { display: grid; grid-template-columns: 2.1em 1fr auto; align-items: center; gap: 8px; min-height: 40px; padding: 4px 8px; border-radius: 8px; color: var(--ink); text-decoration: none; }
-.home-lessons a:hover, .home-lessons a:focus-visible { background: var(--mint); }
-.home-lessons .n { font: 700 .78rem/1 ui-monospace, monospace; color: var(--quiet); }
-.home-lessons .t { font-weight: 600; font-size: .92rem; }
-.home-lessons .m { font: 600 .74rem/1 ui-monospace, monospace; color: var(--quiet); white-space: nowrap; }
-.home-lessons a[data-done="true"] .n::before { content: "✓ "; color: #2e7556; }
-.home-lessons a[data-done="true"] .n { color: #2e7556; }
-.home-paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
-.home-path { padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); display: grid; gap: 8px; align-content: start; }
-.home-path h3 { margin: 0; font-size: 1rem; }
-.home-path p { margin: 0; color: var(--quiet); font-size: .9rem; }
-.home-path ol { margin: 0; padding-left: 1.4em; display: grid; gap: 2px; font-size: .88rem; }
-.home-path li[data-done="true"] a { color: #2e7556; }
-.home-path li[data-done="true"]::marker { content: "✓ "; color: #2e7556; }
-.home-path .home-next { font-weight: 700; }
-.home-how { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
-.home-how li { padding: 12px 14px; border: 1px dashed var(--line); border-radius: 12px; font-size: .9rem; }
-.home-how strong { display: block; margin-bottom: 2px; }
-.home-notes { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; padding: 0; list-style: none; }
+.home-browse { display: none; min-height: 44px; padding: 0 16px; border-radius: 10px; font: inherit; font-weight: 700; border: 1px solid #fff9ef; background: transparent; color: #fff9ef; cursor: pointer; }
+.home-ladder { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.home-ladder li { position: relative; }
+.home-ladder li + li::before { content: "→"; position: absolute; left: -12px; top: 16px; width: 12px; text-align: center; color: var(--quiet); font-weight: 700; }
+.home-ladder a, .home-ask { display: grid; align-content: start; gap: 6px; height: 100%; box-sizing: border-box; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--ink); text-decoration: none; }
+.home-ladder a:hover, .home-ladder a:focus-visible, .home-ask:hover, .home-ask:focus-visible { border-color: var(--accent); }
+.home-ladder-scale { justify-self: start; padding: 3px 9px; border-radius: 999px; background: #302c30; color: #fff9ef; font: 750 .78rem/1.3 ui-monospace, monospace; }
+.home-ladder li:nth-child(2) .home-ladder-scale, .home-ladder li:nth-child(3) .home-ladder-scale { background: #9c4a33; }
+.home-ladder li:nth-child(n+4) .home-ladder-scale { background: #2a4f6b; }
+.home-ladder strong, .home-ask strong { font-size: 1rem; line-height: 1.3; }
+.home-ladder-idea, .home-ask > span:not([class]) { color: var(--quiet); font-size: .88rem; line-height: 1.45; }
+.home-ladder-go { margin-top: auto; padding-top: 4px; font: 700 .78rem/1.3 ui-monospace, monospace; color: var(--accent); }
+.home-ladder a[data-done="true"] .home-ladder-go::before { content: "✓ "; color: #2e7556; }
+.home-asks { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.home-ask-tag { font: 750 .72rem/1.3 ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+@media (max-width: 1280px) { .home-ladder { grid-template-columns: repeat(3, minmax(0, 1fr)); } .home-ladder li:nth-child(4)::before { display: none; } }
+@media (max-width: 680px) { .home-ladder { grid-template-columns: 1fr; } .home-ladder li::before { display: none; } } @media (max-width: 880px) { .home-browse { display: inline-flex; align-items: center; } }
 /* Very narrow phones: the wordmark already links home, so drop the Home tab to fit Glossary next to Contents. */
 @media (max-width: 360px) { .top-links a[data-route="home"] { display: none; } }
-@media (max-width: 680px) { .home-hero { padding: 16px; } .home-map, .home-paths { grid-template-columns: 1fr; } }
+@media (max-width: 680px) { .home-hero { padding: 16px; } }
+#home .lesson-head { grid-template-columns: minmax(0, 1fr); }
+#home .lesson-head .eyebrow { white-space: normal; }
 </style>
 <link rel="stylesheet" href="assets/scenes.css"><link rel="stylesheet" href="assets/notebook.css"></head>
 <body><div class="wrap">
 <a class="skip-link" id="skip-link" href="#main">Skip to lesson</a>
 <header class="course-top">
-  <a class="wordmark" href="#/home" aria-label="High Performance Computing home"><span class="wordmark-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M24 9v6M32 9v6M40 9v6M24 49v6M32 49v6M40 49v6M9 24h6M9 32h6M9 40h6M49 24h6M49 32h6M49 40h6" stroke="#fff9ef" stroke-width="3.5" stroke-linecap="round"/><rect x="15" y="15" width="34" height="34" rx="5" fill="#c3523e"/><path d="M21 21h9v9h-9zM34 21h9v9h-9zM21 34h9v9h-9zM34 34h9v9h-9z" fill="#fff9ef"/></svg></span><span><span class="wordmark-long">High Performance <b>Computing</b></span><span class="wordmark-short">HPC</span></span></a>
+  <a class="wordmark" href="#/home" aria-label="High Performance Computing home"><span class="wordmark-icon" aria-hidden="true"><svg viewBox="2 2 60 60"><path d="M11.166666666666666 34.083333333333336l-3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M11.166666666666666 34.083333333333336l-3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M36.166666666666664 42.416666666666664l3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M36.166666666666664 42.416666666666664l3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.333333333333332 36.166666666666664l-3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.333333333333332 36.166666666666664l-3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M40.33333333333333 40.333333333333336l3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M40.33333333333333 40.333333333333336l3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 38.25l-3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 38.25l-3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M44.5 38.25l3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M44.5 38.25l3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M23.666666666666664 40.33333333333333l-3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M23.666666666666664 40.33333333333333l-3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M48.666666666666664 36.16666666666667l3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M48.666666666666664 36.16666666666667l3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M27.833333333333336 42.41666666666667l-3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M27.833333333333336 42.41666666666667l-3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M52.833333333333336 34.08333333333333l3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M52.833333333333336 34.08333333333333l3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 27L32 39.5L32 43.5L7 31Z" fill="#3b7a52" stroke="#2d2a3e" stroke-width="2.2" stroke-linejoin="round"/><path d="M32 39.5L57 27L57 31L32 43.5Z" fill="#2f6a46" stroke="#2d2a3e" stroke-width="2.2" stroke-linejoin="round"/><path d="M32 14.5L57 27L32 39.5L7 27Z" fill="#4f9a6a" stroke="#2d2a3e" stroke-width="2.2" stroke-linejoin="round"/><path d="M32 17L52 27L32 37L12 27Z" fill="#63b07d" stroke="#2d2a3e" stroke-width="2.2" stroke-linejoin="round"/><path d="M15 19L32 27.5L32 35.5L15 27Z" fill="#55537a" stroke="#2d2a3e" stroke-width="2.2" stroke-linejoin="round"/><path d="M32 27.5L49 19L49 27L32 35.5Z" fill="#47456b" stroke="#2d2a3e" stroke-width="2.2" stroke-linejoin="round"/><path d="M32 10.5L49 19L32 27.5L15 19Z" fill="#6e6c93" stroke="#2d2a3e" stroke-width="2.2" stroke-linejoin="round"/><path d="M21 18L28 14.5" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/></svg></span><span><span class="wordmark-long">High Performance <b>Computing</b></span><span class="wordmark-short">HPC</span></span></a>
   <nav class="top-links" aria-label="Site"><a href="#/home" data-route="home">Home</a><a href="#/machine/1" data-route="foundations">Systems</a><a href="#/ai-software-stack/1" data-route="ai-stack">AI Stack</a><a href="#/glossary" data-route="glossary">Glossary</a></nav>
   <button type="button" id="find-lesson" aria-label="Find a lesson" aria-haspopup="dialog"><span>Find a lesson</span><kbd>/</kbd></button>
   <button class="course-toggle" id="course-toggle" aria-label="Course contents" aria-controls="course-nav" aria-expanded="false">Contents</button>
@@ -898,7 +893,7 @@ const lessons = [
   mounted["benchmarks"],
   mounted["customer-problems"],
   {id:"cookbook", title:"Learning Cookbook", goal:"Use a repeatable lesson template for CPU, GPU, HPC, and AI infrastructure."},
-  {id:"home", title:"Start here", goal:"See the whole course on one map, pick a path, and continue where you left off."},
+  {id:"home", title:"Start here", goal:"How AI runs on real hardware, from one CPU core to a data hall. Every lesson is in the course list."},
   {id:"glossary", title:"Glossary", goal:"Look up every term in the course, with the NVIDIA and AMD names side by side and the lesson that teaches it."},
 ];
 
@@ -1317,6 +1312,37 @@ for (const lesson of lessons) {
   if (notes.childElementCount) explanation.append(notes);
 }
 
+const homePaths = [
+  ["LLM training and inference", "For data scientists who train or serve models: what limits speed and memory, and which fix to try first.",
+    ["gpu-cores","gpu-sm","gpu-memory","memory-precision","prefill-decode","bottlenecks","model-parallelism","pipeline-bubbles","training-optimization","inference-optimization","kv-cache","quantization","optimization-playbook"]],
+  ["AI infrastructure interviews", "For solutions architect and customer-facing roles: name the parts, size a system, and map a customer problem to a vendor answer.",
+    ["product-names","gpu-links","bottlenecks","optimization-playbook","datacenter","cluster-optimization","vendor-map","benchmarks","customer-problems"]],
+  ["Hardware from the ground up", "From one CPU core to a 72-GPU rack, one level at a time.",
+    ["machine","cpu-core","os-basics","gpu-cores","gpu-sm","gpu-memory","products","gpu-links","gpu-packages","datacenter"]],
+];
+// The scale ladder on the home page: one row per level of the machine, smallest first.
+const homeLadder = [
+  ["1 core", "CPU core & OS", "A few big cores run the operating system, which shares them between threads and feeds the GPU.", ["cpu-core","os-basics"]],
+  ["1 GPU", "GPU & its SMs", "Thousands of simple lanes, grouped into streaming multiprocessors (132 on an H100 SXM), run the math in parallel.", ["gpu-cores","gpu-sm"]],
+  ["HBM", "GPU memory", "Most of the time the lanes wait for data, so bytes per second often matter more than FLOPS.", ["gpu-memory","memory-precision"]],
+  ["8 GPUs", "One server", "A server such as DGX B200 joins 8 GPUs with NVLink, plus CPUs, network cards and storage.", ["machine","gpu-links"]],
+  ["72 GPUs", "One rack", "A GB200 NVL72 rack links 72 GPUs and 36 Grace CPUs so they can work as one big GPU.", ["gpu-packages"]],
+  ["Data hall", "Cluster & data center", "Racks, networks, power and cooling, and a scheduler such as Slurm that hands GPUs to jobs.", ["datacenter","slurm-cluster"]],
+];
+// Topic questions: what the software and engineering chapters teach you to answer.
+const homeQuestions = [
+  ["Training", "How is one model split across many GPUs?", "Data, tensor, pipeline and expert parallelism, and how pipelines avoid idle bubbles.", ["model-parallelism","pipeline-bubbles"]],
+  ["Inference", "Why is serving an LLM limited by memory, not math?", "Prefill vs decode, the KV cache, and quantization to fewer bits.", ["prefill-decode","kv-cache","quantization"]],
+  ["Bottlenecks", "Where does the time actually go?", "Trace compute, memory, links and network, then pick the fix with the best trade-off.", ["bottlenecks","optimization-playbook"]],
+  ["Industry", "Who builds what, and what do customers struggle with?", "NVIDIA, AMD and Intel side by side, how to read benchmarks fairly, and real customer problems.", ["vendor-map","benchmarks","customer-problems"]],
+];
+const homeNotes = [
+  ["Course notes: CPU to GPU", "High%20Performance%20Computing%20-%20CPU%20to%20GPU.md"],
+  ["GPU foundations, bottlenecks and industry", "GPU-Foundations-Bottlenecks-Industry.md"],
+  ["NVIDIA vs AMD AI stack", "NVIDIA-AMD-AI-Stack-Notes.md"],
+  ["GPU cluster and CUDA/ROCm map", "GPU-Cluster-CUDA-Learning-Map.md"],
+  ["AI infrastructure interview prep", "AI-Infra-Interview-Prep.md"],
+];
 const courseNav = $("course-nav");
 const navigationTitle = make("p","rail-title","Course");
 navigationTitle.append(make("small", null, stepLessons.length + " lessons"));
@@ -1348,6 +1374,35 @@ for (const [label, members] of groups) {
     navLinks.set(lesson.id,link);
   }
   courseNav.append(group);
+}
+
+
+// Catalog extras in the left rail: study paths (each opens its next lesson) and companion notes.
+const railPaths = [];
+{
+  const group = make("details", "course-group rail-paths");
+  const summary = make("summary");
+  summary.append(make("i", "folder-icon"), make("span", null, "Study paths"));
+  const list = make("div", "group-items");
+  for (const [title, blurb, ids] of homePaths) {
+    const members = byId(ids).filter(Boolean);
+    const link = make("a");
+    link.title = blurb;
+    const count = make("small", "path-count");
+    link.append(make("span", null, title), count);
+    list.append(link);
+    railPaths.push({ link, count, members });
+  }
+  group.append(summary, list);
+  courseNav.insertBefore(group, courseNav.querySelector(".course-group:last-of-type"));
+  const reference = [...courseNav.querySelectorAll(".course-group")].at(-1).querySelector(".group-items");
+  for (const [label, file] of homeNotes) {
+    const link = make("a");
+    link.href = "https://github.com/vic4code/high-performance-computing/blob/main/" + file;
+    link.rel = "noopener";
+    link.append(make("span", null, label + " ↗"));
+    reference.append(link);
+  }
 }
 
 const searchBox = $("lesson-search");
@@ -1443,6 +1498,11 @@ function showProgress() {
     count.textContent = members.filter(lesson => completed.has(lesson.id)).length + "/" + members.length;
   }
   navLinks.forEach((link,id) => { link.dataset.complete = completed.has(id); });
+  for (const { link, count, members } of railPaths) {
+    const nextUp = members.find((lesson) => !completed.has(lesson.id)) ?? members[0];
+    link.href = lessonHash(nextUp);
+    count.textContent = members.filter((lesson) => completed.has(lesson.id)).length + "/" + members.length;
+  }
   completeButton.hidden = !activeLesson.getSteps;
   const done = completed.has(activeLesson.id);
   completeButton.textContent = done ? "Completed ✓" : "Mark complete";
@@ -1530,7 +1590,7 @@ function syncStep(lesson) {
 const toggle = $("course-toggle");
 function menu(open) {
   courseNav.dataset.open = open;
-  toggle.setAttribute("aria-expanded",String(open));
+  document.querySelectorAll('[aria-controls="course-nav"]').forEach((control) => control.setAttribute("aria-expanded",String(open)));
 }
 toggle.addEventListener("click",() => menu(courseNav.dataset.open !== "true"));
 courseNav.addEventListener("click",(event) => { if (event.target.closest("a")) menu(false); });
@@ -1603,42 +1663,8 @@ function routeChapter() {
   requestAnimationFrame(() => phoneLabels(lesson.scene));
 }
 
-// Home page: the whole course on one map, continue where you left off, and study paths.
-const homeChapters = {
-  "Foundations: inside the machine": "Open a computer: what the CPU, memory, storage and network card do, what is inside one CPU core, and how the operating system shares it.",
-  "GPU fundamentals": "Why a GPU runs thousands of threads at once, what happens inside one streaming multiprocessor, and how GPU memory hides the wait.",
-  "From a prompt to the GPU": "Follow one AI request from your laptop through the network, the server and the driver into GPU memory and back.",
-  "Reading GPU hardware": "Read a spec sheet: product names, memory, precision, GPU-to-GPU links and the packages that hold them.",
-  "AI software & training at scale": "CUDA vs ROCm, how one model is split across many GPUs, how pipelines avoid idle bubbles, and how large runs are tuned.",
-  "LLM inference engineering": "Prefill vs decode, serving engines, the KV cache and quantization: make models fast and cheap to serve.",
-  "Find & fix bottlenecks": "Find where the time goes (compute, memory, links or network) and pick the fix with the best trade-off.",
-  "Clusters & data centers": "Zoom from a data hall to racks and nodes, then run and tune a Slurm job that spans many GPUs.",
-  "Industry, benchmarks & customers": "Who builds what, how to read leaderboards fairly, and what customers actually struggle with.",
-};
-const homePaths = [
-  ["LLM training and inference", "For data scientists who train or serve models: what limits speed and memory, and which fix to try first.",
-    ["gpu-cores","gpu-sm","gpu-memory","memory-precision","prefill-decode","bottlenecks","model-parallelism","pipeline-bubbles","training-optimization","inference-optimization","kv-cache","quantization","optimization-playbook"]],
-  ["AI infrastructure interviews", "For solutions architect and customer-facing roles: name the parts, size a system, and map a customer problem to a vendor answer.",
-    ["product-names","gpu-links","bottlenecks","optimization-playbook","datacenter","cluster-optimization","vendor-map","benchmarks","customer-problems"]],
-  ["Hardware from the ground up", "From one CPU core to a 72-GPU rack, one level at a time.",
-    ["machine","cpu-core","os-basics","gpu-cores","gpu-sm","gpu-memory","products","gpu-links","gpu-packages","datacenter"]],
-];
-const homeNotes = [
-  ["Course notes: CPU to GPU", "High%20Performance%20Computing%20-%20CPU%20to%20GPU.md"],
-  ["GPU foundations, bottlenecks and industry", "GPU-Foundations-Bottlenecks-Industry.md"],
-  ["NVIDIA vs AMD AI stack", "NVIDIA-AMD-AI-Stack-Notes.md"],
-  ["GPU cluster and CUDA/ROCm map", "GPU-Cluster-CUDA-Learning-Map.md"],
-  ["AI infrastructure interview prep", "AI-Infra-Interview-Prep.md"],
-];
+// Home page: what the course is about, and where to continue. The catalog lives in the left rail.
 function lessonNumber(lesson) { return String(stepLessons.indexOf(lesson) + 1).padStart(2, "0"); }
-function lessonLink(lesson, withMinutes = true) {
-  const link = make("a");
-  link.href = lessonHash(lesson);
-  link.dataset.done = String(completed.has(lesson.id));
-  link.append(make("span", "n", lessonNumber(lesson)), make("span", "t", lesson.title));
-  if (withMinutes) link.append(make("span", "m", lessonMeta[lesson.id]?.minutes ? lessonMeta[lesson.id].minutes + " min" : ""));
-  return link;
-}
 function homeHeroArt() {
   const ns = "http://www.w3.org/2000/svg";
   const el = (tag, attrs, parent) => {
@@ -1696,7 +1722,7 @@ function renderHome() {
 
   const hero = make("div", "home-hero");
   hero.append(make("h2", null, "Learn how AI really runs, from one CPU core to a 72-GPU rack."),
-    make("p", null, "Every lesson is a small interactive machine: step through it, flip NVIDIA and AMD, watch the numbers change, then check yourself. Specs link to the vendor's own pages."));
+    make("p", null, "Step through small interactive machines, flip NVIDIA and AMD, and watch the numbers change."));
   const actions = make("div", "home-actions");
   const go = make("a", "primary", resume ? "Continue · Lesson " + lessonNumber(resume) + " · " + resume.title + (lastStep ? " (step " + lastStep + ")" : "") : completed.size ? "Next · Lesson " + lessonNumber(next) + " · " + next.title : "Start lesson 01 · " + stepLessons[0].title);
   go.href = resume ? last : lessonHash(next);
@@ -1715,77 +1741,45 @@ function renderHome() {
   heroText.append(...hero.childNodes);
   hero.append(heroText, homeHeroArt());
 
-  const mapTitle = make("h2", "home-section-title", "Course map");
-  const map = make("div", "home-map");
-  chapters.forEach(([name, members], i) => {
-    const card = make("section", "home-chapter");
-    card.setAttribute("aria-label", "Chapter " + (i + 1) + ": " + name);
-    const done = members.filter((lesson) => completed.has(lesson.id)).length;
-    const mins = members.reduce((sum, lesson) => sum + (lessonMeta[lesson.id]?.minutes ?? 0), 0);
-    card.append(make("h3", null, "Chapter " + (i + 1) + " · " + name), make("p", null, homeChapters[name] ?? ""),
-      make("p", "home-chapter-meta", members.length + " lessons · " + mins + " min · " + done + "/" + members.length + " done"));
-    const list = make("ul", "home-lessons");
-    for (const lesson of members) { const item = make("li"); item.append(lessonLink(lesson)); list.append(item); }
-    card.append(list);
-    map.append(card);
+  // The middle of the page presents the subject itself; the lesson catalog lives in the left rail.
+  const browse = make("button", "home-browse", "Browse all " + stepLessons.length + " lessons");
+  browse.type = "button";
+  browse.setAttribute("aria-controls", "course-nav");
+  browse.setAttribute("aria-expanded", String(courseNav.dataset.open === "true"));
+  // On phones the rail opens above the page: scroll up and move focus into it so keyboard users land in the list.
+  browse.addEventListener("click", () => {
+    menu(true);
+    window.scrollTo(0, 0);
+    (courseNav.querySelector(".course-group:not([open]) summary") ?? courseNav.querySelector("a"))?.focus({ preventScroll: true });
   });
+  actions.append(browse);
 
-  const pathsTitle = make("h2", "home-section-title", "Pick a path");
-  const paths = make("div", "home-paths");
-  for (const [title, blurb, ids] of homePaths) {
+  const ladderTitle = make("h2", "home-section-title", "The big picture · zoom out one level at a time");
+  const ladder = make("ol", "home-ladder");
+  for (const [scale, name, idea, ids] of homeLadder) {
+    const item = make("li");
+    const link = make("a");
     const members = byId(ids).filter(Boolean);
-    const done = members.filter((lesson) => completed.has(lesson.id)).length;
-    const nextUp = members.find((lesson) => !completed.has(lesson.id));
-    const card = make("section", "home-path");
-    card.append(make("h3", null, title), make("p", null, blurb + " " + done + " / " + members.length + " done."));
-    const list = make("ol");
-    for (const lesson of members) {
-      const item = make("li");
-      item.dataset.done = String(completed.has(lesson.id));
-      const link = make("a", null, lessonNumber(lesson) + " · " + lesson.title);
-      link.href = lessonHash(lesson);
-      item.append(link);
-      list.append(item);
-    }
-    card.append(list);
-    if (nextUp) {
-      const nextLink = make("a", "home-next", "Next on this path: " + nextUp.title + " →");
-      nextLink.href = lessonHash(nextUp);
-      card.append(nextLink);
-    } else card.append(make("p", "home-next", "Path complete ✓"));
-    paths.append(card);
-  }
-
-  const howTitle = make("h2", "home-section-title", "How a lesson works");
-  const how = make("ul", "home-how");
-  for (const [title, text] of [
-    ["Analogy, then mechanism", "Each lesson opens with an everyday picture, then shows the real parts and the numbers."],
-    ["Step through it", "Use the numbered steps or ← → keys. The metric cards and the “What changed” list update on every step."],
-    ["Flip the switches", "Toggles swap NVIDIA and AMD, workloads or goals, and redraw the diagram. Click highlighted objects to zoom in."],
-    ["Look up a term", "Dotted terms open a short definition; the glossary lists every term with both vendors’ names."],
-    ["Check yourself", "Two questions close each lesson, and Mark complete adds it to your progress on this device."],
-  ]) {
-    const item = make("li");
-    item.append(make("strong", null, title), text);
-    how.append(item);
-  }
-
-  const notesTitle = make("h2", "home-section-title", "Companion notes");
-  const notes = make("ul", "home-notes");
-  for (const [label, file] of homeNotes) {
-    const item = make("li");
-    const link = make("a", null, label);
-    link.href = "https://github.com/vic4code/high-performance-computing/blob/main/" + file;
+    link.href = lessonHash(members[0]);
+    link.dataset.done = String(members.every((lesson) => completed.has(lesson.id)));
+    link.append(make("span", "home-ladder-scale", scale), make("strong", null, name), make("span", "home-ladder-idea", idea),
+      make("span", "home-ladder-go", "Lesson " + members.map(lessonNumber).join(" · ") + " →"));
     item.append(link);
-    notes.append(item);
+    ladder.append(item);
   }
-  const cookbook = make("li");
-  const cookbookLink = make("a", null, "Learning cookbook (in this site)");
-  cookbookLink.href = "#/cookbook";
-  cookbook.append(cookbookLink);
-  notes.append(cookbook);
 
-  root.append(hero, mapTitle, map, pathsTitle, paths, howTitle, how, notesTitle, notes);
+  const askTitle = make("h2", "home-section-title", "Questions you will be able to answer");
+  const asks = make("div", "home-asks");
+  for (const [tag, question, answer, ids] of homeQuestions) {
+    const card = make("a", "home-ask");
+    const members = byId(ids).filter(Boolean);
+    card.href = lessonHash(members[0]);
+    card.append(make("span", "home-ask-tag", tag), make("strong", null, question), make("span", null, answer),
+      make("span", "home-ladder-go", "Lesson " + members.map(lessonNumber).join(" · ") + " →"));
+    asks.append(card);
+  }
+
+  root.append(hero, ladderTitle, ladder, askTitle, asks);
 }
 
 window.addEventListener("hashchange",routeChapter);
