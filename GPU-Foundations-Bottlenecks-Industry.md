@@ -96,7 +96,7 @@ CUDA Best Practices Guide 的說法是：存取沒有被快取的 global memory 
 - 如果 SM 上只有這一個 warp，lane 就閒著。
 - 如果有很多駐留的 warp，排程器立刻切到一個資料已經到的 warp。官方說法：「the SM switches to execute another warp while memory operations complete」，而且「switching between warps incurs no cost」（[CUDA Programming Guide](https://docs.nvidia.com/cuda/cuda-programming-guide/03-advanced/advanced-kernel-programming.html)）。
 - 這就是 GPU 用「大量執行緒」而不是「大快取」來對付記憶體延遲的方式，也是 occupancy 重要的原因。
-- 和 CPU 對照：CPU 的 context switch 要存暫存器到記憶體（課程第 02 課）；GPU 每個 warp 的暫存器本來就各自留在 SM 上，所以切換不用搬。
+- 和 CPU 對照：CPU 的 context switch 要存暫存器到記憶體（課程第 03 課〈What the operating system does〉）；GPU 每個 warp 的暫存器本來就各自留在 SM 上，所以切換不用搬。
 
 ### 2.5 Coalescing：一起讀相鄰的位址
 

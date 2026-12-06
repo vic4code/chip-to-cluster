@@ -676,12 +676,12 @@
         p.caption({ key: "bm-metric", at: [20, 20, 214], text: chart.axis, tone: "strong", fs: 13, anchor: "end", sig: "m" + c.step + lens });
         p.caption({ key: "bm-scale", at: [20, 20, 192], text: chart.scale, tone: chart.scale.startsWith("to scale") ? "pass" : "strong", fs: 12.5, anchor: "end", sig: "s" + c.step + lens });
         chart.bars.forEach(([label, frac, tone], i) => {
-          const x = 110 + i * 105;
+          const x = 100 + i * 95; // four bars still end inside the 480-wide board
           p.block({ key: "bm-bar" + i, x, y: 60, z: 16, w: 64, d: 64, h: Math.max(3, frac * 100), tone, sig: "bar" + c.step + lens + i });
         });
         // Bar names after every bar, so no bar hides the name of the one behind it.
         // Drawn as callouts in front of each bar's foot so a tall bar never covers its own name.
-        chart.bars.forEach(([label], i) => p.pill({ key: "bm-bl" + i, at: [110 + i * 105 + 32, 124, 16], dx: -46, dy: 58, text: label, tone: "light", fs: 12.5, sig: "bl" + c.step + lens + i }));
+        chart.bars.forEach(([label], i) => p.pill({ key: "bm-bl" + i, at: [100 + i * 95 + 32, 124, 16], dx: -46, dy: 58, text: label, tone: "light", fs: 12.5, sig: "bl" + c.step + lens + i }));
         // Results keep arriving from the selected benchmark onto its board.
         const t = G.tiles[c.step];
         if (t) {
@@ -690,7 +690,7 @@
           p.flow({ path, tone: "active", count: 3, period: 2000 });
         }
         // TOP500: a meter for how small HPCG is next to HPL (verified numbers).
-        if (c.step === 3 && lens === "measure") p.gauge({ key: "bm-g", at: [110 + 2 * 105 + 32, 92, 19], dx: 120, dy: 60, value: 0.96, max: 100, text: "≈ 1% of HPL", label: "HPCG", tone: "kv", sig: "hpcg" });
+        if (c.step === 3 && lens === "measure") p.gauge({ key: "bm-g", at: [100 + 2 * 95 + 32, 92, 19], dx: 120, dy: 60, value: 0.96, max: 100, text: "≈ 1% of HPL", label: "HPCG", tone: "kv", sig: "hpcg" });
       } else {
         // Recap: the four checks every board needs.
         BM_CHECKS.forEach((text, i) => p.block({ key: "bm-chk" + i, x: 20 + i * 115, y: 70, z: 16, w: 100, d: 70, h: 30, tone: lens === "fair" ? "pass" : "kv", label: [text], fs: 12, sig: "chk" + i + lens }));

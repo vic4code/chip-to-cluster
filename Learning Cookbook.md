@@ -26,37 +26,42 @@ Work through the [interactive course](https://vic4code.github.io/high-performanc
 
 | Order | Lesson | Chapter |
 | --- | --- | --- |
-| 01 | [One desk, two workbooks](https://vic4code.github.io/high-performance-computing/#/cpu/1) | CPU, GPU & operating systems |
-| 02 | [What does the CPU save?](https://vic4code.github.io/high-performance-computing/#/context-switch/1) | CPU, GPU & operating systems |
-| 03 | [Inside a GPU: thousands of small lanes](https://vic4code.github.io/high-performance-computing/#/gpu-cores/1) | CPU, GPU & operating systems |
-| 04 | [GPU memory: hiding the wait](https://vic4code.github.io/high-performance-computing/#/gpu-memory/1) | CPU, GPU & operating systems |
-| 05 | [Follow one AI request](https://vic4code.github.io/high-performance-computing/#/openbot/1) | AI requests & drivers |
-| 06 | [Watch work reach the GPU](https://vic4code.github.io/high-performance-computing/#/gpu/1) | AI requests & drivers |
-| 07 | [CUDA, ROCm, and drivers](https://vic4code.github.io/high-performance-computing/#/stack/1) | AI requests & drivers |
-| 08 | [NVIDIA and AMD generations](https://vic4code.github.io/high-performance-computing/#/products/1) | GPU generations & technology |
-| 09 | [Decode a GPU product name](https://vic4code.github.io/high-performance-computing/#/product-names/1) | GPU generations & technology |
-| 10 | [Memory, bandwidth, and precision](https://vic4code.github.io/high-performance-computing/#/memory-precision/1) | GPU generations & technology |
-| 11 | [Prefill and decode](https://vic4code.github.io/high-performance-computing/#/prefill-decode/1) | GPU generations & technology |
-| 12 | [Two GPUs, one job](https://vic4code.github.io/high-performance-computing/#/gpu-links/1) | GPU generations & technology |
-| 13 | [Where a GPU job waits](https://vic4code.github.io/high-performance-computing/#/bottlenecks/1) | GPU generations & technology |
-| 14 | [AI software stack: CUDA vs ROCm](https://vic4code.github.io/high-performance-computing/#/ai-software-stack/1) | AI stack, parallelism & optimization |
-| 15 | [Model & data parallelism: DP, TP, PP, CP, EP](https://vic4code.github.io/high-performance-computing/#/model-parallelism/1) | AI stack, parallelism & optimization |
-| 16 | [Training at scale: NeMo vs Primus](https://vic4code.github.io/high-performance-computing/#/training-optimization/1) | AI stack, parallelism & optimization |
-| 17 | [Inference serving: TRT-LLM & Dynamo vs ROCm](https://vic4code.github.io/high-performance-computing/#/inference-optimization/1) | AI stack, parallelism & optimization |
-| 18 | [Choose an optimization: the trade-off map](https://vic4code.github.io/high-performance-computing/#/optimization-playbook/1) | AI stack, parallelism & optimization |
-| 19 | [From data center to one GPU lane](https://vic4code.github.io/high-performance-computing/#/datacenter/1) | Clusters at scale |
-| 20 | [Inside the package: NVIDIA vs AMD](https://vic4code.github.io/high-performance-computing/#/gpu-packages/1) | Clusters at scale |
-| 21 | [Deploy a training job on a Slurm GPU cluster](https://vic4code.github.io/high-performance-computing/#/slurm-cluster/1) | Clusters at scale |
-| 22 | [Optimize a multi-node GPU job](https://vic4code.github.io/high-performance-computing/#/cluster-optimization/1) | Clusters at scale |
-| 23 | [Intel, AMD and NVIDIA: who builds what](https://vic4code.github.io/high-performance-computing/#/vendor-map/1) | Industry, benchmarks & customers |
-| 24 | [Read the scoreboards: benchmarks and leaderboards](https://vic4code.github.io/high-performance-computing/#/benchmarks/1) | Industry, benchmarks & customers |
-| 25 | [Real customer problems, NVIDIA and AMD answers](https://vic4code.github.io/high-performance-computing/#/customer-problems/1) | Industry, benchmarks & customers |
+| 01 | [What is inside a computer](https://vic4code.github.io/high-performance-computing/#/machine/1) | Foundations: inside the machine |
+| 02 | [Inside a CPU](https://vic4code.github.io/high-performance-computing/#/cpu-core/1) | Foundations: inside the machine |
+| 03 | [What the operating system does](https://vic4code.github.io/high-performance-computing/#/os-basics/1) | Foundations: inside the machine |
+| 04 | [Inside a GPU: thousands of small lanes](https://vic4code.github.io/high-performance-computing/#/gpu-cores/1) | GPU fundamentals |
+| 05 | [Inside one SM: how warps get issued](https://vic4code.github.io/high-performance-computing/#/gpu-sm/1) | GPU fundamentals |
+| 06 | [GPU memory: hiding the wait](https://vic4code.github.io/high-performance-computing/#/gpu-memory/1) | GPU fundamentals |
+| 07 | [Follow one AI request](https://vic4code.github.io/high-performance-computing/#/openbot/1) | From a prompt to the GPU |
+| 08 | [Watch work reach the GPU](https://vic4code.github.io/high-performance-computing/#/gpu/1) | From a prompt to the GPU |
+| 09 | [CUDA, ROCm, and drivers](https://vic4code.github.io/high-performance-computing/#/stack/1) | From a prompt to the GPU |
+| 10 | [NVIDIA and AMD generations](https://vic4code.github.io/high-performance-computing/#/products/1) | Reading GPU hardware |
+| 11 | [Decode a GPU product name](https://vic4code.github.io/high-performance-computing/#/product-names/1) | Reading GPU hardware |
+| 12 | [Memory, bandwidth, and precision](https://vic4code.github.io/high-performance-computing/#/memory-precision/1) | Reading GPU hardware |
+| 13 | [Two GPUs, one job](https://vic4code.github.io/high-performance-computing/#/gpu-links/1) | Reading GPU hardware |
+| 14 | [Inside the package: NVIDIA vs AMD](https://vic4code.github.io/high-performance-computing/#/gpu-packages/1) | Reading GPU hardware |
+| 15 | [AI software stack: CUDA vs ROCm](https://vic4code.github.io/high-performance-computing/#/ai-software-stack/1) | AI software & training at scale |
+| 16 | [Model & data parallelism: DP, TP, PP, CP, EP](https://vic4code.github.io/high-performance-computing/#/model-parallelism/1) | AI software & training at scale |
+| 17 | [Pipeline bubbles, from GPipe to DualPipe](https://vic4code.github.io/high-performance-computing/#/pipeline-bubbles/1) | AI software & training at scale |
+| 18 | [Training at scale: NeMo vs Primus](https://vic4code.github.io/high-performance-computing/#/training-optimization/1) | AI software & training at scale |
+| 19 | [Prefill and decode](https://vic4code.github.io/high-performance-computing/#/prefill-decode/1) | LLM inference engineering |
+| 20 | [Inference serving: TRT-LLM & Dynamo vs ROCm](https://vic4code.github.io/high-performance-computing/#/inference-optimization/1) | LLM inference engineering |
+| 21 | [KV cache engineering](https://vic4code.github.io/high-performance-computing/#/kv-cache/1) | LLM inference engineering |
+| 22 | [Quantization](https://vic4code.github.io/high-performance-computing/#/quantization/1) | LLM inference engineering |
+| 23 | [Where a GPU job waits](https://vic4code.github.io/high-performance-computing/#/bottlenecks/1) | Find & fix bottlenecks |
+| 24 | [Choose an optimization: the trade-off map](https://vic4code.github.io/high-performance-computing/#/optimization-playbook/1) | Find & fix bottlenecks |
+| 25 | [From data center to one GPU lane](https://vic4code.github.io/high-performance-computing/#/datacenter/1) | Clusters & data centers |
+| 26 | [Deploy a training job on a Slurm GPU cluster](https://vic4code.github.io/high-performance-computing/#/slurm-cluster/1) | Clusters & data centers |
+| 27 | [Optimize a multi-node GPU job](https://vic4code.github.io/high-performance-computing/#/cluster-optimization/1) | Clusters & data centers |
+| 28 | [Intel, AMD and NVIDIA: who builds what](https://vic4code.github.io/high-performance-computing/#/vendor-map/1) | Industry, benchmarks & customers |
+| 29 | [Read the scoreboards: benchmarks and leaderboards](https://vic4code.github.io/high-performance-computing/#/benchmarks/1) | Industry, benchmarks & customers |
+| 30 | [Real customer problems, NVIDIA and AMD answers](https://vic4code.github.io/high-performance-computing/#/customer-problems/1) | Industry, benchmarks & customers |
 
 ## Track 1 · CPU and operating systems
 
 | Order | Learn | Produce |
 | --- | --- | --- |
-| 1 | Process, thread, scheduler, context switch | Explain the desk example and predict when A can resume. |
+| 1 | What is inside a computer, inside a CPU core, and what the OS does: process, thread, scheduler, context switch (lessons 01–03) | Explain the desk example and predict when a waiting thread can resume. |
 | 2 | Address space, stack, RAM, files and I/O | Draw where one thread's state lives before and after a switch. |
 | 3 | Linux operations | Explain what a process and resource snapshot can tell you and what needs a trace. |
 
@@ -98,10 +103,10 @@ Full notes: [GPU foundations, bottlenecks and industry](GPU-Foundations-Bottlene
 
 | Order | Learn | Produce |
 | --- | --- | --- |
-| 1 | SMs vs CUs, warps vs wavefronts, SIMT, divergence, occupancy, memory hierarchy (lessons 03–04) | Explain latency hiding without notes and rewrite a divergent branch so a warp stays together. |
-| 2 | Product names and the data path from storage to network (lessons 09, 13) | Decode three product names and name the bottleneck for training, prefill and small-batch decode. |
-| 3 | Optimization trade-offs (lesson 18) | For one bottleneck, list two fixes with what each gains and costs. |
-| 4 | Industry map, benchmarks and customer problems (lessons 23–25) | Read one MLPerf or InferenceX result fairly and map a customer problem to an NVIDIA and an AMD answer. |
+| 1 | SMs vs CUs, warps vs wavefronts, SIMT, divergence, occupancy, memory hierarchy (lessons 04–06) | Explain latency hiding without notes and rewrite a divergent branch so a warp stays together. |
+| 2 | Product names and the data path from storage to network (lessons 11, 23) | Decode three product names and name the bottleneck for training, prefill and small-batch decode. |
+| 3 | Optimization trade-offs (lesson 24) | For one bottleneck, list two fixes with what each gains and costs. |
+| 4 | Industry map, benchmarks and customer problems (lessons 28–30) | Read one MLPerf or InferenceX result fairly and map a customer problem to an NVIDIA and an AMD answer. |
 
 ## Track 5 · Hands-on labs and interview practice
 

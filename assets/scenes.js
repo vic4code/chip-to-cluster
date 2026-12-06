@@ -84,6 +84,7 @@
       this.fs = scene.compact ? 1.32 : 1;
       this.travels = [];
       this.flows = [];
+      this.liveWires = [];
       // compact: labels become numbered markers (phones and other single-column layouts).
       // narrow: the drawing itself uses its portrait layout. Lessons lay out by p.narrow.
       this.compact = scene.compact;
@@ -206,7 +207,7 @@
         const k = Math.min(w, d) / 24 * (top ? 0.34 : 0.52);
         svg("path", { class: "sa-icon", d: ICONS[icon], transform: `matrix(${round(COS * k * 100) / 100},${round(0.5 * k * 100) / 100},${round(-COS * k * 100) / 100},${round(0.5 * k * 100) / 100},${round(ix)},${round(iy)})` }, g);
       }
-      if (link !== undefined && this.scene.onLink) {
+      if (link !== undefined && this.scene.onLink && !this.scene.linkIsHere?.(link)) {
         // Click (or Enter) on the object to jump to the step that zooms into it.
         const name = label ?? top ? [].concat(label ?? top).join(" ") : null;
         const target = this.scene.linkName?.(link);
@@ -219,7 +220,6 @@
           event.stopPropagation();
           const keyboard = event.type === "keydown";
           this.scene.onLink(link);
-          // The drawing is redrawn; keep keyboard focus on the same object if it still exists.
           // The drawing is redrawn: keep keyboard focus on the same object, else the first object
           // that zooms further, else the drawing itself.
           if (keyboard) requestAnimationFrame(() => {
@@ -287,6 +287,8 @@
 
     wire({ key, path, state = "idle", width, sig }) {
       const d = path.map((p, i) => (i ? "L" : "M") + P(...this.map3(p)).map(round).join(" ")).join("");
+      // Live wires (flow / kv) get ambient packets when the step defines no traffic of its own.
+      if (state === "flow" || state === "kv") this.liveWires.push({ path: path.map((point) => this.map3(point)), tone: state === "kv" ? "kv" : undefined });
       return this.keyed(svg("path", { class: "sa-wire", d, "data-state": state, "data-width": width }, this.g), key, sig ?? state + (width || ""));
     }
 
@@ -456,7 +458,7 @@
        row that matters highlighted, e.g. the arithmetic behind the step. Phones list it under the
        diagram as a numbered note. corner: "tl", "tr", "bl" or "br". */
     card({ key, title, rows, corner = "tr", at, fs = 12.5, sig, width: minWidth = 0 }) {
-      const flat = rows.map(([a, b]) => (b === undefined || b === "" ? a : /^[≈=<>~]/.test(String(b)) ? a + " " + b : a + " = " + b));
+      const flat = rows.map(([a, b]) => (b === undefined || b === "" ? a : /^[≈=<>~≥≤→×÷+]/.test(String(b)) ? a + " " + b : a + " = " + b));
       const sigText = sig ?? [title, ...flat].join("|");
       const anchorAt = at ?? null;
       if (this.compact || this.scene.asMarker?.has(key) || !this.box) {
@@ -553,25 +555,81 @@
       this.callouts = painter.callouts;
       this.restingPackets = [];
       for (const travel of painter.travels) this.run(travel, animate && !motion.matches);
-      if (!motion.matches) for (const f of painter.flows) this.runFlow(f);
+      if (!motion.matches) for (const f of painter.flows.length ? painter.flows : this.ambient(painter)) this.runFlow(f);
+      // Meters slide from the value shown in the previous step instead of jumping.
+      const shown = this.gaugeShown ?? (this.gaugeShown = new Map());
+      const pending = this.gaugePending ?? (this.gaugePending = new Map());
+      group.querySelectorAll(".sa-gauge[data-key]").forEach((node) => {
+        const fill = node.querySelector(".sa-gauge-fill");
+        if (!fill) return;
+        const w = Number(fill.getAttribute("width"));
+        const from = shown.get(node.dataset.key);
+        pending.set(node.dataset.key, w);
+        if (animate && !motion.matches && from && Math.abs(from - w) > 0.5 && fill.animate) {
+          fill.animate([{ transform: `scaleX(${Math.min(4, from / w)})` }, { transform: "scaleX(1)" }], { duration: 700, easing: "cubic-bezier(.2,.7,.2,1)" });
+        }
+      });
+      // Layout passes redraw synchronously; commit the values once the step has settled.
+      if (!this.gaugeCommit) {
+        this.gaugeCommit = true;
+        queueMicrotask(() => { this.gaugeCommit = false; for (const [k, v] of pending) shown.set(k, v); pending.clear(); });
+      }
     }
-    runFlow({ path, tone, count, period, r }) {
+    /* Default motion: a step without explicit flows still shows traffic. Each one-shot packet
+       path keeps looping softly after its first trip, and every live wire carries packets.
+       At most 5 paths, so busy diagrams stay readable. */
+    ambient(painter) {
+      const seen = new Set();
+      const out = [];
+      const add = (path, tone, delay) => {
+        const id = path.map((p) => p.map(round).join(",")).join(";");
+        if (seen.has(id) || out.length >= 5 || path.length < 2) return;
+        seen.add(id);
+        let length = 0;
+        for (let i = 1; i < path.length; i += 1) {
+          const [ax, ay] = P(...path[i - 1]);
+          const [bx, by] = P(...path[i]);
+          length += Math.hypot(bx - ax, by - ay);
+        }
+        if (length < 60) return;
+        out.push({ path, tone, delay, count: Math.max(2, Math.min(5, Math.round(length / 130))), period: Math.max(1500, Math.min(3600, length * 7)), r: 5 });
+      };
+      for (const t of painter.travels) add(t.path, t.tone, t.delay + t.duration + 250);
+      for (const w of painter.liveWires) add(w.path, w.tone, 0);
+      return out;
+    }
+    pop(x, y, tone) {
+      if (motion.matches || !this.svgEl.checkVisibility?.()) return;
+      const ring = svg("circle", { class: "sa-ring", "data-tone": tone, cx: round(x), cy: round(y), r: 7 }, this.motionLayer);
+      const id = setTimeout(() => { ring.remove(); this.timers.delete(id); }, 520);
+      this.timers.add(id);
+    }
+    runFlow({ path, tone, count, period, r, delay = 0 }) {
       const route = svg("path", { d: path.map((p, i) => (i ? "L" : "M") + P(...p).map(round).join(" ")).join(""), fill: "none", stroke: "none" }, this.motionLayer);
       let length = 0;
       try { length = route.getTotalLength(); } catch { length = 0; }
       if (!length) return;
-      const dots = Array.from({ length: count }, () => svg("circle", { class: "sa-packet sa-flow", "data-tone": tone, r }, this.motionLayer));
-      const start = sceneNow();
+      const dots = Array.from({ length: count }, () => svg("circle", { class: "sa-packet sa-flow", "data-tone": tone, r, style: "opacity:0" }, this.motionLayer));
+      const end = route.getPointAtLength(length);
+      const start = sceneNow() + delay;
+      const last = dots.map(() => -1);
       const tick = () => {
         this.frames.delete(pending);
-        const base = ((sceneNow() - start) / period) % 1;
+        const elapsed = sceneNow() - start;
+        if (elapsed < 0) { schedule(); return; }
+        const base = (elapsed / period) % 1;
         dots.forEach((dot, i) => {
-          const t = (base + i / count) % 1;
+          // Packets enter one by one on the first trip instead of all appearing at once.
+          if (elapsed < (i / count) * period) { dot.style.opacity = "0"; return; }
+          const t = (base - i / count + 1) % 1;
           const { x, y } = route.getPointAtLength(t * length);
           dot.setAttribute("cx", round(x));
           dot.setAttribute("cy", round(y));
-          // Fade in at the start and out at the end of each trip so packets do not pop.
+          // Fade in at the start and out at the end of each trip so packets do not pop...
           dot.style.opacity = String(Math.min(1, t * 8, (1 - t) * 8));
+          // ...and mark each arrival with a small ring, like a request landing.
+          if (last[i] > 0.8 && t < 0.2) this.pop(end.x, end.y, tone);
+          last[i] = t;
         });
         schedule();
       };
@@ -621,7 +679,11 @@
         const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
         place(eased);
         if (t < 1) { const id = requestAnimationFrame(tick); this.frames.add(id); }
-        else if (!keep) dot.remove();
+        else {
+          const [ex, ey] = P(...path[path.length - 1]);
+          this.pop(ex, ey, tone);
+          if (!keep) dot.remove();
+        }
       };
       const id = requestAnimationFrame(tick);
       this.frames.add(id);
@@ -669,7 +731,7 @@
   }
 
   /* Move numbered markers so none covers another marker or a visible label. Works in screen space,
-     so it serves both the scene engine and the hand-drawn scenes in lessons 01–04. Each marker keeps
+     so it serves both the scene engine and the hand-drawn scenes (lessons 07, 08 and 10). Each marker keeps
      a leader line to the point it labels. */
   function declutter(svgEl, markers, packets = [], boxes = []) {
     if (!markers.length) return;
@@ -896,6 +958,8 @@
       tag.textContent = resolve(current.tag, c) ?? def.tag ?? "Step";
       title.textContent = resolve(current.title, c);
       copy.textContent = resolve(current.copy, c);
+      // The explanation slides in with the new step, like the diagram does.
+      if (animate && !motion.matches) for (const el of [tag, title, copy, notice]) el.animate?.([{ opacity: 0, transform: "translateX(-8px)" }, { opacity: 1, transform: "none" }], { duration: 360, easing: "cubic-bezier(.2,.7,.2,1)" });
       captionTitle.textContent = `Step ${step + 1} · ${title.textContent}`;
       captionText.textContent = copy.textContent;
       const note = resolve(current.note, c);
@@ -1062,6 +1126,8 @@
       render(animate);
     }
     // Clickable objects in the drawing (block link:) jump to a step, optionally setting toggles.
+    // A link to the step already shown (with no toggle change) would do nothing: draw it plain.
+    scene.linkIsHere = (target) => (typeof target === "number" ? target === step + 1 : !target.set && target.step === step + 1);
     scene.linkName = (target) => {
       const n = typeof target === "number" ? target : target.step;
       return n && def.steps[n - 1] ? `step ${n}, ${def.steps[n - 1].name}` : null;

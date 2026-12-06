@@ -15,8 +15,8 @@ if (!base) {
   base = `http://127.0.0.1:${server.address().port}/`;
 }
 
-const NEW = ["gpu-cores", "gpu-memory", "stack", "product-names", "memory-precision", "prefill-decode", "gpu-links", "bottlenecks", "ai-software-stack", "model-parallelism", "training-optimization", "inference-optimization", "optimization-playbook", "datacenter", "gpu-packages", "slurm-cluster", "cluster-optimization", "vendor-map", "benchmarks", "customer-problems"];
-const ALL = ["cpu", "context-switch", "gpu-cores", "gpu-memory", "openbot", "gpu", "stack", "products", "product-names", "memory-precision", "prefill-decode", "gpu-links", "bottlenecks", "ai-software-stack", "model-parallelism", "training-optimization", "inference-optimization", "optimization-playbook", "datacenter", "gpu-packages", "slurm-cluster", "cluster-optimization", "vendor-map", "benchmarks", "customer-problems"];
+const NEW = ["machine", "cpu-core", "os-basics", "gpu-cores", "gpu-sm", "gpu-memory", "stack", "product-names", "memory-precision", "gpu-links", "gpu-packages", "ai-software-stack", "model-parallelism", "pipeline-bubbles", "training-optimization", "prefill-decode", "inference-optimization", "kv-cache", "quantization", "bottlenecks", "optimization-playbook", "datacenter", "slurm-cluster", "cluster-optimization", "vendor-map", "benchmarks", "customer-problems"];
+const ALL = ["machine", "cpu-core", "os-basics", "gpu-cores", "gpu-sm", "gpu-memory", "openbot", "gpu", "stack", "products", "product-names", "memory-precision", "gpu-links", "gpu-packages", "ai-software-stack", "model-parallelism", "pipeline-bubbles", "training-optimization", "prefill-decode", "inference-optimization", "kv-cache", "quantization", "bottlenecks", "optimization-playbook", "datacenter", "slurm-cluster", "cluster-optimization", "vendor-map", "benchmarks", "customer-problems"];
 const results = [];
 const engine = process.env.COURSE_BROWSER === "webkit" ? webkit : chromium;
 const browser = await engine.launch();
@@ -65,7 +65,7 @@ const calloutText = (page, id, key) => page.$eval(`#${id} .visual-cell`, (cell, 
 
 // The notebooks share one route and step model across the diagram, code and navigation.
 await check("Notebook tracks, search and context match the selected lesson", async (page) => {
-  await open(page, "cpu/1");
+  await open(page, "machine/1");
   await page.getByRole("navigation", { name: "Site" }).getByText("AI Stack").click();
   assert(await page.locator(".top-links [aria-current=page]").textContent() === "AI Stack", "ai-stack entry");
   await page.keyboard.press("/");
@@ -75,12 +75,12 @@ await check("Notebook tracks, search and context match the selected lesson", asy
   await page.locator("#search-results a").first().filter({ hasText: "Prefill and decode" }).waitFor();
   await page.getByRole("searchbox").press("Enter");
   await page.waitForURL("**/#/prefill-decode/1");
-  assert(await page.locator(".top-links [aria-current=page]").textContent() === "Systems", "track follows search");
+  assert(await page.locator(".top-links [aria-current=page]").textContent() === "AI Stack", "track follows search (prefill-decode is in LLM inference engineering)");
   assert(!await page.locator("#lesson-search").isVisible(), "search closes");
   await page.keyboard.press("ArrowRight");
   await page.waitForURL("**/#/prefill-decode/2");
   await page.locator(".complete-button").click();
-  assert(await page.locator(".course-group", { has: page.locator("a[aria-current=page]") }).locator(".group-count").textContent() === "1/6", "group progress (GPU generations & technology has 6 lessons)");
+  assert(await page.locator(".course-group", { has: page.locator("a[aria-current=page]") }).locator(".group-count").textContent() === "1/4", "group progress (LLM inference engineering has 4 lessons)");
 });
 
 await check("Coach layer: chips, metric cards, key idea, what changed, checklist, pause and replay keys", async (page) => {
@@ -112,7 +112,7 @@ await check("Coach layer: chips, metric cards, key idea, what changed, checklist
   await page.keyboard.press(" ");
   assert(await page.locator("#prefill-decode .sa-pause").getAttribute("aria-pressed") === "false", "Space resumes");
   await page.waitForTimeout(1800);
-  const running = () => page.$eval("#prefill-decode svg", (svg) => svg.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length);
+  const running = () => page.$eval("#prefill-decode svg", (svg) => svg.getAnimations({ subtree: true }).filter((a) => a.playState === "running" && !a.effect?.target?.classList?.contains("sa-ring")).length); // arrival rings of the default traffic keep going
   assert(await running() === 0, "step animation has finished before replay");
   await page.locator("#prefill-decode .controls button", { hasText: "Back" }).focus();
   await page.keyboard.press("r");
@@ -130,7 +130,7 @@ await check("Coach layer: chips, metric cards, key idea, what changed, checklist
 await check("Coach metric cards: every card visible, labels ≥ 11 px, clear of Replay/Pause at all widths", async (page) => {
   for (const width of [320, 390, 667, 844, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: width < 700 ? 844 : 900 });
-    for (const id of ["prefill-decode", "gpu-links", "memory-precision", "inference-optimization", "cpu", "products"]) {
+    for (const id of ["prefill-decode", "gpu-links", "memory-precision", "inference-optimization", "machine", "products"]) {
       await open(page, id + (id === "products" ? "/1" : "/2"));
       const issues = await page.evaluate((id) => {
         const sec = document.getElementById(id), strip = sec.querySelector(".metric-strip"), out = [];
@@ -156,8 +156,8 @@ await check("Coach metric cards: every card visible, labels ≥ 11 px, clear of 
 await check("Retired Security lesson links open the course start instead of a random step", async (page) => {
   for (const hash of ["trust-boundaries/1", "access-control/2", "data-protection/3", "incident-response/4", "rag-isolation/3"]) {
     await open(page, hash);
-    await page.waitForURL("**/#/cpu/1");
-    assert(!await page.locator("#cpu").isHidden(), hash + " shows lesson 01");
+    await page.waitForURL("**/#/machine/1");
+    assert(!await page.locator("#machine").isHidden(), hash + " shows lesson 01");
   }
 });
 
@@ -206,13 +206,16 @@ await check("Notebook pseudocode follows deep links, models, and vendor toggles"
 });
 
 // A · Engineering
-await check("A1 lesson count: 25 lessons, numbered, Cookbook stays in Reference", async (page) => {
-  await open(page, "cpu/1");
+await check("A1 lesson count: 30 lessons in 9 chapters, numbered, Cookbook stays in Reference", async (page) => {
+  await open(page, "machine/1");
   const meta = await page.$$eval("[data-lesson] .lesson-meta", (els) => els.map((e) => e.textContent));
-  assert(meta.filter((m) => /Lesson \d\d \/ 25/.test(m)).length === 25, "expected 25 numbered lessons, got " + meta.join(";"));
+  assert(meta.filter((m) => /Lesson \d\d \/ 30/.test(m)).length === 30, "expected 30 numbered lessons, got " + meta.join(";"));
   const groups = await page.$$eval(".course-group", (gs) => gs.map((g) => g.querySelector("summary").textContent + ":" + g.querySelectorAll("a").length));
-  assert(groups.includes("Reference:1") && groups.some((g) => g.startsWith("AI stack") && g.endsWith(":5")) && groups.some((g) => g.startsWith("CPU, GPU") && g.endsWith(":4")) && groups.some((g) => g.startsWith("Industry") && g.endsWith(":3")) && groups.some((g) => g.startsWith("Clusters at scale") && g.endsWith(":4")), "groups " + groups);
-  assert((await page.textContent(".course-progress")).includes("0 / 25"), "progress total");
+  const want = ["Start here:2", "Foundations: inside the machine:3", "GPU fundamentals:3", "From a prompt to the GPU:3", "Reading GPU hardware:5", "AI software & training at scale:4", "LLM inference engineering:4", "Find & fix bottlenecks:2", "Clusters & data centers:3", "Industry, benchmarks & customers:3", "Reference:1"];
+  // Summaries also show "0/3" progress counters; strip them before comparing.
+  const got = groups.map((g) => g.replace(/\d+\/\d+:/, ":"));
+  assert(JSON.stringify(got) === JSON.stringify(want), "groups " + got.join(" | "));
+  assert((await page.textContent(".course-progress")).includes("0 / 30"), "progress total");
 });
 
 await check("A1 direct step URLs open the right step with matching text", async (page) => {
@@ -257,9 +260,15 @@ await check("A3 old 7-lesson links still open the same content", async (page) =>
     await open(page, "gpu-technologies/" + n);
     await page.waitForFunction((t) => location.hash === "#/" + t, target);
   }
-  for (const id of ["cpu", "context-switch", "openbot", "gpu", "stack", "products", "cookbook"]) {
+  for (const id of ["openbot", "gpu", "stack", "products", "cookbook"]) {
     await page.goto(base + "#" + id);
     assert(await page.$eval("#" + id, (s) => !s.hidden), "old link #" + id);
+  }
+  // The retired hand-drawn CPU lessons now open "What the operating system does".
+  for (const old of ["cpu/2", "context-switch/1"]) {
+    await open(page, old);
+    await page.waitForFunction(() => location.hash.startsWith("#/os-basics/"));
+    assert(await page.$eval("#os-basics", (s) => !s.hidden), "old link #" + old);
   }
   await open(page, "stack/4");
   assert((await readout(page, "stack"))["Layer in focus"] === "Device", "old stack/4 still the device layer");
@@ -267,7 +276,7 @@ await check("A3 old 7-lesson links still open the same content", async (page) =>
   await open(page, "gpu-technologies/2.5");
   await page.waitForFunction(() => location.hash === "#/memory-precision/4");
   await open(page, "constructor/1");
-  assert(await page.$eval("#cpu", (s) => !s.hidden), "unknown route falls back to lesson 01");
+  assert(await page.$eval("#machine", (s) => !s.hidden), "unknown route falls back to lesson 01");
 });
 
 await check("A4 saved completion survives and new lessons count", async (page) => {
@@ -276,10 +285,10 @@ await check("A4 saved completion survives and new lessons count", async (page) =
   await page.goto(base + "#/inference-optimization/1");
   await page.reload();
   await page.waitForFunction(() => document.querySelector(".course-progress"));
-  assert((await page.textContent(".course-progress")).includes("3 / 25"), "carried progress: " + await page.textContent(".course-progress"));
+  assert((await page.textContent(".course-progress")).includes("3 / 30"), "carried progress: " + await page.textContent(".course-progress"));
   assert(await page.$eval('a[href="#/memory-precision/1"]', (a) => a.dataset.complete) === "true", "legacy id mapped");
   await page.locator(".complete-button").click();
-  assert((await page.textContent(".course-progress")).includes("4 / 25"), "new lesson counts");
+  assert((await page.textContent(".course-progress")).includes("4 / 30"), "new lesson counts");
   await open(page, "cookbook");
   assert(await page.$eval(".complete-button", (b) => b.hidden), "cookbook not counted");
 });
@@ -323,8 +332,28 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }
   }, { viewport });
 }
 
+await check("Glossary: search filters cards and an inline term opens its popover", async (page) => {
+  await open(page, "glossary");
+  const total = await page.$$eval(".gl-card", (c) => c.length);
+  assert(total >= 100, "entries " + total);
+  await page.fill("#gl-search", "wavefront");
+  const shown = await page.$$eval(".gl-card:not([hidden]) h3", (h) => h.map((x) => x.textContent));
+  assert(shown.includes("Wavefront") && shown.length < total, "search " + shown);
+  await open(page, "gpu-cores/2");
+  const term = page.locator('#gpu-cores .explanation .gl-term[data-gl="sm"]').first();
+  await term.click();
+  const [hidden, text] = await page.$eval("#gl-pop", (p) => [p.hidden, p.textContent]);
+  assert(!hidden && text.includes("CU (compute unit)") && (await term.getAttribute("aria-expanded")) === "true", "popover " + text);
+  await page.keyboard.press("Escape");
+  assert(await page.$eval("#gl-pop", (p) => p.hidden), "Escape closes");
+  // Course search also finds glossary terms.
+  await page.keyboard.press("/");
+  await page.getByRole("searchbox").fill("wavefront");
+  assert(await page.locator("#search-results [data-term]").count() > 0, "search lists glossary terms");
+});
+
 await check("A8 English only, computing track rendered", async (page) => {
-  await open(page, "cpu/1");
+  await open(page, "machine/1");
   const text = await page.evaluate(() => document.body.innerText);
   assert(!/[぀-ヿ㐀-鿿]/.test(text), "non-English characters found");
   await open(page, "ai-software-stack/1");
@@ -535,7 +564,7 @@ await check("Sweep: every label ≥ 11 px, no stacked markers, no label running 
 }, { viewport: { width: 900, height: 844 } });
 
 for (const viewport of [[1024, 768], [1100, 800], [1200, 800], [1280, 800], [1366, 768], [1440, 900], [1680, 1050], [1920, 1080]].map(([width, height]) => ({ width, height }))) {
-  await check(`Desktop ${viewport.width}×${viewport.height}: every label ≥ 11 px and on its block, every step of lessons 01–25`, async (page) => {
+  await check(`Desktop ${viewport.width}×${viewport.height}: every label ≥ 11 px and on its block, every step of lessons 01–30`, async (page) => {
     const bad = [];
     for (const id of ALL) {
       await open(page, id + "/1");
@@ -548,7 +577,7 @@ for (const viewport of [[1024, 768], [1100, 800], [1200, 800], [1280, 800], [136
   }, { viewport });
 }
 
-// Markers must not hide a label. Checked once moving parts (lesson 05's thread tag) have settled.
+// Markers must not hide a label. Checked once moving parts (lesson 07's thread tag) have settled.
 for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }, { width: 667, height: 375 }, { width: 844, height: 390 }, { width: 1024, height: 768 }, { width: 1440, height: 900 }]) {
   await check(`Markers cover no label and no other marker · ${viewport.width}×${viewport.height}`, async (page) => {
     const bad = [];
@@ -572,9 +601,9 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }
   }, { viewport, reducedMotion: "reduce" }); // reduced motion: packets and the thread tag at rest
 }
 
-// Lesson 05: the moving thread tag must pass under the marker numbers, never hide one (Side Projects QA).
+// Lesson 07: the moving thread tag must pass under the marker numbers, never hide one (Side Projects QA).
 for (const viewport of [{ width: 1200, height: 800 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }, { width: 390, height: 844 }]) {
-  await check(`Lesson 05 markers stay on top while the thread tag moves · ${viewport.width}×${viewport.height}`, async (page) => {
+  await check(`Lesson 07 markers stay on top while the thread tag moves · ${viewport.width}×${viewport.height}`, async (page) => {
     const bad = [];
     await open(page, "openbot/1");
     await page.waitForTimeout(300);
@@ -652,7 +681,7 @@ for (const width of [390, 681, 844, 1024, 1440]) {
   }, { viewport: { width, height: width === 844 ? 390 : 900 } });
 }
 
-await check("Lesson 08 keeps readable labels after 680 → 676 → 320 px without reload (Tech Lead case)", async (page) => {
+await check("Lesson 10 keeps readable labels after 680 → 676 → 320 px without reload (Tech Lead case)", async (page) => {
   await open(page, "products/1");
   const sizes = [];
   for (const width of [676, 320]) {
@@ -660,17 +689,17 @@ await check("Lesson 08 keeps readable labels after 680 → 676 → 320 px withou
     await settle(page); await settle(page);
     sizes.push((await page.evaluate(measureLesson, "products")).min);
   }
-  assert(sizes.every((s) => s >= 11), "lesson 08 label sizes " + sizes.join(" → "));
+  assert(sizes.every((s) => s >= 11), "lesson 10 label sizes " + sizes.join(" → "));
 }, { viewport: { width: 680, height: 844 } });
 
-await check("667×375 landscape: lesson 10 step 1 labels are readable (Tech Lead case)", async (page) => {
+await check("667×375 landscape: lesson 12 step 1 labels are readable (Tech Lead case)", async (page) => {
   await open(page, "memory-precision/1");
   await settle(page);
   const m = await page.evaluate(measureLesson, "memory-precision");
   assert(m.min >= 11, `min ${m.min} px "${m.minText}"`);
 }, { viewport: { width: 667, height: 375 } });
 
-await check("Labels stay at 11 px after widening, a step change, then shrinking 1 px at a time (lesson 07)", async (page) => {
+await check("Labels stay at 11 px after widening, a step change, then shrinking 1 px at a time (lesson 09)", async (page) => {
   await open(page, "stack/1");
   await page.setViewportSize({ width: 344, height: 844 });
   await page.waitForTimeout(80);
@@ -686,7 +715,7 @@ await check("Labels stay at 11 px after widening, a step change, then shrinking 
 }, { viewport: { width: 332, height: 844 } });
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 667, height: 375 }, { width: 844, height: 390 }]) {
-  await check(`Phone ${viewport.width}×${viewport.height}: after Next and after Back, ≥ 80% of the diagram is visible above the sticky bar in all 25 lessons`, async (page) => {
+  await check(`Phone ${viewport.width}×${viewport.height}: after Next and after Back, ≥ 80% of the diagram is visible above the sticky bar in all 30 lessons`, async (page) => {
     const hidden = [];
     const share = (id) => page.$eval(`#${id} .visual-cell`, (cell) => {
       const box = (cell.querySelector("svg") ?? cell).getBoundingClientRect();
@@ -694,7 +723,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 667, height: 375 }
       const barTop = bar && getComputedStyle(bar).display !== "none" ? Math.min(innerHeight, bar.getBoundingClientRect().top) : innerHeight;
       return Math.max(0, Math.min(box.bottom, barTop) - Math.max(box.top, 0)) / box.height;
     });
-    // Lesson 08 is driven by its model buttons; it has Next/Back only in the phone bar (≤ 680 px).
+    // Lesson 10 is driven by its model buttons; it has Next/Back only in the phone bar (≤ 680 px).
     for (const id of viewport.width > 680 ? ALL.filter((x) => x !== "products") : ALL) {
       await open(page, id + "/1");
       for (const [name, hash] of [["Next", "/2"], ["Back", "/1"]]) {
@@ -712,7 +741,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 667, height: 375 }
   }, { viewport, hasTouch: true });
 }
 
-await check("Lesson 08: selecting a model changes the capacity diagram numerically", async (page) => {
+await check("Lesson 10: selecting a model changes the capacity diagram numerically", async (page) => {
   await open(page, "products/1");
   const read = () => page.evaluate(() => [document.querySelector("#cap-bar").getAttribute("width"), document.querySelector("#cap-fit").textContent, document.querySelector("#cap-need").textContent]);
   const v100 = await read();
