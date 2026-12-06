@@ -1,4 +1,4 @@
-// End-to-end checks for the Chip to Cluster course.
+// End-to-end checks for the High Performance Computing course.
 // Usage: npm test            (serves this folder on a free port)
 //        node tests/course.e2e.mjs https://example.test/   (any served copy)
 import { chromium, webkit } from "playwright";

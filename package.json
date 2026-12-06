@@ -1,8 +1,8 @@
 {
-  "name": "chip-to-cluster",
+  "name": "high-performance-computing",
   "private": true,
   "type": "module",
-  "description": "Checks for the Chip to Cluster interactive course (the site itself has no build step).",
+  "description": "Checks for the High Performance Computing interactive course (the site itself has no build step).",
   "scripts": {
     "test": "node tests/course.e2e.mjs",
     "posttest": "node tests/scene-floor.e2e.mjs"

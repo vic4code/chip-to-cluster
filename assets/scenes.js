@@ -1,4 +1,4 @@
-/* Chip to Cluster · scene engine for interactive lessons.
+/* High Performance Computing · scene engine for interactive lessons.
    Draws original isometric SVG scenes at runtime. Each lesson is data:
    steps, optional toggles, a draw function, live readouts, a self-test and sources.
    Classic script (no modules) so index.html also works from file://. */

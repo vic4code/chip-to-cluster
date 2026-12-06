@@ -1,17 +1,17 @@
 # GPU 底層原理、瓶頸、最佳化取捨與產業地圖
 
-這份筆記搭配[互動課程](https://vic4code.github.io/chip-to-cluster/)裡的 8 堂新課：
+這份筆記搭配[互動課程](https://vic4code.github.io/high-performance-computing/)裡的 8 堂新課：
 
 | 主題 | 互動課 | 本文章節 |
 | --- | --- | --- |
-| GPU 怎麼算：SM / CU、warp、SIMT、分歧、矩陣單元 | [Inside a GPU](https://vic4code.github.io/chip-to-cluster/#/gpu-cores/1) | [§1](#1-gpu-底層原理一千條小跑道) |
-| GPU 記憶體階層與延遲隱藏 | [GPU memory](https://vic4code.github.io/chip-to-cluster/#/gpu-memory/1) | [§2](#2-gpu-記憶體階層與延遲隱藏) |
-| 看懂 NVIDIA / AMD / Intel 產品名稱 | [Decode a GPU product name](https://vic4code.github.io/chip-to-cluster/#/product-names/1) | [§3](#3-產品名稱怎麼讀) |
-| 一個 GPU 工作會卡在哪裡 | [Where a GPU job waits](https://vic4code.github.io/chip-to-cluster/#/bottlenecks/1) | [§4](#4-運算路徑上的瓶頸) |
-| 最佳化手段怎麼選、取捨大全 | [Choose an optimization](https://vic4code.github.io/chip-to-cluster/#/optimization-playbook/1) | [§5](#5-最佳化手段與取捨大全) |
-| Intel、AMD、NVIDIA 的關係 | [Who builds what](https://vic4code.github.io/chip-to-cluster/#/vendor-map/1) | [§6](#6-intelamdnvidia-的關係) |
-| Benchmark 與排行榜 | [Read the scoreboards](https://vic4code.github.io/chip-to-cluster/#/benchmarks/1) | [§7](#7-benchmark-與排行榜) |
-| 真實客戶問題與兩家的解法 | [Customer problems](https://vic4code.github.io/chip-to-cluster/#/customer-problems/1) | [§8](#8-真實客戶問題nvidia-與-amd-的解法) |
+| GPU 怎麼算：SM / CU、warp、SIMT、分歧、矩陣單元 | [Inside a GPU](https://vic4code.github.io/high-performance-computing/#/gpu-cores/1) | [§1](#1-gpu-底層原理一千條小跑道) |
+| GPU 記憶體階層與延遲隱藏 | [GPU memory](https://vic4code.github.io/high-performance-computing/#/gpu-memory/1) | [§2](#2-gpu-記憶體階層與延遲隱藏) |
+| 看懂 NVIDIA / AMD / Intel 產品名稱 | [Decode a GPU product name](https://vic4code.github.io/high-performance-computing/#/product-names/1) | [§3](#3-產品名稱怎麼讀) |
+| 一個 GPU 工作會卡在哪裡 | [Where a GPU job waits](https://vic4code.github.io/high-performance-computing/#/bottlenecks/1) | [§4](#4-運算路徑上的瓶頸) |
+| 最佳化手段怎麼選、取捨大全 | [Choose an optimization](https://vic4code.github.io/high-performance-computing/#/optimization-playbook/1) | [§5](#5-最佳化手段與取捨大全) |
+| Intel、AMD、NVIDIA 的關係 | [Who builds what](https://vic4code.github.io/high-performance-computing/#/vendor-map/1) | [§6](#6-intelamdnvidia-的關係) |
+| Benchmark 與排行榜 | [Read the scoreboards](https://vic4code.github.io/high-performance-computing/#/benchmarks/1) | [§7](#7-benchmark-與排行榜) |
+| 真實客戶問題與兩家的解法 | [Customer problems](https://vic4code.github.io/high-performance-computing/#/customer-problems/1) | [§8](#8-真實客戶問題nvidia-與-amd-的解法) |
 
 > **數字規則：** 規格數字都附官方來源（查看日期 2026-12-06）。標「示意」的是教學用數字，不是實測。產品與 benchmark 變化很快，報價或面試前請再核對官方頁面。
 
