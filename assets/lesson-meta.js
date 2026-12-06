@@ -5,26 +5,6 @@
 (function () {
   "use strict";
   window.SystemsAnatomyMeta = {
-    cpu: {
-      minutes: 4, level: "Beginner",
-      metrics: ["Logical CPU", "Ready queue", "Waiting"],
-      learn: [["A logical CPU runs one thread at a time", 0], ["Why a waiting thread gives the CPU away", 1], ["How a thread gets the CPU back when its reply arrives", 2]],
-      ideas: [
-        "A logical CPU is one desk: one thread writes at a time while ready threads wait in the queue.",
-        "Waiting for a reply needs no CPU, so the scheduler hands the desk to a thread that is ready.",
-        "When the reply arrives, the waiting thread becomes ready again and gets the next turn.",
-      ],
-    },
-    "context-switch": {
-      minutes: 4, level: "Beginner",
-      metrics: ["Running thread", "Registers hold"],
-      learn: [["What lives in registers and what stays in memory", 0], ["What the OS saves during a switch", 1], ["How a thread resumes at the exact instruction", 2]],
-      ideas: [
-        "A running thread's live values sit in CPU registers; its stack stays in memory.",
-        "A context switch saves the outgoing thread's registers to memory and loads the next thread's saved registers.",
-        "Restoring the saved registers, including the program counter, lets A continue exactly where it stopped.",
-      ],
-    },
     openbot: {
       minutes: 6, level: "Beginner",
       metrics: ["Since send", "Local logical CPU"],

@@ -1,4 +1,4 @@
-/* Chip to Cluster · interactive scene lessons (GPU and AI stack tracks).
+/* High Performance Computing · interactive scene lessons (GPU and AI stack tracks).
    Original illustrations drawn at runtime as isometric SVG. */
 
 .sa-canvas { display: grid; align-content: center; padding: 46px 0 8px !important; }
@@ -61,7 +61,7 @@
 .sa-packet[data-tone="kv"] { fill: #356283; }
 .sa-packet[data-tone="pass"] { fill: #2e7556; }
 .sa-packet[data-tone="stop"] { fill: #b3261e; }
-.sa-packet[data-tone="work"] { fill: #9a6e1c; }
+.sa-packet[data-tone="work"] { fill: #8f6619; }
 .sa-packet[data-tone="weights"] { fill: #c4603f; }
 .sa-packet[data-tone="ink"] { fill: #302c30; }
 .sa-packet-label { font-size: 13px; font-weight: 700; fill: #fff9ef; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
@@ -106,6 +106,17 @@
 .sa-changed { animation: sa-enter 520ms cubic-bezier(.2,.7,.25,1) both; }
 .sa-measuring .sa-changed { animation: none !important; }
 @keyframes sa-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+/* Default motion: arrival rings for packets, meters that slide to their new value */
+.sa-ring { fill: none; stroke: #a84028; stroke-width: 2.4; transform-box: fill-box; transform-origin: center; animation: sa-pop 480ms ease-out forwards; pointer-events: none; }
+.sa-ring[data-tone="kv"] { stroke: #356283; }
+.sa-ring[data-tone="pass"] { stroke: #2e7556; }
+.sa-ring[data-tone="stop"] { stroke: #b3261e; }
+.sa-ring[data-tone="work"] { stroke: #8f6619; }
+.sa-ring[data-tone="weights"] { stroke: #c4603f; }
+.sa-ring[data-tone="ink"] { stroke: #302c30; }
+@keyframes sa-pop { from { transform: scale(.8); opacity: .9; } to { transform: scale(2.2); opacity: 0; } }
+.sa-gauge-fill { transform-box: fill-box; transform-origin: left center; }
+.sa-paused .sa-ring { animation-play-state: paused; }
 
 /* HTML controls around the scene */
 .sa-tag { justify-self: start; padding: 2px 8px; border-radius: 5px; background: #f2d6c6; color: #712e20; font: 720 .68rem/1.5 ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; }

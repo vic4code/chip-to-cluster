@@ -86,7 +86,7 @@ export function measureLesson(id) {
     const out = Math.max(face.left - r.left, r.right - face.right, face.top - r.top, r.bottom - face.bottom);
     if (out > 3) spills.push(`"${t.textContent.trim().slice(0, 24)}" spills ${Math.round(out)} px`);
   }
-  // Labels running into other labels (scene-engine drawings; lessons 01, 02, 05 and 06 stack workbook sheets on purpose).
+  // Labels running into other labels (scene-engine drawings; the hand-drawn lessons 07, 08 and 10 overlap some labels on purpose).
   const collisions = [];
   for (const svgEl of cell.querySelectorAll("svg.sa-svg")) {
     const items = [];

@@ -20,18 +20,20 @@ tags:
 
 # NVIDIA vs AMD：GPU 產品、HPC 平行運算、AI 軟體堆疊、訓練與推論最佳化完全筆記
 
-> **對應互動課程（Chip to Cluster 線上版）**
-> - Lesson 03–04：[Inside a GPU](https://vic4code.github.io/chip-to-cluster/#/gpu-cores/1) · [GPU memory](https://vic4code.github.io/chip-to-cluster/#/gpu-memory/1)（GPU 底層原理，詳見 [GPU-Foundations-Bottlenecks-Industry.md](GPU-Foundations-Bottlenecks-Industry.md)）
-> - Lesson 07：[CUDA, ROCm, and drivers](https://vic4code.github.io/chip-to-cluster/#/stack/1)
-> - Lesson 08–09：[NVIDIA and AMD generations](https://vic4code.github.io/chip-to-cluster/#/products/1) · [Decode a GPU product name](https://vic4code.github.io/chip-to-cluster/#/product-names/1)
-> - Lesson 10–13：[Memory & precision](https://vic4code.github.io/chip-to-cluster/#/memory-precision/1) · [Prefill & decode](https://vic4code.github.io/chip-to-cluster/#/prefill-decode/1) · [Two GPUs, one job](https://vic4code.github.io/chip-to-cluster/#/gpu-links/1) · [Where a GPU job waits](https://vic4code.github.io/chip-to-cluster/#/bottlenecks/1)
-> - Lesson 14：[AI software stack: CUDA vs ROCm](https://vic4code.github.io/chip-to-cluster/#/ai-software-stack/1)
-> - Lesson 15：[Model & data parallelism: DP, TP, PP, CP, EP](https://vic4code.github.io/chip-to-cluster/#/model-parallelism/1)
-> - Lesson 16：[Training at scale: NeMo vs Primus](https://vic4code.github.io/chip-to-cluster/#/training-optimization/1)
-> - Lesson 17：[Inference serving: TRT-LLM & Dynamo vs ROCm](https://vic4code.github.io/chip-to-cluster/#/inference-optimization/1)
-> - Lesson 18：[Choose an optimization: the trade-off map](https://vic4code.github.io/chip-to-cluster/#/optimization-playbook/1)
-> - Lesson 19–22：[From data center to one GPU lane](https://vic4code.github.io/chip-to-cluster/#/datacenter/1) 與 Clusters at scale（見 [GPU-Cluster-CUDA-Learning-Map.md](GPU-Cluster-CUDA-Learning-Map.md)）
-> - Lesson 23–25：[Who builds what](https://vic4code.github.io/chip-to-cluster/#/vendor-map/1) · [Benchmarks](https://vic4code.github.io/chip-to-cluster/#/benchmarks/1) · [Customer problems](https://vic4code.github.io/chip-to-cluster/#/customer-problems/1)
+> **對應互動課程（High Performance Computing 線上版）**
+> - Lesson 01–03：[What is inside a computer](https://vic4code.github.io/high-performance-computing/#/machine/1) · [Inside a CPU](https://vic4code.github.io/high-performance-computing/#/cpu-core/1) · [What the operating system does](https://vic4code.github.io/high-performance-computing/#/os-basics/1)
+> - Lesson 04–06：[Inside a GPU](https://vic4code.github.io/high-performance-computing/#/gpu-cores/1) · [Inside one SM](https://vic4code.github.io/high-performance-computing/#/gpu-sm/1) · [GPU memory](https://vic4code.github.io/high-performance-computing/#/gpu-memory/1)（GPU 底層原理，詳見 [GPU-Foundations-Bottlenecks-Industry.md](GPU-Foundations-Bottlenecks-Industry.md)）
+> - Lesson 09：[CUDA, ROCm, and drivers](https://vic4code.github.io/high-performance-computing/#/stack/1)
+> - Lesson 10–11：[NVIDIA and AMD generations](https://vic4code.github.io/high-performance-computing/#/products/1) · [Decode a GPU product name](https://vic4code.github.io/high-performance-computing/#/product-names/1)
+> - Lesson 12–14：[Memory & precision](https://vic4code.github.io/high-performance-computing/#/memory-precision/1) · [Two GPUs, one job](https://vic4code.github.io/high-performance-computing/#/gpu-links/1) · [Inside the package](https://vic4code.github.io/high-performance-computing/#/gpu-packages/1)
+> - Lesson 15：[AI software stack: CUDA vs ROCm](https://vic4code.github.io/high-performance-computing/#/ai-software-stack/1)
+> - Lesson 16：[Model & data parallelism: DP, TP, PP, CP, EP](https://vic4code.github.io/high-performance-computing/#/model-parallelism/1)
+> - Lesson 17：[Pipeline bubbles, from GPipe to DualPipe](https://vic4code.github.io/high-performance-computing/#/pipeline-bubbles/1)
+> - Lesson 18：[Training at scale: NeMo vs Primus](https://vic4code.github.io/high-performance-computing/#/training-optimization/1)
+> - Lesson 19–22：[Prefill & decode](https://vic4code.github.io/high-performance-computing/#/prefill-decode/1) · [Inference serving: TRT-LLM & Dynamo vs ROCm](https://vic4code.github.io/high-performance-computing/#/inference-optimization/1) · [KV cache engineering](https://vic4code.github.io/high-performance-computing/#/kv-cache/1) · [Quantization](https://vic4code.github.io/high-performance-computing/#/quantization/1)
+> - Lesson 23–24：[Where a GPU job waits](https://vic4code.github.io/high-performance-computing/#/bottlenecks/1) · [Choose an optimization: the trade-off map](https://vic4code.github.io/high-performance-computing/#/optimization-playbook/1)
+> - Lesson 25–27：[From data center to one GPU lane](https://vic4code.github.io/high-performance-computing/#/datacenter/1) 與 Clusters & data centers（見 [GPU-Cluster-CUDA-Learning-Map.md](GPU-Cluster-CUDA-Learning-Map.md)）
+> - Lesson 28–30：[Who builds what](https://vic4code.github.io/high-performance-computing/#/vendor-map/1) · [Benchmarks](https://vic4code.github.io/high-performance-computing/#/benchmarks/1) · [Customer problems](https://vic4code.github.io/high-performance-computing/#/customer-problems/1)
 >
 > **適用目標**：建立對 AMD／NVIDIA 產品與數字的工程直覺、吃透大型 HPC／平行運算與訓練／推論軟體堆疊，並對齊 **AMD Field Application Engineer – AI（HPC Centre of Excellence）類職缺**與雲端 AI Infra／SA 面試。
 >
@@ -483,5 +485,5 @@ flowchart LR
 ### 延伸閱讀（本 Repo 相關筆記與外部教材）
 - [The Ultra-Scale Playbook: Training LLMs on GPU Clusters](https://huggingface.co/spaces/nanotron/ultrascale-playbook)（Hugging Face nanotron 團隊）
 - [GPU 叢集與 CUDA / ROCm 生態學習地圖](GPU-Cluster-CUDA-Learning-Map.md)
-- [Chip to Cluster — CPU to GPU](Chip%20to%20Cluster%20-%20CPU%20to%20GPU.md)
+- [High Performance Computing — CPU to GPU](High%20Performance%20Computing%20-%20CPU%20to%20GPU.md)
 - [Learning Cookbook](Learning%20Cookbook.md)

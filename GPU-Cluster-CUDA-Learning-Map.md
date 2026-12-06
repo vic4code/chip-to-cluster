@@ -1,9 +1,9 @@
 # GPU 叢集與 CUDA / ROCm 生態學習地圖
 
 > 搭配互動課程第 5 章「Clusters at scale」：
-> [14 · Inside the package](https://vic4code.github.io/chip-to-cluster/#/gpu-packages/1) ·
-> [15 · Slurm GPU cluster](https://vic4code.github.io/chip-to-cluster/#/slurm-cluster/1) ·
-> [16 · Optimize a multi-node job](https://vic4code.github.io/chip-to-cluster/#/cluster-optimization/1)
+> [14 · Inside the package](https://vic4code.github.io/high-performance-computing/#/gpu-packages/1) ·
+> [15 · Slurm GPU cluster](https://vic4code.github.io/high-performance-computing/#/slurm-cluster/1) ·
+> [16 · Optimize a multi-node job](https://vic4code.github.io/high-performance-computing/#/cluster-optimization/1)
 >
 > 前置閱讀：[NVIDIA vs AMD AI Stack 筆記](NVIDIA-AMD-AI-Stack-Notes.md)（產品、平行化、訓練與推論優化）。
 > 本頁的圖都是課程自己畫的示意圖（不按比例），不是廠商照片；規格數字附官方連結，查看日期 2026-12-05。
@@ -75,10 +75,10 @@ flowchart TB
 
 | 週 | 目標 | 做什麼 | 產出 |
 | --- | --- | --- | --- |
-| 1 | 看懂 GPU 怎麼執行 | 讀 PMPP 第 1–5 章；在課程跑 [lesson 03–04](https://vic4code.github.io/chip-to-cluster/#/gpu-cores/1)（GPU 底層原理）、[06](https://vic4code.github.io/chip-to-cluster/#/gpu/1)、[07](https://vic4code.github.io/chip-to-cluster/#/stack/1) | 寫出 vector add 與 reduction，量出有效頻寬 |
+| 1 | 看懂 GPU 怎麼執行 | 讀 PMPP 第 1–5 章；在課程跑 [lesson 04–06](https://vic4code.github.io/high-performance-computing/#/gpu-cores/1)（GPU 底層原理）、[08](https://vic4code.github.io/high-performance-computing/#/gpu/1)、[09](https://vic4code.github.io/high-performance-computing/#/stack/1) | 寫出 vector add 與 reduction，量出有效頻寬 |
 | 2 | 用 profiler 找瓶頸 | hello-gpu 的 profiling 與 roofline 章節；Nsight Compute 或 `rocprof-compute` | 一張 roofline 圖：你的 kernel 是記憶體受限還是計算受限 |
 | 3 | 優化經典算子 | softmax → GEMM → attention（HIP / Triton 或 CUDA / Triton 任選） | naive 與優化版的時間、頻寬、FLOPS 對照表 |
-| 4 | 走到多節點 | 課程 [15](https://vic4code.github.io/chip-to-cluster/#/model-parallelism/1)、[20](https://vic4code.github.io/chip-to-cluster/#/gpu-packages/1)–[22](https://vic4code.github.io/chip-to-cluster/#/cluster-optimization/1)；[Ultra-Scale Playbook](https://huggingface.co/spaces/nanotron/ultrascale-playbook) 的 DP / TP / PP 章節；本頁第 4–5 節；跑 nccl-tests 或 rccl-tests | 一份 2 節點的 sbatch、busbw 量測紀錄，以及用「三步找配置」為一個 70B 模型選出的平行化組合 |
+| 4 | 走到多節點 | 課程 [16](https://vic4code.github.io/high-performance-computing/#/model-parallelism/1)、[21](https://vic4code.github.io/high-performance-computing/#/gpu-packages/1)–[23](https://vic4code.github.io/high-performance-computing/#/cluster-optimization/1)；[Ultra-Scale Playbook](https://huggingface.co/spaces/nanotron/ultrascale-playbook) 的 DP / TP / PP 章節；本頁第 4–5 節；跑 nccl-tests 或 rccl-tests | 一份 2 節點的 sbatch、busbw 量測紀錄，以及用「三步找配置」為一個 70B 模型選出的平行化組合 |
 
 ### 2.2 書單（取自 awesome-cuda-books，MIT 授權清單，依程度排列）
 
@@ -257,7 +257,7 @@ ConstrainRAMSpace=yes
 
 ### 4.3 使用者端：一個 2 節點訓練 job
 
-**寫法 A：每顆 GPU 一個 Slurm task（課程 lesson 21 的畫法）**
+**寫法 A：每顆 GPU 一個 Slurm task（課程 lesson 26 的畫法）**
 
 ```bash
 #!/bin/bash

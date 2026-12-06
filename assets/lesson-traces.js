@@ -1,15 +1,5 @@
 // One line per pictured step. Variant lines take their inputs from the scene's own controls.
 const lessonTraces = {
-  cpu: [
-    "dispatch(A)        # B is ready",
-    "block(A, reply); dispatch(B)",
-    "wake(A); dispatch(A) when CPU is free",
-  ],
-  "context-switch": [
-    "run(A.registers, A.pc)",
-    "save(A); restore(B)",
-    "save(B); restore(A)",
-  ],
   openbot: [
     "client.send(prompt)",
     "tool_call = model.plan(prompt)",
