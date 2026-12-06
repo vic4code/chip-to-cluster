@@ -211,7 +211,7 @@ await check("A1 lesson count: 30 lessons in 9 chapters, numbered, Cookbook stays
   const meta = await page.$$eval("[data-lesson] .lesson-meta", (els) => els.map((e) => e.textContent));
   assert(meta.filter((m) => /Lesson \d\d \/ 30/.test(m)).length === 30, "expected 30 numbered lessons, got " + meta.join(";"));
   const groups = await page.$$eval(".course-group", (gs) => gs.map((g) => g.querySelector("summary").textContent + ":" + g.querySelectorAll("a").length));
-  const want = ["Start here:2", "Foundations: inside the machine:3", "GPU fundamentals:3", "From a prompt to the GPU:3", "Reading GPU hardware:5", "AI software & training at scale:4", "LLM inference engineering:4", "Find & fix bottlenecks:2", "Clusters & data centers:3", "Industry, benchmarks & customers:3", "Reference:1"];
+  const want = ["Start here:2", "Foundations: inside the machine:3", "GPU fundamentals:3", "From a prompt to the GPU:3", "Reading GPU hardware:5", "AI software & training at scale:4", "LLM inference engineering:4", "Find & fix bottlenecks:2", "Clusters & data centers:3", "Industry, benchmarks & customers:3", "Study paths:3", "Reference:6"];
   // Summaries also show "0/3" progress counters; strip them before comparing.
   const got = groups.map((g) => g.replace(/\d+\/\d+:/, ":"));
   assert(JSON.stringify(got) === JSON.stringify(want), "groups " + got.join(" | "));
