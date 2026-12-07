@@ -263,8 +263,8 @@
     // Transfer: HBM → compute, fixed 4 GB.
     const hb = p.snapStation(S.place(p.narrow ? -150 : 120, p.narrow ? 330 : 70, 70, 70, 54));
     const cu = p.snapStation(S.place(p.narrow ? 60 : 330, p.narrow ? 330 : 70, 80, 80, 54));
-    p.block({ key: "hbm", ...hb, z: 0, tone: c.step === 1 ? "kv" : "base", top: "HBM", fs: 14, dim: focusFit });
-    p.block({ key: "compute", ...cu, z: 0, tone: c.step === 1 ? "active" : "base", top: "Compute", fs: 13, dim: focusFit });
+    p.sprite({ key: "hbm", kind: "hbm", ...hb, z: 0, tone: c.step === 1 ? "kv" : "base", state: c.step === 1 ? "busy" : undefined, label: "HBM", fs: 14, dim: focusFit });
+    p.sprite({ key: "compute", kind: "chip", ...cu, h: 40, z: 0, tone: c.step === 1 ? "active" : "base", state: c.step === 1 ? "busy" : undefined, label: "Compute", fs: 14, dim: focusFit });
     const pipe = [[hb.x + 35, hb.y + 35, 27], [cu.x + 40, cu.y + 40, 27]];
     p.wire({ key: "pipe", path: pipe, state: c.step === 1 ? "kv" : "idle", width: bw === 200 ? "wide" : null, sig: "pipe" + bw + c.step });
     if (c.step === 1) {
@@ -274,7 +274,7 @@
     }
     const [mu, mv] = S.P((hb.x + cu.x) / 2 + 37, (hb.y + cu.y) / 2 + 37, 54);
     p.pill({ key: "xfer", at: [mu, mv], dx: 0, dy: -100, text: ["4 GB at " + bw + " GB/s", "ideal " + (TRANSFER / bw * 1000) + " ms"], tone: c.step === 1 ? "active" : "muted", fs: 14, sig: "x" + bw + c.step });
-    p.caption({ key: "xfer-cap", at: [mu, mv + 130], text: "size ÷ bandwidth · ideal, not measured", fs: 13 });
+    p.caption({ key: "xfer-cap", at: [mu, mv + 172], text: "size ÷ bandwidth · ideal, not measured", fs: 13 });
   }
 
   function drawPrecision(p, c) {
@@ -304,17 +304,17 @@
     // Compute column.
     const mul = p.snapStation(S.place(p.narrow ? 120 : 150, p.narrow ? -40 : 30, 90, 90, 46));
     const acc = p.snapStation(S.place(p.narrow ? 120 : 320, p.narrow ? 150 : 30, 70, 70, 46));
-    p.block({ key: "mul", ...mul, z: 0, tone: compute ? "active" : "base", top: "× FP16", fs: 14, dim: !compute });
-    p.block({ key: "acc", ...acc, z: 0, tone: compute ? "ink" : "base", top: "Σ FP32", fs: 14, dim: !compute });
+    p.sprite({ key: "mul", kind: "chip", ...mul, h: 30, z: 0, tone: compute ? "active" : "base", state: compute ? "busy" : undefined, label: "× FP16", labelIcon: "matrix", fs: 14, dim: !compute });
+    p.sprite({ key: "acc", kind: "chip", ...acc, h: 30, z: 0, tone: compute ? "ink" : "base", state: compute ? "busy" : undefined, label: "Σ FP32", labelIcon: "chip", fs: 14, dim: !compute });
     const from = [...S.iso(left + 90, 40), 9];
-    const m = [mul.x + 45, mul.y + 45, 23], a = [acc.x + 35, acc.y + 35, 23];
+    const m = [mul.x + 45, mul.y + 45, 15], a = [acc.x + 35, acc.y + 35, 15];
     p.wire({ key: "w-mul", path: [from, m], state: compute ? "flow" : "idle" });
     p.wire({ key: "w-acc", path: [m, a], state: compute ? "flow" : "idle" });
     if (compute) {
       p.travel({ path: [from, m], tone: int4 ? "stop" : "kv", label: int4 ? "4b" : "16", duration: 1000, keep: false });
       p.travel({ path: [m, a], delay: 900, duration: 700, keep: false });
       if (int4) p.pill({ key: "unpack", at: S.P(...from), dx: 60, dy: -70, text: ["unpack × scale"], tone: "light", fs: 12 });
-      p.pill({ key: "result", at: [acc.x + 35, acc.y + 35, 46], dx: 0, dy: -110, text: ["sum = " + f3(int4 ? dot(deq) : dot(fp16w)), int4 ? "FP16 weights: " + f3(dot(fp16w)) : "inputs [1, 0.5, −1, 2]"], tone: int4 ? "stop" : "pass", fs: 13 });
+      p.pill({ key: "result", at: [acc.x + 35, acc.y + 35, 30], dx: 0, dy: -80, text: ["sum = " + f3(int4 ? dot(deq) : dot(fp16w)), int4 ? "FP16 weights: " + f3(dot(fp16w)) : "inputs [1, 0.5, −1, 2]"], tone: int4 ? "stop" : "pass", fs: 13 });
     }
   }
 
@@ -386,7 +386,7 @@
         const on = i < kvCount;
         cube("kv" + i, U(i), KV_V, on ? 26 : 3, on ? "kv" : "ghost", on ? "p" + (i + 1) : null, on ? "on" : "off");
       }
-      p.block({ key: "model", ...S.place(0, M_V, 230, 230, 44), z: 0, tone: busy ? "active" : "base", top: "Model · all layers", fs: 15, sig: "m" + busy });
+      p.sprite({ key: "model", kind: "server", ...S.place(0, M_V, 230, 230, 44), z: 0, tone: busy ? "active" : "base", state: busy ? "busy" : "idle", top: "Model · all layers", fs: 15, sig: "m" + busy });
       const tokens = [...prompt, ...outputs.slice(0, outCount).map((o) => o.token)];
       for (let i = 0; i < 6; i += 1) {
         const has = i < tokens.length;
@@ -511,10 +511,11 @@
       const cards = [{ x: 0, val: after ? 5 : 2 }, { x: 300, val: after ? 5 : 3 }];
       cards.forEach((card, i) => {
         const x = card.x;
-        p.block({ key: "board" + i, x, y: 0, z: 0, w: 220, d: 160, h: 16, tone: "base", label: ["GPU " + i + " card"], fs: 11 });
-        p.block({ key: "die" + i, x: x + 70, y: 22, z: 16, w: 80, d: 70, h: 36, tone: c.step === 1 || c.step === 4 ? "active" : "ink", top: "GPU " + i, fs: 14, sig: "d" + (c.step === 1 || c.step === 4) });
-        p.block({ key: "hbmA" + i, x: x + 60, y: 112, z: 16, w: 40, d: 36, h: 30, tone: "kv", top: "HBM", fs: 11 });
-        p.block({ key: "hbmB" + i, x: x + 120, y: 112, z: 16, w: 40, d: 36, h: 30, tone: "kv", top: "HBM", fs: 11 });
+        p.block({ key: "board" + i, x, y: 0, z: 0, w: 220, d: 160, h: 16, tone: "pass", label: ["GPU " + i + " card"], fs: 11 });
+        const hot = c.step === 1 || c.step === 4;
+        p.sprite({ key: "die" + i, kind: "chip", x: x + 70, y: 22, z: 16, w: 80, d: 70, h: 36, tone: hot ? "active" : "base", state: hot ? "busy" : undefined, top: "GPU " + i, fs: 14, sig: "d" + hot });
+        p.sprite({ key: "hbmA" + i, kind: "hbm", x: x + 60, y: 112, z: 16, w: 40, d: 36, h: 30, tone: "kv", state: c.step === 1 ? "busy" : undefined, sig: "h" + (c.step === 1) });
+        p.sprite({ key: "hbmB" + i, kind: "hbm", x: x + 120, y: 112, z: 16, w: 40, d: 36, h: 30, tone: "kv", state: c.step === 1 ? "busy" : undefined, sig: "h" + (c.step === 1) });
         const local = [[x + 110, 118, 26], [x + 110, 92, 26]]; // HBM → compute (a read)
         p.wire({ key: "local" + i, path: local, state: c.step === 1 ? "kv" : "idle", width: "wide", sig: "l" + (c.step === 1) });
         if (c.step === 1) p.travel({ path: local, tone: "kv", duration: 700, keep: false, r: 8 });
