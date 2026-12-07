@@ -112,7 +112,7 @@ await check("Coach layer: chips, metric cards, key idea, what changed, checklist
   await page.keyboard.press(" ");
   assert(await page.locator("#prefill-decode .sa-pause").getAttribute("aria-pressed") === "false", "Space resumes");
   await page.waitForTimeout(1800);
-  const running = () => page.$eval("#prefill-decode svg", (svg) => svg.getAnimations({ subtree: true }).filter((a) => a.playState === "running" && !a.effect?.target?.classList?.contains("sa-ring")).length); // arrival rings of the default traffic keep going
+  const running = () => page.$eval("#prefill-decode svg", (svg) => svg.getAnimations({ subtree: true }).filter((a) => a.playState === "running" && !a.effect?.target?.classList?.contains("sa-ring") && !a.effect?.target?.classList?.contains("sa-led-glow")).length); // arrival rings and busy-LED glow are ambient and keep going (pause and reduced motion stop them)
   assert(await running() === 0, "step animation has finished before replay");
   await page.locator("#prefill-decode .controls button", { hasText: "Back" }).focus();
   await page.keyboard.press("r");
