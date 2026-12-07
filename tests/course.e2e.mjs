@@ -210,10 +210,10 @@ await check("A1 lesson count: 36 lessons in 10 chapters, numbered, Cookbook stay
   await open(page, "machine/1");
   const meta = await page.$$eval("[data-lesson] .lesson-meta", (els) => els.map((e) => e.textContent));
   assert(meta.filter((m) => /Lesson \d\d \/ 36/.test(m)).length === 36, "expected 36 numbered lessons, got " + meta.join(";"));
-  const groups = await page.$$eval(".course-group", (gs) => gs.map((g) => g.querySelector("summary").textContent + ":" + g.querySelectorAll("a").length));
+  // Read only the group name (the summary also holds a "0/3" progress counter).
+  const groups = await page.$$eval(".course-group", (gs) => gs.map((g) => g.querySelector("summary > span").textContent + ":" + g.querySelectorAll("a").length));
   const want = ["Start here:2", "Foundations: inside the machine:3", "GPU fundamentals:3", "From a prompt to the GPU:3", "Reading GPU hardware:5", "AI software & training at scale:4", "LLM inference engineering:4", "Find & fix bottlenecks:2", "Clusters & data centers:3", "Industry, benchmarks & customers:3", "Serving & hardware in 2026:6", "Study paths:3", "Reference:10"];
-  // Summaries also show "0/3" progress counters; strip them before comparing.
-  const got = groups.map((g) => g.replace(/\d+\/\d+:/, ":"));
+  const got = groups;
   assert(JSON.stringify(got) === JSON.stringify(want), "groups " + got.join(" | "));
   assert((await page.textContent(".course-progress")).includes("0 / 36"), "progress total");
 });
