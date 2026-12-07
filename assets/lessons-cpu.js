@@ -75,11 +75,15 @@
   function ladder(p, c, o = {}) {
     const lv = o.level ?? null;
     const near = (k) => !lv || ["l1", "l2"].includes(lv) ? k === "l12" : k === lv;
-    p.block({ key: "core", ...LAD.core, tone: o.stall ? "stop" : "active", label: "Core", fs: 15, icon: "chip", sig: "core" + Boolean(o.stall), link: 4 });
-    p.block({ key: "regs", x: 24, y: 40, z: 36, w: 112, d: 80, h: 8, tone: "kv", top: "Registers", fs: 12 });
+    p.sprite({ key: "core", kind: "chip", ...LAD.core, tone: o.stall ? "stop" : "active", state: o.stall ? "hot" : "busy", label: "Core", fs: 15, sig: "core" + Boolean(o.stall), link: 4 });
+    // The registers sit on the core's die (the chip's raised centre).
+    p.block({ key: "regs", x: 32, y: 40, z: 36, w: 96, d: 80, h: 8, tone: "kv", top: "Registers", fs: 12 });
     p.block({ key: "l12", ...LAD.l12, tone: "kv", dim: Boolean(lv) && !near("l12"), label: ["L1", "L2"], fs: 13, sig: "l12" + (lv || "") });
     p.block({ key: "l3", ...LAD.l3, tone: "kv", dim: Boolean(lv) && !near("l3"), label: ["L3", "shared"], fs: 14, sig: "l3" + (lv || "") });
-    p.block({ key: "ram", ...LAD.ram, tone: "ink", dim: Boolean(lv) && !near("ram"), label: ["RAM", "DDR5"], fs: 15, icon: "memory", sig: "ram" + (lv || "") });
+    // RAM: a bank of DDR5 sticks filling the old footprint, back to front; the front stick is "ram".
+    const rd = Boolean(lv) && !near("ram");
+    for (let i = 5; i >= 1; i -= 1) p.sprite({ key: "ram" + i, kind: "dimm", x: LAD.ram.x, y: LAD.ram.y + LAD.ram.d - 40 - i * 40, w: LAD.ram.w, d: 40, h: LAD.ram.h, tone: "ink", dim: rd, sig: "ram" + (lv || "") });
+    p.sprite({ key: "ram", kind: "dimm", x: LAD.ram.x, y: LAD.ram.y + LAD.ram.d - 40, w: LAD.ram.w, d: 40, h: LAD.ram.h, tone: "ink", dim: rd, label: "RAM · DDR5", labelIcon: "memory", fs: 15, sig: "ram" + (lv || "") });
     if (!p.narrow) p.person({ key: "chef", x: -40, y: 200, tone: o.stall ? "stop" : "work", sig: "chef" + Boolean(o.stall) });
   }
 
@@ -120,16 +124,22 @@
     }
   }
 
+  // A memory bank: DDR5 sticks side by side (40 deep each), back to front; the front stick carries
+  // the bank's key and its channel-count pill.
+  function dimmBank(p, key, x, y, d, text, sig) {
+    for (let k = d / 40 - 1; k >= 1; k -= 1) p.sprite({ key: key + "-" + k, kind: "dimm", x, y: y + d - 40 - k * 40, w: 80, d: 40, h: 30, tone: "ink", sig });
+    p.sprite({ key, kind: "dimm", x, y: y + d - 40, w: 80, d: 40, h: 30, tone: "ink", label: text, fs: 12, sig });
+  }
   function memBanks(p, c) {
     if (!isAmd(c)) {
-      IN_DIES.forEach((y, i) => p.block({ key: "bank" + i, x: -160, y, w: 80, d: 80, h: 22, tone: "ink", top: "4 ch", fs: 12, sig: "bank-i" + i }));
+      IN_DIES.forEach((y, i) => dimmBank(p, "bank" + i, -160, y, 80, "4 ch", "bank-i" + i));
     } else {
-      p.block({ key: "bank0", x: -160, y: 80, w: 80, d: 320, h: 22, tone: "ink", top: "6 ch", fs: 12, sig: "bank-a0" });
+      dimmBank(p, "bank0", -160, 80, 320, "6 ch", "bank-a0");
     }
   }
   // AMD's second bank sits in front of the package, so it is drawn after it.
   function memBankFront(p, c) {
-    if (isAmd(c)) p.block({ key: "bank1", x: 600, y: 80, w: 80, d: 320, h: 22, tone: "ink", top: "6 ch", fs: 12, sig: "bank-a1" });
+    if (isAmd(c)) dimmBank(p, "bank1", 600, 80, 320, "6 ch", "bank-a1");
   }
 
   /* ------------------------------------------------------------ one die (step 3) */
@@ -169,12 +179,12 @@
 
   function dieMemory(p, c) {
     if (!isAmd(c)) {
-      for (let i = 0; i < 4; i += 1) p.block({ key: "dimm" + i, x: 560, y: i * 80, w: 40, d: 40, h: 26, tone: "ink", sig: "dimm-i" });
+      for (let i = 0; i < 4; i += 1) p.sprite({ key: "dimm" + i, kind: "dimm", x: 560, y: i * 80, w: 80, d: 40, h: 30, tone: "ink", sig: "dimm-i" });
     } else {
-      p.block({ key: "dimm0", x: 520, y: 400, w: 40, d: 40, h: 26, tone: "ink", sig: "dimm-a" });
-      p.block({ key: "dimm1", x: 520, y: 440, w: 40, d: 40, h: 26, tone: "ink", sig: "dimm-a" });
+      p.sprite({ key: "dimm0", kind: "dimm", x: 520, y: 400, w: 80, d: 40, h: 30, tone: "ink", sig: "dimm-a" });
+      p.sprite({ key: "dimm1", kind: "dimm", x: 520, y: 440, w: 80, d: 40, h: 30, tone: "ink", sig: "dimm-a" });
     }
-    p.block({ key: "pcie", x: 160, y: 520, w: 200, d: 80, h: 26, tone: "pass", label: "PCIe devices", fs: 13, icon: "net" });
+    p.sprite({ key: "pcie", kind: "gpu-card", x: 160, y: 520, w: 200, d: 80, h: 26, tone: "pass", label: "PCIe devices", fs: 13 });
   }
 
   /* ------------------------------------------------------------ one core (steps 4-6) */
@@ -248,7 +258,7 @@
     memBanks(p, c);
     drawPackage(p, c);
     memBankFront(p, c);
-    p.block({ key: "dev", x: 160, y: 560, w: 240, d: 80, h: 28, tone: "pass", label: "PCIe devices", fs: 13, icon: "net", sig: "dev" });
+    p.sprite({ key: "dev", kind: "gpu-card", x: 160, y: 560, w: 240, d: 80, h: 28, tone: "pass", label: "PCIe devices", fs: 13, sig: "dev" });
     const pcie = amd ? [[280, 600, 40], [280, 400, 34]] : [[280, 600, 40], [280, 440, 30]];
     p.wire({ key: "w-pcie", path: pcie, state: "flow", sig: "pcie" + c.vendor });
     p.flow({ path: pcie, tone: "pass", count: 2, period: 1800 });
