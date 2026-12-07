@@ -187,7 +187,7 @@
   // Screen positions (u, v) of each object's footprint centre: wide desktop and portrait phone.
   const SPOS = {
     wide: { person: [-450, 230], desk: [-290, 190], col: [-30, 210], chip: [260, 140], hall: [280, 60], bars: [-500, -120], barW: 300, crowd: [[60, 300], [130, 260], [130, 340], [200, 300]] },
-    narrow: { person: [-170, -170], desk: [50, -170], col: [-90, 330], chip: [130, 470], hall: [60, 170], bars: [-250, -260], barW: 480, crowd: [[-120, 360], [-60, 330], [-60, 390], [0, 360]] },
+    narrow: { person: [-190, -150], desk: [20, -130], col: [-110, 230], chip: [130, 330], hall: [90, 290], bars: [-250, -240], barW: 480, crowd: [[-170, 110], [-110, 80], [-110, 140], [-50, 110]] },
   };
   const COL_K = 1.25; // column height per GB (128 GB = 160 units)
 
@@ -220,9 +220,9 @@
     const person = put(...Q.person, 40, 40);
     const desk = put(...Q.desk, 120, 120);
     // Step 6 moves the memory and the chip right to make room for the benchmark bars.
-    const shift = s === 5 && !p.narrow ? 100 : 0;
-    const col = put(Q.col[0] + shift, Q.col[1], 120, 120);
-    const chipBox = put(Q.chip[0] + shift * 0.7, Q.chip[1], 160, 160);
+    const shift = s === 5 && !p.narrow ? 100 : 0, drop = s === 5 && p.narrow ? 60 : 0;
+    const col = put(Q.col[0] + shift, Q.col[1] + drop, 120, 120);
+    const chipBox = put(Q.chip[0] + shift * 0.7, Q.chip[1] + drop, 160, 160);
     const deskTop = topOf(desk, 48);
 
     if (showPerson) p.sprite({ key: "you", kind: "person", ...person, label: "You", tone: "kv", sig: "you" });
@@ -236,7 +236,7 @@
     // Step 1 and 8: the same software stack runs in the data center.
     if (s === 0 || s === 7) {
       const hall = put(...Q.hall, 240, 160);
-      p.sprite({ key: "hall", kind: "datahall", ...hall, h: 80, tone: s === 7 ? "pass" : "base", dim: s === 0, label: "DGX Cloud · GB300", fs: 13, sig: "hall" + s });
+      p.sprite({ key: "hall", kind: "datahall", ...hall, h: 80, tone: s === 7 ? "pass" : "base", label: "DGX Cloud", fs: 13, sig: "hall" + s });
       quiet(p.wire({ key: "w-hall", path: [deskTop, topOf(hall, 80)], state: s === 7 ? "flow" : "soft", sig: "whall" + s }));
       p.flow({ path: [deskTop, topOf(hall, 80)], tone: "pass", count: 2, period: 2600 });
       p.pill({ key: "p-same", at: topOf(hall, 80), dx: p.narrow ? 0 : -40, dy: -70, text: s === 0 ? ["Same DGX OS, CUDA,", "NGC containers"] : ["Good fit: build here,", "deploy there unchanged"], tone: "pass", fs: 13, sig: sig("psame") });
@@ -276,18 +276,18 @@
     if (s === 5) {
       const [bx, by] = Q.bars, full = Q.barW;
       SPARK_TABLE.forEach(([name, engine, pre, dec], i) => {
-        const y = by + i * 60;
+        const y = by + i * (p.narrow ? 52 : 60);
         const mine = m.measured && m.measured[0] === name;
         p.caption({ key: "mb-l" + i, at: [bx, y - 8], text: name + " · " + int(pre) + " / " + dec, fs: 13, anchor: "start", tone: mine ? "active" : undefined, sig: "mbl" + i + mine });
         p.rect({ key: "mb" + i, x: bx, y, w: Math.max(8, full * dec / 90), h: 16, tone: mine ? "active" : "kv", sig: "mb" + i + mine });
       });
-      p.caption({ key: "mb-note", at: [bx, by + 5 * 60 - 6], text: "prefill / decode tok/s · vendor-reported", fs: 13, anchor: "start", tone: "kv", sig: "mbnote" });
+      p.caption({ key: "mb-note", at: [bx, by + 5 * (p.narrow ? 52 : 60) - 6], text: "prefill / decode tok/s · vendor-reported", fs: 13, anchor: "start", tone: "kv", sig: "mbnote" });
     }
     // Step 7: linked units.
     if (s === 6) {
       const n = r.units;
       const wide = { 1: [[-90, 190]], 2: [[-230, 190], [130, 190]], 4: [[-350, 230], [-130, 230], [90, 230], [310, 230]] };
-      const tall = { 1: [[0, 60]], 2: [[0, -110], [0, 250]], 4: [[-120, -110], [120, -110], [-120, 330], [120, 330]] };
+      const tall = { 1: [[0, 60]], 2: [[0, -100], [0, 220]], 4: [[-120, -100], [120, -100], [-120, 260], [120, 260]] };
       const size = n === 4 ? 80 : 120;
       const spots = (p.narrow ? tall : wide)[n].map(([u, v]) => put(u, v, size, size));
       const tops = spots.map((b) => topOf(b, n === 4 ? 36 : 48));
@@ -303,7 +303,7 @@
         p.pill({ key: "p-link", at: [(tops[0][0] + tops[1][0]) / 2, (tops[0][1] + tops[1][1]) / 2, 48], dx: 0, dy: p.narrow ? 0 : 70, text: ["QSFP cable · 200 GbE", "≈ 25 GB/s"], tone: "dark", fs: 13, sig: "plink2" });
       }
       if (n === 4) {
-        const sw = put(p.narrow ? 0 : -20, p.narrow ? 110 : 60, 120, 40);
+        const sw = put(p.narrow ? 0 : -20, p.narrow ? 80 : 60, 120, 40);
         const swTop = topOf(sw, 20);
         p.sprite({ key: "sw", kind: "switch", ...sw, h: 20, tone: "pass", label: null, sig: "sw4" });
         tops.forEach((t, i) => quiet(p.wire({ key: "w-sw" + i, path: [t, swTop], state: "flow", sig: "wsw" + i })));
@@ -337,7 +337,7 @@
     title: "DGX Spark: a data center on your desk",
     goal: "Size models for 128 GB of unified memory, estimate decode speed from 273 GB/s, read NVIDIA's own benchmark table, and see when to link several units.",
     viewBox: "-520 -250 1040 580",
-    compactViewBox: "-280 -300 560 900",
+    compactViewBox: "-280 -260 560 740",
     legend: [["Weights", "#c4603f"], ["Memory / KV room", "#356283"], ["Does not fit", "#9f2b26"], ["Software path", "#2e7556"]],
     toggles: [
       { id: "model", label: "Model", steps: [3, 4, 5, 6, 7, 8], options: [["m8", "8B dense FP4"], ["m70", "70B dense FP4"], ["oss", "GPT-OSS-120B MoE"], ["m405", "405B dense FP4 (two units)"]] },
@@ -382,40 +382,40 @@
   const GB300 = { name: "GB300 NVL72", hbm: "20 TB HBM3e · 576 TB/s", fp: "1,080 PF FP4 dense" };
   const HW = {
     nvidia: {
-      short: "NVIDIA Rubin", system: "Vera Rubin NVL72", kind: "rack", chip: "Rubin GPU", chips: "72 Rubin GPUs + 36 Vera CPUs",
+      short: "NVIDIA Rubin", system: "Vera Rubin NVL72", tag: "Rubin NVL72", kind: "rack", chip: "Rubin GPU", chips: "72 Rubin GPUs + 36 Vera CPUs",
       hbm: 288, hbmText: "288 GB HBM4 · 19.2 TB/s", rackMem: "20.7 TB HBM4 · 1,400 TB/s",
       compute: "2,520 PF FP4 dense", computeNote: "3,600 PF NVFP4 sparse (inference) · 2,520 PF dense (training)",
-      up: "3 TB/s per GPU · 216 TB/s rack", fabric: "NVLink 6", switchName: "NVLink switch",
+      up: "3 TB/s per GPU · 216 TB/s rack", fabric: "NVLink 6", switchName: "NVLink 6",
       status: "Shipping and ramping (results, 2026-11-17)",
       key: ["20.7 TB · 1,400 TB/s", "288 GB · 19.2 TB/s", "2,520 PF FP4 dense", "3 TB/s per GPU", "256 LPUs per rack"],
-      prefill: "Rubin GPUs", decode: "Groq 3 LPX", decodeWhat: "256 LP30 LPUs per rack", decodeStatus: "full production, 2026-08",
+      prefill: "Rubin GPUs", decode: "Groq 3 LPX", decodeLabel: ["Groq 3", "LPX"], decodeWhat: "256 LP30 LPUs per rack", decodeStatus: "full production, 2026-08",
     },
     amd: {
-      short: "AMD Helios", system: "Helios rack", kind: "rack", chip: "MI455X", chips: "72 MI455X GPUs",
+      short: "AMD Helios", system: "Helios rack", tag: "Helios", kind: "rack", chip: "MI455X", chips: "72 MI455X GPUs",
       hbm: 432, hbmText: "432 GB HBM4 · 23.3 TB/s", rackMem: "31 TB HBM4 · 1.7 PB/s",
       compute: "2.9 EF FP4 dense", computeNote: "2.9 EF FP4 dense per rack · 40.3 PF MXFP4 per GPU",
-      up: "3.6 TB/s per GPU · 260 TB/s rack", fabric: "UALink over Ethernet", switchName: "UALoE switch",
+      up: "3.6 TB/s per GPU · 260 TB/s rack", fabric: "UALink over Ethernet", switchName: "UALoE",
       status: "MI450 series launched Q3 2026; Helios ramp in Q4",
       key: ["31 TB · 1.7 PB/s", "432 GB · 23.3 TB/s", "2.9 EF FP4 dense", "3.6 TB/s per GPU", "P/D split in software"],
       prefill: "Helios", decode: null, decodeWhat: "no separate decode chip in our sources", decodeStatus: "",
     },
     google: {
-      short: "Google TPU", system: "Ironwood pod", kind: "datahall", chip: "TPU 8i", chips: "9,216 Ironwood chips per pod",
+      short: "Google TPU", system: "Ironwood pod", tag: "Ironwood pod", kind: "datahall", chip: "TPU 8i", chips: "9,216 Ironwood chips per pod",
       hbm: 288, hbmText: "TPU 8i: 288 GB HBM + 384 MB SRAM", rackMem: "per-pod memory not in our sources",
       compute: "42.5 EF per pod", computeNote: "42.5 EF per Ironwood pod; the product page does not state the precision",
       up: "Ironwood: 9,216 chips per pod", fabric: "ICI", switchName: "ICI fabric",
       status: "Ironwood GA; 8th-gen TPUs coming soon",
       key: ["9,216 chips per pod", "288 GB + 384 MB SRAM", "42.5 EF, precision n/a", "8i ICI: 19.2 Tb/s", "384 MB SRAM + 288 GB"],
-      prefill: "Ironwood", decode: "TPU 8i", decodeWhat: "288 GB HBM + 384 MB on-chip SRAM", decodeStatus: "coming soon",
+      prefill: "Ironwood", decode: "TPU 8i", decodeLabel: ["TPU", "8i"], decodeWhat: "288 GB HBM + 384 MB SRAM", decodeStatus: "coming soon",
     },
     aws: {
-      short: "AWS Trainium", system: "Trn3 UltraServer", kind: "rack", chip: "Trainium3", chips: "up to 144 Trainium3 chips",
+      short: "AWS Trainium", system: "Trn3 UltraServer", tag: "UltraServer", kind: "rack", chip: "Trainium3", chips: "up to 144 Trainium3 chips",
       hbm: 144, hbmText: "144 GB HBM3e · 4.9 TB/s", rackMem: "20.7 TB HBM3e · 706 TB/s",
       compute: "362 PF FP8 (sparsity unstated)", computeNote: "2.52 PF FP8 per chip, 362 PF per UltraServer; AWS does not say dense or sparse",
-      up: "2 TB/s per chip · up to 144", fabric: "NeuronLink-v4", switchName: "NeuronSwitch-v1",
+      up: "2 TB/s per chip · up to 144", fabric: "NeuronLink-v4", switchName: "NeuronSwitch",
       status: "Trn3 GA; Trainium4 planned for 2027",
       key: ["20.7 TB · 706 TB/s", "144 GB · 4.9 TB/s", "2.52 PF FP8 per chip", "2 TB/s per chip", "SRAM chip + Trainium3"],
-      prefill: "Trainium3", decode: "Trainium3SR", decodeWhat: "Trainium3 + a new SRAM-based chip", decodeStatus: "limited preview, 2026-12-01",
+      prefill: "Trainium3", decode: "Trainium3SR", decodeLabel: ["Trainium", "3SR"], decodeWhat: "Trn3 + SRAM-based chip", decodeStatus: "preview, 2026-12-01",
     },
   };
   const HBM_ROWS = [["nvidia", "Rubin GPU", 288, "19.2 TB/s"], ["amd", "MI455X", 432, "23.3 TB/s"], ["google", "TPU 8i (coming soon)", 288, "bw not listed"], ["aws", "Trainium3", 144, "4.9 TB/s"]];
@@ -524,13 +524,13 @@
   function drawVendorSystem(p, key, box, v, opts = {}) {
     const kind = v.kind;
     const h = kind === "datahall" ? 90 : opts.h ?? 200;
-    p.sprite({ key, kind, ...box, h, tone: opts.tone ?? "base", dim: opts.dim, state: opts.state ?? "busy", label: opts.label ?? v.system, fs: 13, link: opts.link, sig: opts.sig ?? key + v.system + (opts.tone ?? "") });
+    p.sprite({ key, kind, ...box, h, tone: opts.tone ?? "base", dim: opts.dim, state: opts.state ?? "busy", label: opts.label ?? v.tag, fs: 13, link: opts.link, sig: opts.sig ?? key + v.system + (opts.tone ?? "") });
     return topOf(box, h);
   }
 
   const HPOS = {
     wide: { person: [-460, 220], main: [-120, 160], old: [-330, 180], next: [80, 160], bars: [40, -60], barW: 400, pkg: [-260, 150], sw: [-20, 30], boards: [[-320, 70], [280, 70], [-180, 230], [140, 230]], pre: [-260, 170], dec: [100, 170], users: [[300, 230], [350, 200], [350, 260]], hall: [-260, 150], desk: [[-360, 170], [-150, 190], [40, 190], [230, 190]] },
-    narrow: { person: [-190, 40], main: [40, 40], old: [-150, -120], next: [60, 160], bars: [-250, 330], barW: 470, pkg: [0, -40], sw: [0, 140], boards: [[-130, -40], [130, -40], [-130, 330], [130, 330]], pre: [-80, -40], dec: [80, 300], users: [[-120, 430], [-60, 460], [-180, 460]], hall: [0, -20], desk: [[-120, -80], [120, -80], [-120, 260], [120, 260]] },
+    narrow: { person: [-190, 120], main: [40, 120], old: [-150, 20], next: [60, 220], bars: [-250, 190], barW: 470, pkg: [0, -40], sw: [0, 140], boards: [[-130, -40], [130, -40], [-130, 330], [130, 330]], pre: [-80, 40], dec: [80, 300], users: [[-120, 430], [-60, 460], [-180, 460]], hall: [0, -60], desk: [[-120, -80], [120, -80], [-120, 260], [120, 260]] },
   };
 
   function drawHw(p, c) {
@@ -545,14 +545,14 @@
       const person = box(Q.person, 40, 40);
       p.sprite({ key: "you", kind: "person", ...person, tone: "kv", sig: "person" });
       const t = topOf(rk, 220);
-      p.sprite({ key: "rack-gb300", kind: "rack", ...rk, h: 220, tone: "active", state: "busy", label: ["GB300", "NVL72"], fs: 13, sig: "gb300a" });
+      p.sprite({ key: "rack-gb300", kind: "rack", ...rk, h: 220, tone: "active", state: "busy", label: "GB300 NVL72", fs: 13, sig: "gb300a" });
       p.pill({ key: "p-dom", at: t, dx: p.narrow ? 0 : 150, dy: -10, text: ["72 GPUs, one", "NVLink domain"], tone: "active", fs: 13, sig: "pdom" });
     }
     if (s === 1) {
       const old = box(Q.old, 80, 80);
       const nb = v.kind === "datahall" ? box(Q.next, 240, 160) : box(Q.next, 120, 120);
-      p.sprite({ key: "rack-gb300", kind: "rack", ...old, h: 150, tone: "base", dim: true, state: "idle", label: ["GB300"], fs: 13, sig: "gb300dim" });
-      const t = drawVendorSystem(p, "sys", nb, v, { tone: "active", label: v.system.split(" ").length > 2 ? [v.system.split(" ").slice(0, 2).join(" "), v.system.split(" ").slice(2).join(" ")] : v.system, sig: sig("sys") });
+      p.sprite({ key: "rack-gb300", kind: "rack", ...old, h: 150, tone: "base", dim: true, state: "idle", label: "GB300", fs: 13, sig: "gb300dim" });
+      const t = drawVendorSystem(p, "sys", nb, v, { tone: "active", label: v.tag, sig: sig("sys") });
       quiet(p.wire({ key: "w-gen", path: [topOf(old, 150), t], state: "soft", sig: "wgen" }));
       p.pill({ key: "p-sys", at: t, dx: p.narrow ? 0 : 120, dy: -40, text: [v.chips, v.status.split(";")[0].replace(/ \(.*\)/, "")], tone: "active", fs: 13, sig: sig("psys") });
     }
@@ -573,9 +573,9 @@
       });
     }
     if (s === 3) {
-      const a = box(p.narrow ? [-110, -40] : [-380, 170], 80, 80), b = box(p.narrow ? [110, -40] : [-200, 190], 80, 80);
-      p.sprite({ key: "r-rubin", kind: "rack", ...a, h: 170, tone: c.vendor === "nvidia" ? "active" : "base", state: "busy", label: ["Rubin"], fs: 13, sig: "rr" + (c.vendor === "nvidia") });
-      p.sprite({ key: "r-helios", kind: "rack", ...b, h: 170, tone: c.vendor === "amd" ? "active" : "base", state: "busy", label: ["Helios"], fs: 13, sig: "rh" + (c.vendor === "amd") });
+      const a = box(p.narrow ? [-110, 0] : [-380, 170], 80, 80), b = box(p.narrow ? [110, 0] : [-200, 190], 80, 80);
+      p.sprite({ key: "r-rubin", kind: "rack", ...a, h: 170, tone: c.vendor === "nvidia" ? "active" : "base", state: "busy", label: "Rubin", fs: 13, sig: "rr" + (c.vendor === "nvidia") });
+      p.sprite({ key: "r-helios", kind: "rack", ...b, h: 170, tone: c.vendor === "amd" ? "active" : "base", state: "busy", label: "Helios", fs: 13, sig: "rh" + (c.vendor === "amd") });
       const [bx, by] = Q.bars, full = Q.barW;
       FLOP_ROWS.forEach(([id, name, pf, kind], i) => {
         const y = by + i * 62, mine = id === c.vendor;
@@ -599,9 +599,9 @@
     }
     if (s === 5) {
       const pre = box(Q.pre, 120, 120), dec = box(Q.dec, 120, 120);
-      const pt = drawVendorSystem(p, "pre", pre, { ...v, kind: "rack" }, { h: 180, tone: "active", label: ["Prefill:", v.prefill], sig: sig("pre") });
+      const pt = drawVendorSystem(p, "pre", pre, { ...v, kind: "rack" }, { h: 180, tone: "active", label: v.prefill, sig: sig("pre") });
       const decOn = Boolean(v.decode);
-      p.sprite({ key: "dec", kind: decOn ? "rack" : "rack", ...dec, h: decOn ? 150 : 150, tone: decOn ? "kv" : "ghost", dim: !decOn, state: decOn ? "busy" : "off", label: decOn ? ["Decode:", v.decode] : ["No separate", "decode chip"], fs: 13, sig: sig("dec") });
+      p.sprite({ key: "dec", kind: decOn ? "rack" : "rack", ...dec, h: decOn ? 150 : 150, tone: decOn ? "kv" : "ghost", dim: !decOn, state: decOn ? "busy" : "off", label: decOn ? v.decode : "Same GPUs", fs: 13, sig: sig("dec") });
       const dt = topOf(dec, 150);
       quiet(p.wire({ key: "w-pd", path: [pt, dt], state: decOn ? "kv" : "soft", width: decOn ? "wide" : undefined, sig: sig("wpd") }));
       if (decOn) p.flow({ path: [pt, dt], tone: "kv", count: 3, period: 1600 });
@@ -610,13 +610,13 @@
       const from = decOn ? dt : pt;
       quiet(p.wire({ key: "w-out", path: [from, [users[0][0], users[0][1], 20]], state: "flow", sig: sig("wout") }));
       p.flow({ path: [from, [users[0][0], users[0][1], 20]], tone: "pass", count: 3, period: 1300 });
-      p.pill({ key: "p-kv", at: [(pt[0] + dt[0]) / 2, (pt[1] + dt[1]) / 2, (pt[2] + dt[2]) / 2], dx: 0, dy: p.narrow ? 0 : -80, text: decOn ? ["KV cache", "prefill → decode"] : ["Split in software:", "prefill / decode pools"], tone: decOn ? "kv" : "dark", fs: 13, sig: sig("pkv") });
+      p.pill({ key: "p-kv", at: [(pt[0] + dt[0]) / 2, (pt[1] + dt[1]) / 2, (pt[2] + dt[2]) / 2], dx: 0, dy: p.narrow ? 0 : -80, text: decOn ? ["prefill → decode", "KV cache handoff"] : ["Split in software:", "prefill / decode pools"], tone: decOn ? "kv" : "dark", fs: 13, sig: sig("pkv") });
     }
     if (s === 6) {
       const hall = box(Q.hall, 240, 160);
-      p.sprite({ key: "hall", kind: "datahall", ...hall, h: 90, tone: "work", state: "busy", label: ["LineShine", "CPU only"], fs: 13, sig: "lineshine" });
-      p.pill({ key: "p-fp64", at: topOf(hall, 90), dx: p.narrow ? 0 : 60, dy: -60, text: ["HPL = FP64", "2.198 EF measured"], tone: "dark", fs: 13, sig: "pfp64" });
-      const [bx, by] = p.narrow ? [-250, 260] : [80, -50], full = p.narrow ? 470 : 380;
+      p.sprite({ key: "hall", kind: "datahall", ...hall, h: 90, tone: "work", state: "busy", label: "LineShine", fs: 13, sig: "lineshine" });
+      p.pill({ key: "p-fp64", at: topOf(hall, 90), dx: p.narrow ? 0 : 60, dy: -60, text: ["CPU only · HPL = FP64", "2.198 EF measured"], tone: "dark", fs: 13, sig: "pfp64" });
+      const [bx, by] = p.narrow ? [-250, 170] : [80, -50], full = p.narrow ? 470 : 380;
       TOP5.forEach(([name, ef], i) => {
         const y = by + i * 58;
         p.caption({ key: "t5-l" + i, at: [bx, y - 8], text: "#" + (i + 1) + " " + name + " · " + ef.toFixed(3) + " EF", fs: 13, anchor: "start", tone: i === 0 ? "active" : undefined, sig: "t5l" + i });
@@ -624,22 +624,22 @@
       });
     }
     if (s === 7) {
-      const items = [["station", "workstation", 80, 120, 120, ["DGX", "Station"], 7.1, "7.1 TB/s"], ["mac", "desktop", 80, 80, 40, ["Mac", "Studio"], 1.2, "1.2 TB/s"], ["spark", "desktop", 80, 80, 40, ["DGX", "Spark"], 0.273, "273 GB/s"], ["strix", "desktop", 80, 80, 40, ["Strix", "Halo"], 0.256, "256 GB/s"]];
+      const items = [["station", "workstation", 80, 120, 120, "DGX Station", 7.1, "7.1 TB/s"], ["mac", "desktop", 80, 80, 40, "Mac Studio", 1.2, "1.2 TB/s"], ["spark", "desktop", 80, 80, 40, "DGX Spark", 0.273, "273 GB/s"], ["strix", "desktop", 80, 80, 40, "Strix Halo", 0.256, "256 GB/s"]];
       items.forEach(([key, kind, w, d, h, label, tbs, text], i) => {
         const b = box(Q.desk[i], w, d);
-        p.sprite({ key, kind, ...b, h, tone: i === 0 ? "pass" : "base", state: "busy", label, fs: 13, sig: "desk-" + key });
+        p.sprite({ key, kind, ...b, h, tone: i === 0 ? "pass" : "base", state: "busy", label, fs: i === 0 ? 12 : 13, sig: "desk-" + key });
         p.gauge({ key: "g-" + key, at: topOf(b, h), dx: 0, dy: i === 0 ? -50 : i === 2 ? -110 : -60, value: Math.max(3, tbs / 7.1 * 100), text, label: "", tone: i === 0 ? "pass" : "kv", sig: "gd" + key });
       });
     }
     if (recap) {
-      const main = v.kind === "datahall" ? box(p.narrow ? [0, 0] : [-160, 150], 240, 160) : box(p.narrow ? [-80, -20] : [-180, 160], 120, 120);
-      const t = drawVendorSystem(p, "sys", main, v, { tone: "active", label: v.kind === "datahall" ? ["Ironwood", "pod"] : v.system.split(" ").length > 2 ? [v.system.split(" ").slice(0, 2).join(" "), v.system.split(" ").slice(2).join(" ")] : v.system, link: 2, sig: sig("sys") });
+      const main = v.kind === "datahall" ? box(p.narrow ? [0, 40] : [-160, 150], 240, 160) : box(p.narrow ? [-80, 60] : [-180, 160], 120, 120);
+      const t = drawVendorSystem(p, "sys", main, v, { tone: "active", label: v.tag, link: 2, sig: sig("sys") });
       const dec = box(p.narrow ? [110, 300] : [160, 170], 80, 80);
-      p.sprite({ key: "dec", kind: "rack", ...dec, h: 130, tone: v.decode ? "kv" : "ghost", dim: !v.decode, label: v.decode ? [v.decode.split(" ")[0], v.decode.split(" ").slice(1).join(" ") || "chip"] : ["Same", "GPUs"], fs: 13, link: 6, sig: sig("recdec") });
+      p.sprite({ key: "dec", kind: "rack", ...dec, h: 130, tone: v.decode ? "kv" : "ghost", dim: !v.decode, label: v.decode ?? "Same GPUs", fs: 13, link: 6, sig: sig("recdec") });
       quiet(p.wire({ key: "w-pd", path: [t, topOf(dec, 130)], state: v.decode ? "kv" : "soft", sig: sig("rwpd") }));
       p.flow({ path: [t, topOf(dec, 130)], tone: "kv", count: 2, period: 1800 });
       const st = box(p.narrow ? [-150, 300] : [-430, 220], 80, 120);
-      p.sprite({ key: "station", kind: "workstation", ...st, h: 110, tone: "pass", label: ["Desk", "tier"], fs: 13, link: 8, sig: "recst" });
+      p.sprite({ key: "station", kind: "workstation", ...st, h: 110, tone: "pass", label: "Desk tier", fs: 13, link: 8, sig: "recst" });
     }
 
     const [title, rows] = hwSheet(c);
@@ -652,7 +652,7 @@
     title: "AI hardware in 2026: racks, HBM4 and inference chips",
     goal: "Compare Vera Rubin, Helios, TPU and Trainium by memory, bandwidth, FLOPS and scale-up domain, read sparse and dense labels correctly, and see why the rack is the new computer.",
     viewBox: "-520 -250 1040 580",
-    compactViewBox: "-280 -300 560 900",
+    compactViewBox: "-280 -260 560 740",
     legend: [["Compute", "#a84028"], ["Memory / KV", "#356283"], ["Fabric / switch", "#2e7556"], ["Sparse or not comparable", "#9f2b26"]],
     toggles: [
       { id: "vendor", label: "Vendor system", steps: [1, 2, 3, 4, 5, 8], options: [["nvidia", "NVIDIA Rubin"], ["amd", "AMD Helios"], ["google", "Google TPU"], ["aws", "AWS Trainium"]] },
@@ -801,8 +801,8 @@
   }
 
   const RPOS = {
-    wide: { person: [-460, 110], fe: [-250, 60], router: [10, 30], gpu: [270, 60], gpus: [[300, -80], [320, 100]], stages: [[-320, 240], [-160, 240], [0, 240], [160, 240], [320, 240]], disk: [440, 220], lanes: [-500, -200], laneW: 300, tokio: [-200, 210], wheel: [-330, -120], crowd: [[-470, 40], [-470, 140], [-420, 220]] },
-    narrow: { person: [-190, -200], fe: [40, -170], router: [0, 60], gpu: [40, 160], gpus: [[-110, 220], [130, 220]], stages: [[-170, 400], [0, 400], [170, 400], [-90, 540], [90, 540]], disk: [180, 60], lanes: [-250, 610], laneW: 300, tokio: [-250, 610], wheel: [-150, 40], crowd: [[-200, -260], [-230, -160], [-160, -120]] },
+    wide: { person: [-460, 110], fe: [-250, 60], router: [10, 30], gpu: [270, 60], gpus: [[300, -80], [320, 100]], stages: [[-320, 240], [-160, 240], [0, 240], [160, 240], [320, 240]], disk: [470, 180], lanes: [-500, -200], laneW: 300, tokio: [-200, 210], wheel: [-330, -120], crowd: [[-470, 40], [-470, 140], [-420, 220]] },
+    narrow: { person: [-190, -130], fe: [30, -110], router: [0, 90], gpu: [40, 120], gpus: [[-110, 240], [130, 240]], stages: [[-170, 380], [0, 380], [170, 380], [-90, 480], [90, 480]], disk: [180, 30], lanes: [-250, 560], laneW: 300, tokio: [-250, 330], wheel: [-100, 380], crowd: [[-200, -200], [-230, -110], [-160, -60]] },
   };
 
   function drawRust(p, c) {
@@ -819,20 +819,20 @@
     if (s !== 7) p.sprite({ key: "user", kind: "person", ...person, label: "User", tone: "kv", sig: "user" });
     else Q.crowd.forEach(([u, v], i) => p.sprite({ key: "conn" + i, kind: "person", ...put(u, v, 40, 40), tone: "kv", state: "busy", sig: "conn" + i }));
 
-    const feLabel = rustFe ? ["Rust", "frontend"] : ["Python", "frontend"];
+    const feLabel = rustFe ? "Rust frontend" : "Py frontend";
     p.sprite({ key: "fe", kind: "server", ...fe, h: 60, tone: rustFe ? "active" : s >= 1 ? "work" : "base", state: m.idle ? "hot" : "busy", label: feLabel, fs: 13, link: recap ? 5 : undefined, sig: sig("fe") + rustFe });
 
     // GPU workers: one board, or two behind a router from step 6.
     const routed = s >= 5;
     const boards = routed ? Q.gpus.map((uv) => put(...uv, 160, 120)) : [put(...Q.gpu, 160, 120)];
     const bTops = boards.map((b) => topOf(b, 30));
-    boards.forEach((b, i) => p.sprite({ key: "gpu" + i, kind: "gpu-board", ...b, h: 30, tone: "ink", state: m.idle > 30 ? "idle" : "busy", label: s >= 1 ? (i === 0 ? ["GPU · CUDA", "Triton kernels"] : ["GPU worker"]) : ["GPU"], fs: 12, sig: sig("gpu" + i) }));
+    boards.forEach((b, i) => p.sprite({ key: "gpu" + i, kind: "gpu-board", ...b, h: 30, tone: "ink", state: m.idle > 30 ? "idle" : "busy", label: routed ? "GPU " + (i + 1) : "GPU", fs: 13, sig: sig("gpu" + i) }));
     let hop = feTop;
     if (routed) {
       const rt = put(...Q.router, 120, 120);
       const rTop = topOf(rt, 40);
       const rRust = c.frontend === "rust";
-      p.sprite({ key: "router", kind: "router", ...rt, h: 40, tone: rRust ? "active" : "work", state: "busy", label: rRust ? ["Rust", "router"] : ["Python", "router"], fs: 13, link: recap ? 6 : undefined, sig: sig("router") });
+      p.sprite({ key: "router", kind: "router", ...rt, h: 40, tone: rRust ? "active" : "work", state: "busy", label: rRust ? "Rust router" : "Py router", fs: 13, link: recap ? 6 : undefined, sig: sig("router") });
       quiet(p.wire({ key: "w-fr", path: [feTop, rTop], state: "flow", sig: "wfr" }));
       bTops.forEach((t, i) => quiet(p.wire({ key: "w-rg" + i, path: [rTop, t], state: i === 0 ? "kv" : "flow", sig: "wrg" + i })));
       p.flow({ path: [pTop, feTop, rTop, bTops[0]], tone: "active", count: 3, period: 2600 });
@@ -845,6 +845,7 @@
       p.flow({ path: [bTops[0], feTop, pTop], tone: "pass", count: 2, period: 2400 });
     }
     quiet(p.wire({ key: "w-in", path: [pTop, feTop], state: "flow", sig: "win" }));
+    if (s === 1) p.pill({ key: "p-kern", at: bTops[0], dx: p.narrow ? 0 : 60, dy: p.narrow ? 60 : 110, text: ["GPU work stays in", "CUDA / Triton kernels"], tone: "kv", fs: 13, sig: "pkern" });
     if (s === 0) p.pill({ key: "p-req", at: pTop, dx: p.narrow ? 0 : 60, dy: -80, text: ["prompt in,", "tokens out"], tone: "active", fs: 13, sig: "preq" });
     if (s === 4) p.pill({ key: "p-zmq", at: [(feTop[0] + bTops[0][0]) / 2, (feTop[1] + bTops[0][1]) / 2, 50], dx: 0, dy: -70, text: rustFe ? ["VLLM_USE_RUST_FRONTEND=1", "ZMQ → Python engine"] : ["Python HTTP + streaming", "on the GIL"], tone: rustFe ? "active" : "dark", fs: 13, sig: sig("pzmq") });
 
@@ -868,7 +869,7 @@
     }
     if (s === 3) {
       const d = put(...Q.disk, 80, 80);
-      p.sprite({ key: "disk", kind: "storage", ...d, h: 70, tone: "kv", label: ["safe-", "tensors"], fs: 12, sig: "disk" });
+      p.sprite({ key: "disk", kind: "storage", ...d, h: 70, tone: "kv", label: "safetensors", fs: 12, sig: "disk" });
       quiet(p.wire({ key: "w-disk", path: [topOf(d, 70), bTops[0]], state: "kv", sig: "wdisk" }));
       p.flow({ path: [topOf(d, 70), bTops[0]], tone: "kv", count: 2, period: 1800 });
     }
@@ -908,7 +909,7 @@
     title: "Rust in the serving path: routers, tokenizers and frontends",
     goal: "See which CPU chores surround every GPU step, why Python's GIL makes the GPU wait under load, which parts moved to Rust, and how Python and Rust talk to each other.",
     viewBox: "-520 -250 1040 580",
-    compactViewBox: "-280 -300 560 960",
+    compactViewBox: "-280 -260 560 800",
     legend: [["Rust", "#a84028"], ["Python", "#a87a25"], ["GPU / KV", "#356283"], ["Response tokens", "#2e7556"]],
     toggles: [
       { id: "load", label: "Request load (illustrative)", steps: [1, 2, 3, 4, 5, 7, 8], options: [["heavy", "Heavy · 1,000 req/s"], ["light", "Light · 100 req/s"]] },
