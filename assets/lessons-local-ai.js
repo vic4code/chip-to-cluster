@@ -704,8 +704,11 @@
   const CORES = 8; // illustrative: Rust work spreads over 8 cores; Python code holds one GIL
   const RUST_NAMES = ["Request", "CPU work", "GIL", "Rust libs", "Frontend", "Router", "PyO3", "tokio", "Recap"];
 
+  // The frontend toggle only takes effect from step 5 (index 4); before that every lesson view is the Python baseline.
+  // Drawing, status, readouts and copy all read the frontend through rustFrontend() so they always agree.
+  const rustFrontend = (c) => (c.frontend === "rust" && c.step >= 4 ? "rust" : "python");
   function rustImpl(c, id) {
-    const s = c.step, rust = c.frontend === "rust";
+    const s = c.step, rust = rustFrontend(c) === "rust";
     if (s < 3) return "py";
     if (id === "tok" || id === "gram") return "rs";
     if ((id === "http" || id === "stream") && s >= 4 && rust) return "rs";
@@ -719,8 +722,7 @@
     const total = py + rs;
     const busy = ld.rps * (py + rs / CORES) / 1000;
     const idle = busy > 1 ? Math.round((1 - 1 / busy) * 100) : 0;
-    const allRust = py === 0 || (c.frontend === "rust" && c.step >= 4);
-    return { ld, py, rs, total, busy, idle, allRust };
+    return { ld, py, rs, total, busy, idle };
   }
   const ms = (x) => x.toFixed(1) + " ms";
 
@@ -808,9 +810,9 @@
   function drawRust(p, c) {
     const s = c.step, m = rustModel(c);
     const Q = p.narrow ? RPOS.narrow : RPOS.wide;
-    const sig = (k) => [k, s, c.load, c.frontend].join("|");
+    const sig = (k) => [k, s, c.load, rustFrontend(c)].join("|");
     const recap = s === 8;
-    const rustFe = c.frontend === "rust" && s >= 4;
+    const rustFe = rustFrontend(c) === "rust";
 
     const person = put(...Q.person, 40, 40);
     const fe = put(...Q.fe, 120, 120);
@@ -831,7 +833,7 @@
     if (routed) {
       const rt = put(...Q.router, 120, 120);
       const rTop = topOf(rt, 40);
-      const rRust = c.frontend === "rust";
+      const rRust = rustFrontend(c) === "rust";
       p.sprite({ key: "router", kind: "router", ...rt, h: 40, tone: rRust ? "active" : "work", state: "busy", label: rRust ? "Rust router" : "Py router", fs: 13, link: recap ? 6 : undefined, sig: sig("router") });
       quiet(p.wire({ key: "w-fr", path: [feTop, rTop], state: "flow", sig: "wfr" }));
       bTops.forEach((t, i) => quiet(p.wire({ key: "w-rg" + i, path: [rTop, t], state: i === 0 ? "kv" : "flow", sig: "wrg" + i })));
@@ -901,7 +903,7 @@
 
     const [title, rows] = rustSheet(c, m);
     const corner = s === 2 ? "tr" : s === 6 ? "bl" : "tl";
-    p.card({ key: "sheet", title, rows, corner, sig: "sheet" + s + c.load + c.frontend });
+    p.card({ key: "sheet", title, rows, corner, sig: "sheet" + s + c.load + rustFrontend(c) });
   }
 
   L["rust-serving"] = {
@@ -916,17 +918,17 @@
       { id: "frontend", label: "Frontend", steps: [4, 5, 7, 8], options: [["rust", "Rust"], ["python", "Python"]] },
     ],
     steps: rustSteps,
-    status: (c) => `Rust serving · ${RUST_NAMES[c.step]} · ${LOAD[c.load].name} load · ${c.frontend === "rust" ? "Rust" : "Python"} frontend`,
+    status: (c) => `Rust serving · ${RUST_NAMES[c.step]}` + (c.step === 0 ? " · Python frontend" : ` · ${LOAD[c.load].name} load · ${rustFrontend(c) === "rust" ? "Rust" : "Python"} frontend`),
     draw: drawRust,
     readouts(c) {
       const s = c.step, m = rustModel(c);
-      const rustThreads = c.frontend === "rust" && s >= 4;
+      const rustThreads = rustFrontend(c) === "rust";
       return [
         ["CPU time / request", s === 0 ? "—" : ms(m.total) + " (illustrative)"],
         ["GPU idle", s === 0 ? "—" : m.idle + "% waiting on CPU", s === 0 ? null : m.idle > 30 ? "stop" : m.idle > 0 ? null : "pass"],
         ["Threads", s < 2 ? "—" : rustThreads ? CORES + " tokio workers" : "1 runs Python (GIL)"],
         ["Python CPU on the GIL", s === 0 ? "—" : ms(m.py)],
-        ["Load (illustrative)", `${int(m.ld.rps)} req/s · ${int(m.ld.conns)} connections`],
+        ["Load (illustrative)", s === 0 ? "—" : `${int(m.ld.rps)} req/s · ${int(m.ld.conns)} connections`],
         ["Moved to Rust", s < 3 ? "nothing yet (baseline)" : STAGES.filter((st) => rustImpl(c, st.id) === "rs").map((st) => st.rustName).join(", "), "log"],
       ];
     },
