@@ -228,7 +228,7 @@
       route("w-dma", dma, "flow", "pass", 3, 1800);
       route("w-launch", launch, "flow", "work", 3, 1600);
       p.card({ key: "card", corner: "tr", title: "One training step", rows: [["Worker C", "read() → waits on SSD", "stop"], ["Main thread A", "launches GPU work"], ["Pinned buffer", "stays in RAM, DMA-ready", true], ["GPU driver", "a kernel module"], ["num_workers=4", "example value"]] });
-      p.gauge({ key: "g-gpu", at: [F.gpu.x + F.gpu.w, F.gpu.y + F.gpu.d * 0.5, F.gpu.h], dx: 10, dy: 70, anchor: "end", value: 90, label: "GPU busy", tone: "pass" });
+      p.gauge({ key: "g-gpu", at: [F.gpu.x + F.gpu.w, F.gpu.y + F.gpu.d * 0.5, F.gpu.h], dx: p.narrow ? 10 : 20, dy: p.narrow ? 70 : 120, anchor: "end", value: 90, label: "GPU busy", tone: "pass" });
     }
 
     if (recap) {
@@ -295,9 +295,10 @@
       const [tx, ty, tw, td] = SUB.tlb(F.cpu);
       p.block({ key: "tlb", x: tx, y: ty, z: F.cpu.h, w: tw, d: td, h: 12, tone: "kv", top: "TLB", fs: 12, sig: "tlb" + (step === 6) });
     }
-    p.block({ key: "ssd", x: F.ssd.x, y: F.ssd.y, z: 0, w: F.ssd.w, d: F.ssd.d, h: F.ssd.h, tone: "base", top: "SSD", fs: 13, icon: "disk", sig: "ssd" + (step === 0 || step === 3 || step === 5), link: recap ? 6 : undefined });
+    // Hardware you can hold is drawn as sprites with a name pill; the NIC, RAM and logical CPU stay schematic.
+    p.sprite({ key: "ssd", kind: "nvme", x: F.ssd.x, y: F.ssd.y, z: 0, w: F.ssd.w, d: F.ssd.d, h: F.ssd.h, tone: "base", state: step === 0 || step === 3 || step === 5 ? "busy" : "idle", label: "SSD", fs: 13, sig: "ssd" + (step === 0 || step === 3 || step === 5), link: recap ? 6 : undefined });
     if (step >= 5) p.block({ key: "nic", x: F.nic.x, y: F.nic.y, z: 0, w: F.nic.w, d: F.nic.d, h: F.nic.h, tone: "base", top: "NIC", fs: 13, icon: "net", sig: "nic" });
-    if (step >= 7) p.block({ key: "gpu", x: F.gpu.x, y: F.gpu.y, z: 0, w: F.gpu.w, d: F.gpu.d, h: F.gpu.h, tone: "base", top: "GPU", fs: 13, icon: "chip", sig: "gpu" + recap, link: recap ? 8 : undefined });
+    if (step >= 7) p.sprite({ key: "gpu", kind: "gpu-board", x: F.gpu.x, y: F.gpu.y, z: 0, w: F.gpu.w, d: F.gpu.d, h: F.gpu.h, tone: "base", state: "busy", label: "GPU", fs: 13, sig: "gpu" + recap, link: recap ? 8 : undefined });
   }
 
   // Thread tiles: the kernel's view of each thread (running on the CPU, in the run queue, or waiting).
