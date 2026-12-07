@@ -541,7 +541,7 @@
         1: [topOf(G.pre, -60), [-190, -20], ["Compute-bound,", "sized for math"], "active"],
         2: [pdMid, [-30, 170], [gib(m.kvFull) + " of KV", "per " + t.lower + " request"], "kv"],
         3: [topOf(G.router, 4), [-40, -140], [c.traffic === "agent" ? "Session → its warm worker" : "System prompt warm everywhere", st.router], "work"],
-        7: [topOf(G.store, 0), [-40, 120], ["Split · route · spread · tier"], "pass"],
+        7: [topOf(G.store, 0), [-60, 185], ["Split · route · spread · tier"], "pass"],
       }[s];
       if (pill) p.pill({ key: "p-step", at: pill[0], dx: nar ? 0 : pill[1][0], dy: nar ? (s === 2 || s === 7 ? 90 : -90) : pill[1][1], text: pill[2], tone: pill[3], fs: 13, sig: sig("pill") });
     }
@@ -568,7 +568,7 @@
       chips.forEach((ch, i) => { if (!(elastic && i === 4)) p.flow({ path: [topOf(ch, 20), swTop, topOf(chips[(i + 2) % chips.length], 20)], tone: i % 2 ? "kv" : "active", count: 2, period: 1600 + i * 200 }); });
       if (elastic) p.flow({ path: [topOf(chips[0], 20), swTop, topOf(chips[4], 20)], tone: "pass", count: 3, period: 1500 });
       p.gauge({ key: "g-ep", at: swTop, dx: nar ? 0 : -60, dy: nar ? -70 : -70, anchor: nar ? "middle" : "end", label: elastic ? "Downtime" : "Expert balance", value: elastic ? 4 : 94, text: elastic ? "0.82 s" : "0.94", tone: "pass", sig: sig("gep") });
-      p.pill({ key: "p-step", at: topOf(chips[chips.length - 1], 20), dx: nar ? 0 : -40, dy: nar ? 90 : 170, text: elastic ? ["16 → 20 GPUs", "service keeps running"] : ["12 experts per GPU", "tokens hop all-to-all"], tone: elastic ? "pass" : "kv", fs: 13, sig: sig("pill") });
+      p.pill({ key: "p-step", at: topOf(chips[chips.length - 1], 20), dx: nar ? 0 : -60, dy: nar ? 90 : 220, text: elastic ? ["16 → 20 GPUs", "service keeps running"] : ["12 experts per GPU", "tokens hop all-to-all"], tone: elastic ? "pass" : "kv", fs: 13, sig: sig("pill") });
     }
 
     if (view === "tiers") {
