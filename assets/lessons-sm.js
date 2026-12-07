@@ -249,10 +249,13 @@
       ldstOn: (i) => i === 0,
       dimMx: true, dimShared: !amd,
     });
-    const load = amd ? [[394, 324, 26], [540, 324, 26], [620, 324, 110]] : [A.ldst(0), [520, 26, 30], [560, 26, 120]];
+    // The load leaves the SM for memory off the SM: an HBM stack beside it (L2 sits on the way).
+    const mem = amd ? { x: 560, y: 280 } : { x: 560, y: 0 };
+    p.sprite({ key: "hbm", kind: "hbm", ...mem, z: 0, w: 80, d: 80, h: 64, tone: "kv", state: "busy", sig: "hbm" + c.vendor });
+    const load = amd ? [[394, 324, 26], [540, 324, 26], [mem.x + 4, mem.y + 44, 34]] : [A.ldst(0), [520, 26, 30], [mem.x + 4, mem.y + 30, 34]];
     p.wire({ key: "load", path: load, state: "kv", sig: "load" + c.vendor });
     p.flow({ path: load, tone: "kv", count: 3, period: 2600 });
-    p.pill({ key: "p-hbm", ...put(load[2], amd ? "BR" : "R1"), text: ["load → L2 / HBM", "hundreds of cycles"], tone: "kv", fs: 13, sig: "hbm" });
+    p.pill({ key: "p-hbm", ...put([mem.x + 40, mem.y + 40, 64], amd ? "R3" : "R1"), text: ["load → L2 / HBM", "hundreds of cycles"], tone: "kv", fs: 13, sig: "hbm" });
     if (ok) {
       const path = issuePath(0, amd);
       p.wire({ key: "iss0", path, state: "flow", sig: "s-iss" });
