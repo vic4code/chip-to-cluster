@@ -97,7 +97,8 @@
       board: { x: 0, y: 0, w: 440, d: 240, h: 24 },
       cores: { x: 344, y: 40, w: 80, d: 160, h: 34 },
       sched: n ? { x: -200, y: -120, w: 120, d: 120 } : { x: -80, y: 280, w: 120, d: 120 },
-      people: n ? [[-260, -200], [-300, -160], [-300, -240], [-340, -200], [-340, -280]] : [[155, 465], [115, 505], [195, 425], [175, 545], [135, 585]],
+      // Each person is a 40 × 40 sprite on a floor tile (corner coordinates).
+      people: n ? [[-280, -200], [-320, -160], [-320, -240], [-360, -200], [-360, -280]] : [[120, 440], [80, 480], [160, 400], [160, 520], [120, 560]],
       dram: n ? { x: 320, y: 400, w: 120, d: 120 } : { x: 560, y: -40, w: 120, d: 120 },
       ssd: n ? { x: 520, y: 400, w: 120, d: 120 } : { x: 480, y: -200, w: 120, d: 120 },
       dec: n ? { x: 360, y: 360, w: 160, d: 160 } : { x: 480, y: -160, w: 160, d: 160 },
@@ -234,19 +235,19 @@
     const schedTone = s === 9 ? "active" : "pass";
     const entry = p.narrow ? [60, 20, 24] : [40, 220, 24];
     const nPeople = s <= 1 ? 1 : s === 9 ? 5 : 3;
-    const front = schedOn ? top({ ...G.sched, h: 34 }) : [G.people[0][0], G.people[0][1], 20];
+    const front = schedOn ? top({ ...G.sched, h: 34 }) : [G.people[0][0] + 20, G.people[0][1] + 20, 20];
     quiet(p.wire({ key: "w-in", path: [front, entry], state: "flow", sig: "win" + schedOn }));
     G.people.slice(0, nPeople).forEach(([x, y], i) => {
       const waiting = s === 9 && i >= 3;
-      p.person({ key: "u" + i, x, y, tone: waiting ? "work" : i === 0 ? "active" : "kv", sig: "u" + i + waiting });
+      p.sprite({ key: "u" + i, kind: "person", x, y, tone: waiting ? "work" : i === 0 ? "active" : "kv", sig: "u" + i + waiting });
     });
-    if (schedOn) p.block({ key: "sched", ...G.sched, h: 34, tone: schedTone, icon: "gear", top: "Scheduler", fs: 12, link: s === 9 ? undefined : 10, sig: "sched" + schedTone });
+    if (schedOn) p.sprite({ key: "sched", kind: "server", ...G.sched, h: 34, tone: schedTone, top: "Scheduler", fs: 12, link: s === 9 ? undefined : 10, sig: "sched" + schedTone });
 
     // The GPU board, its cores and the HBM tiles.
     const role = s === 8 ? "Prefill " + v.gpu : v.gpu + " · " + v.hbm + " GB HBM";
     p.block({ key: "gpu", ...b, tone: s === 8 ? "active" : "base", label: [role], fs: 13, link: s === 1 ? undefined : 2, sig: "gpu" + c.vendor + (s === 8) });
     const coreTone = s === 2 || s === 8 ? "active" : "ink";
-    p.block({ key: "cores", ...G.cores, z: b.h, tone: coreTone, icon: "matrix", top: v.cores, fs: 12, link: s === 2 ? undefined : 3, sig: "cores" + coreTone + c.vendor });
+    p.sprite({ key: "cores", kind: "chip", ...G.cores, z: b.h, tone: coreTone, state: coreTone === "active" ? "busy" : undefined, top: v.cores, fs: 12, link: s === 2 ? undefined : 3, sig: "cores" + coreTone + c.vendor });
     const T = tileTones(c, m);
     const tileAt = (i) => ({ x: 16 + (i % TILE_COLS) * 40, y: 16 + Math.floor(i / TILE_COLS) * 40 });
     T.tones.forEach((tone, i) => {
@@ -326,8 +327,8 @@
       const d = G.dram, sd = G.ssd;
       quiet(p.wire({ key: "w-dram", path: [tileTop(T.wT + T.k - 1, 10), top({ ...d, h: 40 })], state: recap ? "idle" : "kv", sig: "wd" + recap }));
       quiet(p.wire({ key: "w-ssd", path: [top({ ...d, h: 40 }), top({ ...sd, h: 30 })], state: recap ? "idle" : "soft", sig: "ws" + recap }));
-      p.block({ key: "dram", ...d, h: 40, tone: recap ? "base" : "kv", icon: "memory", top: "CPU DRAM", fs: 12, link: s === 7 ? undefined : 8, sig: "dram" + recap });
-      p.block({ key: "ssd", ...sd, h: 30, tone: "base", icon: "disk", top: "SSD / remote", fs: 12, link: s === 7 ? undefined : 8, sig: "ssd" + recap });
+      p.sprite({ key: "dram", kind: "dimm", ...d, h: 40, tone: recap ? "base" : "kv", top: "CPU DRAM", fs: 12, link: s === 7 ? undefined : 8, sig: "dram" + recap });
+      p.sprite({ key: "ssd", kind: "storage", ...sd, h: 30, tone: "base", top: "SSD / remote", fs: 12, link: s === 7 ? undefined : 8, sig: "ssd" + recap });
       if (!recap) {
         p.flow({ path: [tileTop(T.wT + T.k - 1, 10), top({ ...d, h: 40 }), top({ ...sd, h: 30 })], tone: "kv", count: 3, period: 2200 });
         p.pill({ key: "p-off", at: top({ ...d, h: 40 }), dx: p.narrow ? 0 : 60, dy: p.narrow ? 80 : 140, anchor: "middle", text: [v.offload, "idle KV down a tier"], tone: "kv", fs: 13, sig: sig("poff") });
@@ -342,7 +343,7 @@
       p.pill({ key: "p-xfer", at: top({ ...d, h: 24 }, 12), dx: p.narrow ? 0 : 60, dy: p.narrow ? 110 : -120, anchor: p.narrow ? "middle" : "start", text: [v.xfer, "ships the prompt's KV"], tone: "kv", fs: 13, sig: sig("pxfer") });
     }
     if (s === 9) {
-      p.flow({ path: [[G.people[4][0], G.people[4][1], 20], front], tone: "stop", count: 2, period: 2000 });
+      p.flow({ path: [[G.people[4][0] + 20, G.people[4][1] + 20, 20], front], tone: "stop", count: 2, period: 2000 });
       p.pill({ key: "p-wait", at: top({ ...G.sched, h: 34 }), dx: p.narrow ? 120 : -40, dy: p.narrow ? -10 : -110, text: ["KV full: request " + int(m.fp8 + 1), "waits in the queue"], tone: "stop", fs: 13, sig: sig("pwait") });
     }
     if (recap) {
