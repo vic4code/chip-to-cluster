@@ -45,13 +45,13 @@
   const SPRITES = {
     person: { w: 40, d: 40, h: 64, icon: "user" },
     engineer: { w: 40, d: 40, h: 64, icon: "user" },
-    phone: { w: 40, d: 40, h: 28, icon: "user" },
-    laptop: { w: 80, d: 40, h: 24, icon: "user" },
+    phone: { w: 40, d: 40, h: 44, icon: "user" },
+    laptop: { w: 80, d: 40, h: 40, icon: "user" },
     desktop: { w: 80, d: 80, h: 36, icon: "chip" },
     workstation: { w: 80, d: 120, h: 120, icon: "server" },
     chip: { w: 80, d: 80, h: 18, icon: "chip" },
     hbm: { w: 40, d: 40, h: 40, icon: "memory" },
-    dimm: { w: 80, d: 40, h: 20, icon: "memory" },
+    dimm: { w: 80, d: 40, h: 36, icon: "memory" },
     nvme: { w: 40, d: 40, h: 10, icon: "disk" },
     "gpu-card": { w: 120, d: 40, h: 24, icon: "chip" },
     "gpu-board": { w: 160, d: 120, h: 30, icon: "matrix" },
@@ -402,15 +402,17 @@
     },
     router: {
       nat: "base", lab: 0.5,
+      at: (w, d) => { const R = Math.min(w, d) / 2 * 0.98; return [w / 2 - 0.224 * R, d / 2 + 0.836 * R]; },
       draw(a) {
         const { w, d, h } = a;
-        // A hexagonal token whose front edge lies on the footprint's front plane (where the label goes).
-        const cu = w / 2, cv = d / 2, R = Math.min(w, d) / 2;
-        const V = [[w * 0.25, 0], [w * 0.75, 0], [w, cv], [w * 0.75, d], [w * 0.25, d], [0, cv]];
+        // A hexagonal token: pointed left and right on screen, three side faces towards the viewer.
+        const cu = w / 2, cv = d / 2, R = Math.min(w, d) / 2 * 0.98;
+        const V = [15, 75, 135, 195, 255, 315].map((deg) => [cu + R * Math.cos(deg * Math.PI / 180), cv + R * Math.sin(deg * Math.PI / 180)]);
         const side = (i, j, col) => a.poly([[...V[i], h], [...V[j], h], [...V[j], 0], [...V[i], 0]], a.fill(col));
-        side(1, 2, a.main[2]);
-        side(2, 3, mix(a.main[1], a.main[2], 0.5));
-        side(3, 4, a.main[1]);
+        side(5, 0, a.main[2]);
+        side(0, 1, mix(a.main[1], a.main[2], 0.45));
+        side(1, 2, a.main[1]);
+        a.poly(V.map((q) => [...q, h]), a.fill(a.main[0], "t"));
         a.poly(V.map((q) => [cu + (q[0] - cu) * 0.78, cv + (q[1] - cv) * 0.78, h]), "none", "sa-dt-soft");
         // A gateway glyph on the top: a hub with four spokes and end nodes.
         const r = R * 0.42, segs = [], ends = [];
@@ -423,7 +425,7 @@
         const leds = [];
         for (let i = 0; i < 3; i += 1) {
           const f = 0.35 + i * 0.15;
-          leds.push([V[2][0] + (V[3][0] - V[2][0]) * f, V[2][1] + (V[3][1] - V[2][1]) * f, h * 0.35]);
+          leds.push([V[0][0] + (V[1][0] - V[0][0]) * f, V[0][1] + (V[1][1] - V[0][1]) * f, h * 0.35]);
         }
         a.leds(leds, 3);
       },
@@ -475,7 +477,282 @@
         a.leds(leds, 2.4);
       },
     },
+    phone: {
+      nat: "charcoal", lab: 0.2, lv: 0.7,
+      draw(a) {
+        const { w, d, h } = a;
+        a.box(w * 0.15, d * 0.36, 0, w * 0.7, d * 0.38, 3, PAL.steel);
+        const u0 = w * 0.22, u1 = w * 0.78, v1 = d * 0.58, um = (u0 + u1) / 2, pw = u1 - u0;
+        a.box(u0, v1 - 3.5, 3, pw, 3.5, h - 4);
+        a.poly(a.rL(u0 + 1.8, 6, u1 - 1.8, h - 4, v1), a.fill(screenTone(a)), "sa-ink-thin");
+        if (a.state !== "off") {
+          a.shape([a.rL(u0 + 3.6, h * 0.66, u0 + pw * 0.66, h * 0.75, v1), a.rL(u0 + pw * 0.36, h * 0.5, u1 - 3.6, h * 0.59, v1), a.rL(u0 + 3.6, h * 0.34, u0 + pw * 0.58, h * 0.43, v1)], a.flat("#f4f8fc"), "sa-ink-thin");
+        }
+        a.lines([[[um - 3, v1, h - 2.6], [um + 3, v1, h - 2.6]]]);
+        if (a.state === "busy") signalArcs(a, a.p(um, v1, h + 3));
+      },
+    },
+    laptop: {
+      nat: "silver", lab: 0.2,
+      draw(a) {
+        const { w, d, h } = a;
+        const hv = d * 0.3, bd = d - hv - 2, bt = 3.5;
+        a.box(2, hv, 0, w - 4, bd, bt);
+        a.poly(a.rT(8, hv + 3, w - 8, hv + bd * 0.58, bt), a.flat(mix(a.main[0], "#000000", 0.55)), "sa-ink-thin");
+        const keys = [];
+        for (let k = 1; k < 3; k += 1) keys.push([[8, hv + 3 + k * (bd * 0.58 - 3) / 3, bt], [w - 8, hv + 3 + k * (bd * 0.58 - 3) / 3, bt]]);
+        for (let s = 8 + 6; s < w - 8; s += 6) keys.push([[s, hv + 3, bt], [s, hv + bd * 0.58, bt]]);
+        a.lines(keys, "sa-blade");
+        a.poly(a.rT(w / 2 - 10, hv + bd * 0.66, w / 2 + 10, hv + bd - 3, bt), a.flat(mix(a.main[0], "#ffffff", 0.3)), "sa-ink-thin");
+        a.box(2, hv - 3, 2, w - 4, 3, h - 2);
+        a.poly(a.rL(6, 6, w - 6, h - 3, hv), a.fill(screenTone(a)), "sa-ink-thin");
+        screenContent(a, 6, 6, w - 6, h - 3, hv);
+      },
+    },
+    workstation: {
+      nat: "navy", lab: 0.5,
+      draw(a) {
+        const { w, d, h } = a;
+        a.box(0, 0, 0, w, d, h);
+        a.poly(a.rL(6, 10, w - 6, h - 16), a.fill(mix(a.main[1], "#000000", 0.3)), "sa-ink-thin");
+        const mesh = [];
+        for (let t = 14; t < h - 16; t += 5) mesh.push([[8, d, t], [w - 8, d, t]]);
+        a.lines(mesh, "sa-dt-soft");
+        // Side window: CPU cooler, GPU and memory behind glass.
+        a.poly(a.rR(d - 10, 12, 10, h - 12), a.fill("#33405e"), "sa-ink-thin");
+        a.poly(a.rR(d - 18, h * 0.38, 22, h * 0.38 + 9), a.fill(PAL.charcoal[1]), "sa-ink-thin");
+        a.poly(a.rR(d - 18, h * 0.38 - 2.5, 22, h * 0.38, w), a.flat(PAL.pcb[1]), "sa-ink-thin");
+        const fan = (v0, t0, r) => "M" + Array.from({ length: 18 }, (_, k) => a.xy([w, v0 + r * Math.cos(k * Math.PI / 9), t0 + r * Math.sin(k * Math.PI / 9)])).join("L") + "Z";
+        a.path(fan(d * 0.52, h * 0.7, 12), { class: "sa-ink-thin", fill: a.flat(PAL.silver[2]) });
+        a.path(fan(d * 0.52, h * 0.7, 4), { class: "sa-ink-thin", fill: a.flat(PAL.charcoal[1]) });
+        const ram = [];
+        for (let k = 0; k < 3; k += 1) ram.push([[w, d * 0.5 - 18 - k * 3, h * 0.6], [w, d * 0.5 - 18 - k * 3, h * 0.6 + 24]]);
+        a.lines(ram, "sa-glow", { stroke: a.flat(a.accent) });
+        a.lines([[[w, d - 20, h * 0.38 + 4.5], [w, 24, h * 0.38 + 4.5]]], "sa-glow", { stroke: a.flat(a.accent) });
+        a.lines([[[w, d - 12, h - 14], [w, d - 30, h - 30]]], "sa-shine");
+        const vents = [];
+        for (let k = 0; k < 5; k += 1) vents.push([[w * 0.2, d * 0.2 + k * 4, h], [w * 0.8, d * 0.2 + k * 4, h]]);
+        a.lines(vents, "sa-dt-soft");
+        a.leds([[w / 2, d, h - 7]], 3.4);
+      },
+    },
+    hbm: {
+      nat: "silver", lab: 0.55,
+      draw(a) {
+        const { w, d, h } = a;
+        const m = Math.min(4, w * 0.1), b = Math.min(5, h * 0.15);
+        a.box(0, 0, 0, w, d, b, PAL.charcoal);
+        a.box(m, m, b, w - 2 * m, d - 2 * m, h - b);
+        const n = Math.max(4, Math.round((h - b) / 4.5)), lh = (h - b) / n;
+        const bands = [], seams = [];
+        for (let k = 0; k < n; k += 1) {
+          const t0 = b + k * lh, t1 = t0 + lh;
+          if (k % 2) bands.push(a.rL(m, t0, w - m, t1, d - m), a.rR(d - m, t0, m, t1, w - m));
+          if (k) seams.push([[m, d - m, t0], [w - m, d - m, t0], [w - m, m, t0]]);
+        }
+        a.shape(bands, a.flat(mix(a.main[2], "#000000", 0.12)), "sa-none");
+        a.lines(seams, "sa-dt-soft");
+        if (a.state === "busy") {
+          const tsv = [];
+          for (let k = 1; k < 4; k += 1) tsv.push([[m + (w - 2 * m) * k / 4, d - m, b + 1], [m + (w - 2 * m) * k / 4, d - m, h - 1]]);
+          a.lines(tsv, "sa-trace");
+        }
+        a.path(a.ellD(m + 4, m + 4, h, 1.4), { class: "sa-ink-thin", fill: a.flat(INK) });
+      },
+    },
+    dimm: {
+      nat: "pcb", lab: 0.55, lv: 0.6,
+      draw(a) {
+        const { w, d, h } = a;
+        a.box(0, d * 0.36, 0, w, d * 0.28, 5, PAL.charcoal);
+        const v1 = d / 2 + 1.5;
+        a.box(3, d / 2 - 1.5, 5, w - 6, 3, h - 5);
+        const n = Math.max(2, Math.round((w - 10) / 17)), cw = (w - 12) / n;
+        const chips = [];
+        for (let i = 0; i < n; i += 1) chips.push(a.rL(6 + i * cw + 1.5, h * 0.4, 6 + (i + 1) * cw - 1.5, h * 0.8, v1));
+        a.shape(chips, a.fill(PAL.charcoal[1]), "sa-ink-thin");
+        const gold = [];
+        for (let s = 6; s < w - 6; s += 2.4) gold.push([[s, v1, 5.6], [s, v1, 9]]);
+        a.lines(gold, "sa-gold");
+        a.leds([[w - 6, v1, h - 4]], 2.2);
+      },
+    },
+    nvme: {
+      nat: "pcb", lab: 0.5,
+      draw(a) {
+        const { w, d, h } = a;
+        const v0 = d * 0.3, sd = d * 0.4, pt = Math.min(2.5, h * 0.3);
+        a.box(2, v0, 0, w - 4, sd, pt);
+        a.box(5, v0 + sd * 0.16, pt, w * 0.2, sd * 0.68, Math.min(1.8, h - pt), PAL.charcoal);
+        a.box(w * 0.36, v0 + sd * 0.12, pt, w * 0.4, sd * 0.76, Math.min(2.2, h - pt), PAL.charcoal);
+        const gold = [];
+        for (let v = v0 + 2; v < v0 + sd - 1; v += 2) gold.push([[w - 5.5, v, pt], [w - 2.4, v, pt]]);
+        a.lines(gold, "sa-gold");
+        a.path(a.ellD(3.6, v0 + sd / 2, pt, 1.5), { class: "sa-ink-thin", fill: a.flat("#e9dfd2") });
+      },
+    },
+    "gpu-card": {
+      nat: "charcoal", lab: 0.5,
+      draw(a) {
+        const { w, d, h } = a;
+        a.box(2, 2, 0, w - 4, d - 4, 2.5, PAL.pcb);
+        const gold = [];
+        for (let s = w * 0.3; s < w * 0.72; s += 2.6) gold.push([[s, d - 2, 0.4], [s, d - 2, 2.1]]);
+        a.lines(gold, "sa-gold");
+        a.box(0, 0.5, 0, 2.5, d - 1, h, PAL.silver);
+        const su = 5, sv = 3, sw = w - 8, sd = d - 7;
+        a.box(su, sv, 2.5, sw, sd, h - 2.5);
+        a.poly(a.rL(su, h * 0.55, su + sw, h * 0.7, sv + sd), a.flat(a.accent), "sa-ink-thin");
+        const n = Math.max(1, Math.round((w - 14) / 40)), r = Math.min(sw / n * 0.42, sd * 0.44);
+        const rings = [], hubs = [], blades = [];
+        for (let i = 0; i < n; i += 1) {
+          const cu = su + sw * (i + 0.5) / n, cv = sv + sd / 2;
+          rings.push(a.ellD(cu, cv, h, r));
+          hubs.push(a.ellD(cu, cv, h, r * 0.26));
+          for (let k = 0; k < 5; k += 1) {
+            const ang = k * 2 * Math.PI / 5 + 0.3;
+            blades.push([[cu + Math.cos(ang) * r * 0.3, cv + Math.sin(ang) * r * 0.3, h], [cu + Math.cos(ang + 0.5) * r * 0.88, cv + Math.sin(ang + 0.5) * r * 0.88, h]]);
+          }
+        }
+        a.path(rings.join(""), { class: "sa-ink-thin", fill: a.flat("#262836") });
+        a.lines(blades, "sa-blade");
+        a.path(hubs.join(""), { class: "sa-ink-thin", fill: a.flat(a.main[0]) });
+        if (a.state === "busy") a.path(rings.join(""), { class: "sa-spin", fill: "none", stroke: LED.on });
+        a.leds([[w - 3, d * 0.62, h * 0.5], [w - 3, d * 0.48, h * 0.5]], 2.4);
+      },
+    },
+    switch: {
+      nat: "navy", lab: 0.5,
+      draw(a) {
+        const { w, d, h } = a;
+        a.box(0, 0, 0, w, d, h);
+        const rows = h >= 16 ? 2 : 1, ports = [];
+        for (let r = 0; r < rows; r += 1) {
+          const t0 = rows === 2 ? (r ? h * 0.54 : h * 0.18) : h * 0.3, t1 = t0 + (rows === 2 ? h * 0.28 : h * 0.4);
+          for (let s = 6; s + 5 < w - 24; s += 6.5) ports.push(a.rL(s, t0, s + 5, t1));
+        }
+        ports.push(a.rL(w - 21, h * 0.25, w - 13, h * 0.75), a.rL(w - 11, h * 0.25, w - 3, h * 0.75));
+        a.shape(ports, a.flat(mix(a.main[1], "#000000", 0.5)), "sa-ink-thin");
+        const vents = [];
+        for (let k = 0; k < 4; k += 1) vents.push([[w * 0.55 + k * 3.5, d * 0.2, h], [w * 0.55 + k * 3.5, d * 0.8, h]]);
+        a.lines(vents, "sa-dt-soft");
+        const leds = [];
+        for (let i = 0; i < 4; i += 1) leds.push([w, d * 0.8 - i * d * 0.15, h * 0.5]);
+        a.leds(leds, 2.4);
+      },
+    },
+    database: {
+      nat: "kv", lab: 0.4, lv: 0.82,
+      draw(a) {
+        const { w, d, h } = a;
+        const cu = w / 2, cv = d / 2, r = Math.min(w, d) / 2 * 0.92;
+        a.cyl(cu, cv, 0, r, h);
+        a.path(a.arcD(cu, cv, h / 3, r) + a.arcD(cu, cv, h * 2 / 3, r), { class: "sa-ink-thin", fill: "none" });
+        a.ell(cu, cv, h, r * 0.6, "none", "sa-dt-soft");
+        const leds = [];
+        for (const t of [h / 6, h / 2, h * 5 / 6]) for (const ang of [0.95, 1.15]) leds.push([cu + Math.cos(ang) * r, cv + Math.sin(ang) * r, t]);
+        a.leds(leds, 3);
+      },
+    },
+    cloud: {
+      nat: "sky", lab: 0.42, lv: 0.6,
+      draw(a) {
+        const { w, d, h } = a;
+        const [cx, cy] = a.p(w / 2, d / 2, h * 0.5);
+        const W = (w + d) * COS * 0.8, H = W * 0.48, x0 = cx - W / 2, yb = cy + H * 0.42;
+        const pts = [[0.1, 0], [0.03, 0.42], [0.3, 0.8], [0.67, 0.98], [0.95, 0.5], [0.88, 0]].map(([fx, fy]) => [x0 + W * fx, yb - H * fy]);
+        let dd = `M${round(pts[0][0])} ${round(pts[0][1])}`;
+        for (let i = 1; i < pts.length; i += 1) {
+          const r = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]) * 0.56;
+          dd += `A${round(r)} ${round(r)} 0 0 1 ${round(pts[i][0])} ${round(pts[i][1])}`;
+        }
+        dd += `Q${round(cx)} ${round(yb + H * 0.1)} ${round(pts[0][0])} ${round(pts[0][1])}Z`;
+        a.path(dd, { class: "sa-ink", fill: a.fill(mix(a.main[0], a.main[1], 0.35)) });
+        a.path(`M${round(x0 + W * 0.12)} ${round(yb - H * 0.02)}Q${round(cx)} ${round(yb + H * 0.07)} ${round(x0 + W * 0.86)} ${round(yb - H * 0.02)}L${round(x0 + W * 0.9)} ${round(yb - H * 0.2)}Q${round(cx)} ${round(yb - H * 0.08)} ${round(x0 + W * 0.08)} ${round(yb - H * 0.2)}Z`, { class: "sa-shade", fill: a.flat(a.main[2]) });
+        a.path(`M${round(x0 + W * 0.36)} ${round(yb - H * 0.68)}A${round(H * 0.3)} ${round(H * 0.3)} 0 0 1 ${round(x0 + W * 0.56)} ${round(yb - H * 0.8)}`, { class: "sa-shine", fill: "none" });
+      },
+    },
+    cooling: {
+      nat: "coolant", lab: 0.36,
+      draw(a) {
+        const { w, d, h } = a;
+        const hb = h * 0.62, m = 4;
+        a.box(m, m, 0, w - 2 * m, d - 2 * m, hb);
+        a.shape([a.rL(m + 4, 4, w - m - 4, hb - 6, d - m), a.rR(d - m - 4, 4, m + 4, hb - 6, w - m)], a.flat(mix(a.main[1], "#000000", 0.14)), "sa-ink-thin");
+        const slats = [];
+        for (let t = 8; t < hb - 6; t += 4.5) slats.push([[m + 4, d - m, t], [w - m - 4, d - m, t]], [[w - m, d - m - 4, t], [w - m, m + 4, t]]);
+        a.lines(slats, "sa-dt");
+        const r = Math.min(w, d) * 0.3, sh = (h - hb) * 0.72;
+        a.cyl(w / 2, d / 2, hb, r, sh, PAL.steel, a.flat("#2c2f3d"));
+        const bl = [];
+        for (let k = 0; k < 4; k += 1) {
+          const ang = k * Math.PI / 2 + 0.4;
+          bl.push([[w / 2, d / 2, hb + sh], [w / 2 + Math.cos(ang) * r * 0.85, d / 2 + Math.sin(ang) * r * 0.85, hb + sh]]);
+        }
+        a.lines(bl, "sa-blade");
+        a.path(a.ellD(w / 2, d / 2, hb + sh, r * 0.18), { class: "sa-ink-thin", fill: a.flat(PAL.steel[1]) });
+        if (a.state === "busy") steam(a, a.p(w / 2, d / 2, hb + sh), r);
+      },
+    },
+    power: {
+      nat: "sage", lab: 0.3, lv: 0.8,
+      draw(a) {
+        const { w, d, h } = a;
+        a.box(0, 0, 0, w, d, 4, PAL.concrete);
+        const tu = w * 0.13, tv = d * 0.18, tw = w * 0.72, td = d * 0.62, th = h * 0.5;
+        a.box(tu, tv, 4, tw, td, th - 4);
+        const fins = [];
+        for (let v = tv + 3; v < tv + td - 2; v += 3.6) if (Math.abs(v - (tv + td / 2)) > 7) fins.push([[tu + tw, v, 8], [tu + tw, v, th - 4]]);
+        for (let s = tu + 3; s < tu + tw - 2; s += 3.6) fins.push([[s, tv + td, 8], [s, tv + td, th - 4]]);
+        a.lines(fins, "sa-dt");
+        // Warning sign on the side.
+        const sv = tv + td / 2, st = th * 0.5;
+        a.poly([[tu + tw, sv + 5, st - 4], [tu + tw, sv - 5, st - 4], [tu + tw, sv, st + 5]], a.flat("#f2c14e"), "sa-ink-thin");
+        a.lines([[[tu + tw, sv + 0.8, st + 2.4], [tu + tw, sv - 0.8, st - 0.4], [tu + tw, sv + 0.8, st - 0.4], [tu + tw, sv - 0.8, st - 3]]], "sa-dt");
+        // Three bushings (insulators) with conductors.
+        const ridges = [], wires = [];
+        for (let i = 0; i < 3; i += 1) {
+          const bu = tu + tw * (0.25 + i * 0.25), bv = tv + td * 0.45, bh = Math.max(6, Math.min(26, h - th - 6));
+          a.cyl(bu, bv, th, 2.8, bh, PAL.base);
+          for (let k = 1; k < 4; k += 1) ridges.push([[bu - 3, bv + 3, th + bh * k / 4], [bu + 3, bv - 3, th + bh * k / 4]]);
+          wires.push(a.ellD(bu, bv, th + bh, 4.2));
+        }
+        a.lines(ridges, "sa-dt-soft");
+        a.path(wires.join(""), { class: "sa-ink-thin", fill: a.flat(PAL.silver[1]) });
+      },
+    },
   };
+  /* Screen colour for laptops and phones (dark when off, brighter when busy). */
+  function screenTone(a) {
+    return a.state === "off" ? "#2a2c36" : a.state === "busy" ? "#3f7fc4" : a.state === "idle" ? "#3a4a66" : "#35609a";
+  }
+  /* What a laptop screen shows: code lines, a live chart when busy, almost nothing when idle. */
+  function screenContent(a, u0, t0, u1, t1, v) {
+    if (a.state === "off") return;
+    const W = u1 - u0, H = t1 - t0;
+    if (a.state === "busy") {
+      const bars = [];
+      [0.35, 0.6, 0.45, 0.8, 0.7].forEach((f, i) => bars.push(a.rL(u0 + W * (0.1 + i * 0.16), t0 + H * 0.12, u0 + W * (0.2 + i * 0.16), t0 + H * (0.12 + f * 0.72), v)));
+      a.shape(bars, a.flat(LED.on), "sa-ink-thin");
+      return;
+    }
+    const lines = [];
+    const n = a.state === "idle" ? 1 : 4;
+    for (let k = 0; k < n; k += 1) lines.push([[u0 + W * (0.1 + (k % 2) * 0.08), v, t1 - H * (0.2 + k * 0.18)], [u0 + W * (0.5 + ((k * 37) % 30) / 100), v, t1 - H * (0.2 + k * 0.18)]]);
+    a.lines(lines, "sa-code");
+  }
+  /* Wireless arcs above a phone (busy). */
+  function signalArcs(a, [x, y]) {
+    let dd = "";
+    for (const r of [5, 9]) dd += `M${round(x - r)} ${round(y - r * 0.2)}A${r} ${r} 0 0 1 ${round(x + r)} ${round(y - r * 0.2)}`;
+    a.path(dd, { class: "sa-glow", fill: "none", stroke: LED.on });
+  }
+  /* A vapour plume above a cooling tower (busy). */
+  function steam(a, [x, y], r) {
+    const k = r / 24;
+    const c = (cx, cy, rr) => `M${round(cx - rr)} ${round(cy)}a${round(rr)} ${round(rr)} 0 1 0 ${round(2 * rr)} 0a${round(rr)} ${round(rr)} 0 1 0 ${round(-2 * rr)} 0Z`;
+    a.path(c(x - 6 * k, y - 14 * k, 9 * k) + c(x + 7 * k, y - 22 * k, 11 * k) + c(x - 2 * k, y - 34 * k, 8 * k), { class: "sa-steam" });
+  }
   function drawPerson(a, opts) {
     const { w, d } = a;
     const r = Math.min(w, d) / 2 * 0.86, thick = 5;
@@ -483,7 +760,7 @@
     a.cyl(w / 2, d / 2, 0, r, thick, disc);
     const [bx, by] = a.p(w / 2, d / 2, thick);
     const k = Math.min(a.h - thick - 1, 60) / 58;
-    const f = svg("g", { transform: `translate(${round(bx)},${round(by + 1)}) scale(${round(k * 100) / 100})` }, a.g);
+    const f = svg("g", { transform: `translate(${round(bx)},${round(by + 1)}) scale(${round(k * 112) / 100},${round(k * 100) / 100})` }, a.g);
     figure(f, a.fx, a.main[1], opts);
   }
 
@@ -946,11 +1223,17 @@
         const spans = [...label.children];
         const longest = Math.max(...spans.map((s) => Number(s.getAttribute("textLength")) || s.textContent.length * size * 0.6));
         const pw = Math.min(w * 0.98, longest + size * 0.9), ph = Math.min(h * 0.98, spans.length * size * 1.15 + size * 0.42);
-        const t = Math.max(ph / 2 + 0.5, Math.min(h - ph / 2 - 0.5, h * (art.lab ?? 0.5)));
-        // Round or hexagonal kinds pull the label plane inward so the plate sits on the object;
-        // the shift is capped so the label stays inside the base solid's front face.
-        const back = Math.max(0, Math.min(d * (1 - (art.lv ?? 1)), (w - pw) / 2 - 1));
-        const [cx, cy] = P(x + w / 2, y + d - back, z + t);
+        // The plate sits on the front plane by default; round or hexagonal kinds move it onto the
+        // object (art.at gives its centre [u, v]). It is clamped so the label stays inside the base
+        // solid's front face, which the label checks measure.
+        let [lu, lv] = art.at ? art.at(w, d) : [w / 2, d * (art.lv ?? 1)];
+        let lo = pw / 2 + lv - d + 0.5, hi = w - pw / 2 + lv - d - 0.5;
+        if (lo > hi) { lv = d; lo = hi = w / 2; }
+        lu = Math.max(lo, Math.min(hi, lu));
+        const tMin = Math.max(ph / 2 + 0.5, ph / 2 + (lu + pw / 2 + lv - w - d) / 2 + 0.5);
+        const tMax = Math.min(h - ph / 2 - 0.5, h - ph / 2 + (lu - pw / 2 + lv - d) / 2 - 0.5);
+        const t = Math.max(tMin, Math.min(tMax, h * (art.lab ?? 0.5)));
+        const [cx, cy] = P(x + lu, y + lv, z + t);
         const transform = `matrix(${COS},0.5,0,1,${round(cx)},${round(cy)})`;
         label.setAttribute("transform", transform);
         label.before(svg("rect", { class: "sa-plate", transform, x: round(-pw / 2), y: round(-ph / 2), width: round(pw), height: round(ph), rx: round(Math.min(size * 0.45, ph / 2)) }));
@@ -978,7 +1261,7 @@
       svg("ellipse", { class: "sa-shadow", cx: round(px + 3), cy: round(py + 2), rx: rx + 4, ry: ry + 2.5, fill: `url(#${this.scene.gid}-shadow)` }, g);
       svg("path", { class: "sa-ink", fill: pal[2], d: `M${round(px - rx)} ${round(py - thick)}V${round(py)}A${rx} ${ry} 0 0 0 ${round(px + rx)} ${round(py)}V${round(py - thick)}Z` }, g);
       svg("ellipse", { class: "sa-ink", cx: round(px), cy: round(py - thick), rx, ry, fill: mix(pal[0], pal[1], 0.35) }, g);
-      const f = svg("g", { transform: `translate(${round(px)},${round(py - thick + 1)}) scale(0.72)` }, g);
+      const f = svg("g", { transform: `translate(${round(px)},${round(py - thick + 1)}) scale(0.8,0.72)` }, g);
       figure(f, (c) => c, pal[1]);
       return g;
     }
