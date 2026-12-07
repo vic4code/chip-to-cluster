@@ -647,25 +647,25 @@
     eagle3: {
       name: "EAGLE-3", kind: "chip", label: "EAGLE-3",
       how: "EAGLE-3 is a small draft head trained on features from several layers of the target model, so it guesses what the big model is about to say.",
-      cost: "one tiny forward pass of the head per draft token",
+      cost: "a tiny draft head",
       trace: "speculative_config = {'method': 'eagle3', 'model': draft_head, 'num_speculative_tokens': 4}",
     },
     mtp: {
       name: "MTP", kind: "chip", label: "MTP heads",
       how: "MTP uses the model's own multi-token prediction heads (DeepSeek-V3 onward) as the drafter: nothing extra to train or download.",
-      cost: "the model's built-in prediction heads",
+      cost: "built-in heads",
       trace: "speculative_config = {'method': 'mtp', 'num_speculative_tokens': 4}",
     },
     suffix: {
       name: "n-gram / suffix", kind: "database", label: "Suffix tree",
       how: "n-gram and suffix decoding use no model at all: they look up spans that already appeared in the prompt or the output and propose what followed them, which works very well for code edits and agents that repeat text. vLLM 0.34 moved suffix decoding onto the GPU, 1.05–1.33× faster than its old implementation (vendor-reported).",
-      cost: "a lookup, no neural network",
+      cost: "a lookup, no model",
       trace: "speculative_config = {'method': 'suffix', 'num_speculative_tokens': 4}",
     },
     dflash: {
       name: "DFlash / DSpark", kind: "chip", label: "DFlash/DSpark",
       how: "DFlash drafts a whole block at once with block diffusion; DSpark drafts semi-autoregressively and schedules verification by confidence. Both arrived in 2026 and vLLM, SGLang and TensorRT-LLM all support them; vLLM's DeepSeek-V4.1-Flash run verifies one token plus five DSpark draft tokens per step.",
-      cost: "one parallel draft pass for the block",
+      cost: "one block pass",
       trace: "speculative_config = {'method': 'dflash', 'num_speculative_tokens': 4}",
     },
   };
