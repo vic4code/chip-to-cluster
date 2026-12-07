@@ -15,6 +15,8 @@ const errors = [];
 
 // Gallery pages, each drawn by one step of a throwaway lesson mounted full width.
 async function gallery(page, width) {
+  const viewport = page.viewportSize();
+  await page.setViewportSize({ width, height: width > 600 ? 2600 : 1800 }); // tall, so the whole drawing is on screen
   await page.goto(base + "#/home");
   await page.waitForFunction(() => window.SystemsAnatomyScenes);
   const counts = await page.evaluate((narrowShot) => {
@@ -87,6 +89,7 @@ async function gallery(page, width) {
       }
     }
   }
+  await page.setViewportSize(viewport);
   return counts;
 }
 
