@@ -78,6 +78,10 @@ Open `index.html` in a modern browser to study offline; keep the `assets` folder
 - [GPU foundations, bottlenecks, optimization trade-offs and industry map (繁體中文)](GPU-Foundations-Bottlenecks-Industry.md) — SMs/CUs and warps, memory hierarchy, product naming, bottleneck table, optimization trade-off table, Intel/AMD/NVIDIA relationships, benchmarks, customer problems and vendor solutions
 - [GPU cluster & CUDA/ROCm learning map (繁體中文)](GPU-Cluster-CUDA-Learning-Map.md) — CUDA vs ROCm ecosystem, book and tutorial path, illustrated product comparisons, Slurm configs and sbatch scripts, multi-node optimization checklist
 - [AI infra / FAE interview prep (繁體中文)](AI-Infra-Interview-Prep.md) — job requirements mapped to skills, ~50 questions with answer outlines in 9 categories, whiteboard math, STAR and English self-intro, a two-week practice plan
+- [HPC knowledge map 2026 (繁體中文)](HPC-Knowledge-Map-2026.md) — the full map in 14 layers, from one CPU core to a data hall, each with core ideas, the state of the art as of 2026-12, one formula, and links to lessons and notes
+- [LLM serving state of the art (繁體中文)](LLM-Serving-State-of-the-Art.md) — vLLM 0.34, SGLang 1.0, TensorRT-LLM 1.3, Dynamo, llm-d, Mooncake, LMCache; P/D disaggregation, wide EP, speculative decoding, 4-bit KV, KV tiering, metrics and benchmarks
+- [Rust and HPC languages (繁體中文)](Rust-and-HPC-Languages.md) — where Rust sits in the inference stack (tokenizers, routers, frontends), PyO3/maturin/tokio, GPU kernel languages and DSLs, OpenMP/MPI/C++26, a Rust learning path
+- [AI hardware 2026 and DGX Spark (繁體中文)](AI-Hardware-2026-DGX-Spark.md) — DGX Spark specs, sizing and speed math, clustering, pricing; desktop AI machines; NVIDIA, AMD, Google and AWS roadmaps; TOP500 November 2026
 - [Learning Cookbook](Learning%20Cookbook.md) — CPU, GPU, HPC, and AI infrastructure study tracks
 - [Learning Recipe Template](Learning%20Recipe%20Template.md) — Copy it for each new concept
 
