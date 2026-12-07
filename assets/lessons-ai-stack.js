@@ -111,9 +111,9 @@
       const lit = stackFocus[c.step];
       // Ground device base: 360x200 at (0,0,0) -> clean multiple of 40.
       p.block({ key: "dev", x: 0, y: 0, z: 0, w: 360, d: 200, h: 40, tone: lit.includes("dev") ? "active" : "base", label: [v.dev], fs: 13.5, sig: v.dev + lit.includes("dev") });
-      p.block({ key: "core", x: 24, y: 80, z: 40, w: 120, d: 88, h: 28, tone: c.step === 4 ? "ink" : "base", top: v.core + " Cores", fs: 11.5, sig: v.core + (c.step === 4) });
-      p.block({ key: "hbm", x: 164, y: 80, z: 40, w: 72, d: 88, h: 28, tone: c.step === 4 || c.step === 1 ? "kv" : "base", top: "HBM", fs: 11.5, sig: "h" + (c.step === 4 || c.step === 1) });
-      p.block({ key: "link", x: 256, y: 80, z: 40, w: 80, d: 88, h: 28, tone: c.step === 4 || c.step === 2 ? "pass" : "base", top: v.link, fs: 11, sig: v.link + (c.step === 4 || c.step === 2) });
+      p.sprite({ key: "core", kind: "chip", x: 24, y: 80, z: 40, w: 120, d: 88, h: 28, tone: c.step === 4 ? "ink" : "base", state: c.step === 4 ? "busy" : undefined, top: v.core + " Cores", fs: 11.5, sig: v.core + (c.step === 4) });
+      p.sprite({ key: "hbm", kind: "hbm", x: 164, y: 80, z: 40, w: 72, d: 88, h: 28, tone: c.step === 4 || c.step === 1 ? "kv" : "base", state: c.step === 4 ? "busy" : undefined, top: "HBM", fs: 11.5, sig: "h" + (c.step === 4 || c.step === 1) });
+      p.sprite({ key: "link", kind: "switch", x: 256, y: 80, z: 40, w: 80, d: 88, h: 28, tone: c.step === 4 || c.step === 2 ? "pass" : "base", top: v.link, fs: 11, sig: v.link + (c.step === 4 || c.step === 2) });
 
       if (c.step === 4) {
         p.wire({ key: "w-hbm", path: [[164, 124, 56], [144, 124, 56]], state: "kv", width: "wide" });
@@ -261,7 +261,7 @@
       ][c.step];
 
       nodes.forEach((n, ni) => {
-        p.block({ key: n.key, x: n.x, y: 0, z: 0, w: 200, d: 160, h: 18, tone: "base", label: [n.title], fs: 11, sig: n.key + c.step });
+        p.sprite({ key: n.key, kind: "server", x: n.x, y: 0, z: 0, w: 200, d: 160, h: 18, tone: "base", label: [n.title], labelAt: "face", fs: 11, sig: n.key + c.step });
         [0, 1].forEach((gi) => {
           const idx = ni * 2 + gi;
           const gx = n.x + 20 + gi * 92;
@@ -270,7 +270,7 @@
             : c.step === 2 ? (ni === 0 ? "active" : "kv")
             : c.step === 3 ? "kv"
             : (idx % 2 === 0 ? "active" : "pass");
-          p.block({ key: "g" + idx, x: gx, y: 36, z: 18, w: 68, d: 84, h: 42, tone, top: labels[idx], fs: 11, sig: tone + labels[idx] });
+          p.sprite({ key: "g" + idx, kind: "gpu-card", x: gx, y: 36, z: 18, w: 68, d: 84, h: 42, tone, state: tone === "active" ? "busy" : undefined, top: labels[idx], fs: 11, sig: tone + labels[idx] });
         });
         const tpWire = [[n.x + 88, 78, 36], [n.x + 112, 78, 36]];
         p.wire({ key: "intra" + ni, path: tpWire, state: c.step === 1 ? "flow" : c.step === 0 || c.step === 3 ? "kv" : "idle", width: "wide", sig: "i" + c.step });
@@ -423,7 +423,7 @@
       const nodes = [{ key: "node0", x: 0, title: "Node 0 · Stage 0" }, { key: "node1", x: 280, title: "Node 1 · Stage 1" }];
       nodes.forEach((n, ni) => {
         const nodeTone = c.step === 0 && ni === 1 ? "ghost" : c.step === 4 ? "pass" : "base";
-        p.block({ key: n.key, x: n.x, y: 0, z: 0, w: 200, d: 160, h: 20, tone: nodeTone, label: [n.title], fs: 11.5, sig: n.key + nodeTone });
+        p.sprite({ key: n.key, kind: "server", x: n.x, y: 0, z: 0, w: 200, d: 160, h: 20, tone: nodeTone, label: [n.title], labelAt: "face", fs: 11.5, sig: n.key + nodeTone });
         [0, 1].forEach((gi) => {
           const idx = ni * 2 + gi;
           const gx = n.x + 20 + gi * 92;
@@ -436,7 +436,7 @@
             : c.step === 2 ? "Exp " + idx
             : c.step === 3 ? (c.prec === "lowp" ? "FP8/4" : "BF16")
             : "GPU " + idx;
-          p.block({ key: "g" + idx, x: gx, y: 36, z: 20, w: 68, d: 84, h: 40, tone, top: topLabel, fs: 11.5, sig: tone + topLabel });
+          p.sprite({ key: "g" + idx, kind: "gpu-card", x: gx, y: 36, z: 20, w: 68, d: 84, h: 40, tone, state: tone === "stop" ? "hot" : tone === "ghost" ? "off" : tone === "active" ? "busy" : undefined, top: topLabel, fs: 11.5, sig: tone + topLabel });
         });
         // Intra-node TP wire.
         const tpWire = [[n.x + 88, 78, 36], [n.x + 112, 78, 36]];
@@ -549,8 +549,8 @@
     id: "inference-optimization",
     title: "Inference serving: TRT-LLM & Dynamo vs ROCm",
     goal: "Follow how quantization, fused serving engines, paged KV cache, and disaggregated Prefill–Decode cut serving latency.",
-    viewBox: "-290 -260 760 660",
-    compactViewBox: "-210 -260 620 740",
+    viewBox: "-290 -230 760 700",
+    compactViewBox: "-240 -240 640 760",
     legend: [["Prefill / active compute", "#a84028"], ["KV transfer / decode", "#356283"], ["Quantized / routed", "#2e7556"]],
     toggles: [
       { id: "vendor", label: "Serving stack", options: [["nvidia", "NVIDIA · TRT-LLM + Dynamo"], ["amd", "AMD · Quark + vLLM / SGLang"]] },
@@ -596,48 +596,49 @@
       const v = inferVendor[c.vendor];
       const q = qSpec[c.qfmt];
 
-      // Three ground stations aligned strictly to FLOOR_TILE = 40:
-      // router: (0..120, 40..160), prefill: (200..360, 0..120), decode: (200..360, 160..280).
+      // Three ground stations aligned strictly to FLOOR_TILE = 40, with a clear aisle between them:
+      // router: (0..120, 0..120), prefill: (240..400, -40..80), decode: (240..400, 240..360).
       const rTone = c.step === 4 ? "pass" : c.step === 2 ? "active" : "base";
       const pTone = c.step === 1 || c.step === 3 ? "active" : c.step === 4 ? "pass" : "base";
       const dTone = c.step === 2 || c.step === 3 ? "kv" : c.step === 4 ? "pass" : "base";
 
-      p.block({ key: "router", x: 0, y: 40, z: 0, w: 120, d: 120, h: 36, tone: rTone, label: [v.router], fs: 11.5, sig: v.router + rTone });
-      p.block({ key: "prefill", x: 200, y: 0, z: 0, w: 160, d: 120, h: 42, tone: pTone, label: ["Prefill pool", "compute-bound"], fs: 11.5, sig: "pf" + pTone + c.vendor });
-      p.block({ key: "decode", x: 200, y: 160, z: 0, w: 160, d: 120, h: 42, tone: dTone, label: ["Decode pool", "bandwidth-bound"], fs: 11.5, sig: "dc" + dTone + c.vendor });
+      p.sprite({ key: "router", kind: "server", x: 0, y: 0, z: 0, w: 120, d: 120, h: 36, tone: rTone, state: c.step === 2 || c.step === 4 ? "busy" : "idle", label: [v.router], fs: 12, sig: v.router + rTone });
+      p.sprite({ key: "prefill", kind: "gpu-board", x: 240, y: -40, z: 0, w: 160, d: 120, h: 42, tone: pTone, label: ["Prefill pool", "compute-bound"], fs: 12, sig: "pf" + pTone + c.vendor });
+      p.sprite({ key: "decode", kind: "gpu-board", x: 240, y: 240, z: 0, w: 160, d: 120, h: 42, tone: dTone, label: ["Decode pool", "bandwidth-bound"], fs: 12, sig: "dc" + dTone + c.vendor });
 
       // Overhead offline quantization / engine prep shelf.
       const prepTone = c.step === 0 ? "pass" : c.step === 1 ? "active" : "ghost";
       p.block({ key: "prep", x: 0, y: -40, z: 140, w: 360, d: 44, h: 34, tone: prepTone, label: [c.step === 1 ? v.engine : v.prep], fs: 12, sig: v.prep + v.engine + c.step + c.qfmt });
 
       // Wires between stations.
-      p.wire({ key: "w-rp", path: [[120, 80, 18], [200, 60, 20]], state: c.step === 3 || c.step === 4 ? "flow" : "idle", width: "wide", sig: "rp" + c.step });
-      p.wire({ key: "w-pd", path: [[280, 120, 20], [280, 160, 20]], state: c.step === 3 ? "kv" : c.step === 4 ? "done" : "idle", width: "wide", sig: "pd" + c.step });
-      p.wire({ key: "w-rd", path: [[60, 160, 18], [60, 220, 18], [200, 220, 20]], state: c.step === 4 ? "kv" : c.step === 2 ? "flow" : "idle", sig: "rd" + c.step });
+      p.wire({ key: "w-rp", path: [[120, 40, 18], [240, 40, 20]], state: c.step === 3 || c.step === 4 ? "flow" : "idle", width: "wide", sig: "rp" + c.step });
+      p.wire({ key: "w-pd", path: [[320, 80, 20], [320, 240, 20]], state: c.step === 3 ? "kv" : c.step === 4 ? "done" : "idle", width: "wide", sig: "pd" + c.step });
+      p.wire({ key: "w-rd", path: [[60, 120, 18], [60, 300, 18], [240, 300, 20]], state: c.step === 4 ? "kv" : c.step === 2 ? "flow" : "idle", sig: "rd" + c.step });
 
       if (c.step === 0) {
-        p.wire({ key: "w-load", path: [[280, -18, 140], [280, 60, 42]], state: "soft" });
+        p.wire({ key: "w-load", path: [[320, -18, 140], [320, 20, 42]], state: "soft" });
         p.pill({ key: "q-pill", at: [180, -18, 174], dx: 0, dy: -46, text: [q.name + " · " + q.block, q.scale], tone: "pass", fs: 12, sig: c.qfmt });
       }
       if (c.step === 1) {
-        p.travel({ path: [[180, -18, 140], [280, 60, 42]], tone: "active", label: "bin", duration: 950, keep: false, r: 12 });
-        p.pill({ key: "eng-p", at: [360, 60, 42], dx: 80, dy: -40, anchor: "start", text: [v.engine, "fused ops + GPU graphs"], tone: "active", fs: 12, sig: v.engine });
+        p.travel({ path: [[180, -18, 140], [320, 20, 42]], tone: "active", label: "bin", duration: 950, keep: false, r: 12 });
+        p.pill({ key: "eng-p", at: [400, 20, 42], dx: 80, dy: -40, anchor: "start", text: [v.engine, "fused ops + GPU graphs"], tone: "active", fs: 12, sig: v.engine });
       }
       if (c.step === 2) {
+        // Paged KV blocks held by the decode pool, floating just above its GPUs.
         for (let i = 0; i < 4; i += 1) {
-          p.block({ key: "kvb" + i, x: 212 + i * 34, y: 176, z: 42, w: 26, d: 26, h: 16, tone: i < 2 ? "pass" : "kv", top: i < 2 ? "pre" : "p" + (i + 1), fs: 9.5, sig: "k" + i + c.vendor });
+          p.block({ key: "kvb" + i, x: 248 + i * 38, y: 284, z: 58, w: 34, d: 34, h: 18, tone: i < 2 ? "pass" : "kv", top: i < 2 ? "pre" : "p" + (i + 1), fs: 11, sig: "k" + i + c.vendor });
         }
-        p.pill({ key: "kv-p", at: [200, 260, 42], dx: -44, dy: 44, anchor: "end", text: [v.cache, "shared prefix reused"], tone: "kv", fs: 12, sig: v.cache });
+        p.pill({ key: "kv-p", at: [240, 360, 0], dx: -8, dy: 104, anchor: "end", text: [v.cache, "shared prefix reused"], tone: "kv", fs: 12, sig: v.cache });
       }
       if (c.step === 3) {
-        p.travel({ path: [[60, 100, 36], [120, 80, 18], [200, 60, 20], [280, 60, 42]], tone: "active", label: "in", duration: 900, keep: false, r: 11 });
-        p.travel({ path: [[280, 60, 42], [280, 120, 20], [280, 160, 20], [280, 220, 42]], tone: "kv", label: "KV", delay: 650, duration: 900, keep: false, r: 12 });
-        p.pill({ key: "xfer-p", at: [360, 140, 20], dx: 24, dy: 0, anchor: "start", text: [v.xfer, "zero stall on decode"], tone: "kv", fs: 12, sig: v.xfer });
+        p.travel({ path: [[60, 60, 36], [120, 40, 18], [240, 40, 20], [320, 20, 42]], tone: "active", label: "in", duration: 900, keep: false, r: 11 });
+        p.travel({ path: [[320, 20, 42], [320, 80, 20], [320, 240, 20], [320, 300, 42]], tone: "kv", label: "KV", delay: 650, duration: 900, keep: false, r: 12 });
+        p.pill({ key: "xfer-p", at: [400, 160, 20], dx: 24, dy: 0, anchor: "start", text: [v.xfer, "zero stall on decode"], tone: "kv", fs: 12, sig: v.xfer });
       }
       if (c.step === 4) {
-        p.travel({ path: [[60, 160, 18], [60, 220, 18], [200, 220, 20], [280, 220, 42]], tone: "pass", label: "hit", duration: 1000, keep: false, r: 12 });
-        p.pill({ key: "rt-p", at: [60, 160, 36], dx: -24, dy: 82, anchor: "end", text: ["KV-aware route", "skips repeat prefill"], tone: "pass", fs: 12 });
-        p.pill({ key: "sp-p", at: [360, 220, 42], dx: 24, dy: 24, anchor: "start", text: [v.spec, "verify batch in 1 pass"], tone: "active", fs: 12, sig: v.spec });
+        p.travel({ path: [[60, 120, 18], [60, 300, 18], [240, 300, 20], [320, 300, 42]], tone: "pass", label: "hit", duration: 1000, keep: false, r: 12 });
+        p.pill({ key: "rt-p", at: [60, 220, 18], dx: -24, dy: 40, anchor: "end", text: ["KV-aware route", "skips repeat prefill"], tone: "pass", fs: 12 });
+        p.pill({ key: "sp-p", at: [400, 300, 42], dx: 24, dy: 24, anchor: "start", text: [v.spec, "verify batch in 1 pass"], tone: "active", fs: 12, sig: v.spec });
       }
     },
     readouts(c) {
