@@ -30,21 +30,26 @@ async function gallery(page, width) {
     };
     const pages = [
       {
-        name: "kinds", box: "-200 -300 1900 1180",
-        items: kinds.map((kind, i) => ({ kind, label: kind, col: i % 6, row: Math.floor(i / 6) })),
-        cell: [300, 250],
+        // Every kind with its name pill, plus a face label (labelAt: "face") and custom pill icons.
+        name: "kinds", box: "-200 -340 2000 1700",
+        items: [...kinds.map((kind) => ({ kind, label: kind })),
+          { kind: "server", label: "face", labelAt: "face" },
+          { kind: "router", label: "Carrier", labelIcon: "net" },
+          { kind: "power", label: "Substation 7", labelIcon: "bolt" }]
+          .map((it, i) => ({ ...it, col: i % 6, row: Math.floor(i / 6) })),
+        cell: [320, 300],
       },
       {
-        name: "states", box: "-200 -300 1700 2200",
+        name: "states", box: "-200 -340 1700 2500",
         items: ["server", "rack", "gpu-card", "gpu-board", "laptop", "desktop", "cooling", "storage", "chip", "person"]
           .flatMap((kind, row) => [undefined, "busy", "idle", "hot", "off"].map((state, col) => ({ kind, state, col, row, label: col ? state : kind }))),
-        cell: [300, 210],
+        cell: [300, 240],
       },
       {
-        name: "tones", box: "-200 -260 2300 1300",
+        name: "tones", box: "-200 -300 2300 1560",
         items: ["rack", "server", "router", "person", "database", "datahall", "power"]
           .flatMap((kind, row) => ["base", "active", "kv", "pass", "work", "stop", "ink"].map((tone, col) => ({ kind, tone, col, row, label: col ? tone : kind }))),
-        cell: [300, 180],
+        cell: [300, 215],
       },
     ];
     const host = document.createElement("main");
@@ -61,7 +66,7 @@ async function gallery(page, width) {
         page.items.forEach((it, i) => {
           const spec = S.SPRITES[it.kind];
           const pos = at(it.col * page.cell[0] + it.row * 40, it.row * page.cell[1], it.kind, spec.w, spec.d);
-          p.sprite({ key: "s" + i, kind: it.kind, state: it.state, tone: it.tone, label: it.label, fs: 14, ...pos });
+          p.sprite({ key: "s" + i, kind: it.kind, state: it.state, tone: it.tone, label: it.label, labelAt: it.labelAt, labelIcon: it.labelIcon, fs: 14, ...pos });
         });
       },
       readouts: () => [["Kinds", String(kinds.length)]],
@@ -99,18 +104,19 @@ async function lessonScene(page, width) {
   await page.waitForFunction(() => window.SystemsAnatomyScenes);
   await page.evaluate(() => {
     const L = window.SystemsAnatomyScenes.lessons["dgx-spark"];
-    L.viewBox = "-430 -250 860 470";
+    L.viewBox = "-460 -280 920 520";
     L.compactViewBox = "-260 -300 520 620";
     L.draw = (p, c) => {
       const N = p.narrow;
-      p.person({ key: "you", x: N ? -200 : -360, y: N ? -120 : 40, tone: "work" });
+      p.sprite({ key: "you", kind: "person", x: N ? -240 : -400, y: N ? -160 : -40, label: "You", tone: "work" });
+      p.person({ key: "small", x: N ? -150 : -330, y: N ? 140 : 140, tone: "kv" });
       p.sprite({ key: "lap", kind: "laptop", x: N ? -160 : -320, y: N ? -200 : -40, label: "Laptop", state: c.step ? "busy" : undefined });
-      p.sprite({ key: "gw", kind: "router", x: N ? -40 : -160, y: N ? -120 : -40, label: "Gateway" });
-      p.sprite({ key: "spark", kind: "desktop", x: N ? 40 : 0, y: N ? 0 : -40, label: "Spark", state: "busy" });
-      p.sprite({ key: "rack", kind: "rack", x: N ? 120 : 160, y: N ? -160 : -120, label: "Rack", state: c.step ? "hot" : "busy", tone: c.step ? "active" : undefined });
-      p.sprite({ key: "db", kind: "database", x: N ? -120 : 120, y: N ? 80 : 80, label: "KV store" });
-      p.sprite({ key: "eng", kind: "engineer", x: N ? 80 : 320, y: N ? 120 : 40, label: "Ops" });
-      p.wire({ key: "w1", path: [[-280, 0, 10], [-120, 0, 10], [40, 0, 10]], state: "flow" });
+      p.sprite({ key: "gw", kind: "router", x: N ? -40 : -160, y: N ? -160 : -80, label: "Gateway", labelIcon: "net" });
+      p.sprite({ key: "spark", kind: "desktop", x: N ? 80 : 40, y: N ? -40 : -80, label: "Spark", state: "busy" });
+      p.sprite({ key: "rack", kind: "rack", x: N ? 160 : 200, y: N ? -280 : -240, label: "Rack", state: c.step ? "hot" : "busy", tone: c.step ? "active" : undefined });
+      p.sprite({ key: "db", kind: "database", x: N ? -160 : 0, y: N ? 40 : 120, label: "KV store" });
+      p.sprite({ key: "eng", kind: "engineer", x: N ? 120 : 280, y: N ? 120 : 40, label: "Ops" });
+      p.wire({ key: "w1", path: N ? [[-120, -180, 10], [0, -120, 10], [120, 0, 10]] : [[-240, -20, 10], [-120, -40, 10], [80, -40, 10]], state: "flow" });
     };
   });
   await page.evaluate(() => { location.hash = "#/dgx-spark"; });
