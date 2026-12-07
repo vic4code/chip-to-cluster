@@ -133,7 +133,7 @@
     }
     return {
       user: put("person", -440, -20), router: put("router", -300, -100), front: put("server", -130, -20, box),
-      sched: put("server", 50, -110, box), queue: put("tray", 120, -10, { w: 120, d: 40, h: 12 }),
+      sched: put("server", 40, -150, box), queue: put("tray", 130, -10, { w: 120, d: 40, h: 12 }),
       gpu: put("gpu-board", 250, 110), kv: put("tray", -20, 170, { w: 160, d: 80, h: 16 }),
     };
   }
@@ -228,7 +228,7 @@
 
     const items = [
       { ...G.user, key: "user", draw: () => p.sprite({ key: "user", kind: "person", ...G.user, tone: tone("user", "kv"), label: "You", fs: 13, link: link(1), sig: sig("user") }) },
-      { ...G.gpu, key: "gpu", draw: () => p.sprite({ key: "gpu", kind: "gpu-board", ...G.gpu, tone: tone("gpu"), state: m.busy >= 85 ? "busy" : "idle", label: s === 0 ? "GPU · the stove" : "GPU · " + e.short, fs: 13, link: link(5), sig: sig("gpu") + m.busy }) },
+      { ...G.gpu, key: "gpu", draw: () => p.sprite({ key: "gpu", kind: "gpu-board", ...G.gpu, tone: tone("gpu"), state: m.busy >= 85 ? "busy" : "idle", label: s === 0 ? "GPU (stove)" : "GPU", fs: 13, link: link(5), sig: sig("gpu") + m.busy }) },
     ];
     if (on.router) items.push({ ...G.router, draw: () => p.sprite({ key: "router", kind: "router", ...G.router, tone: tone("router", "work"), label: "Router", fs: 13, link: link(2), sig: sig("router") }) });
     if (on.front) items.push({ ...G.front, draw: () => p.sprite({ key: "front", kind: "server", ...G.front, tone: tone("front", "work"), label: "Frontend", fs: 13, link: link(3), sig: sig("front") }) });
@@ -254,7 +254,7 @@
 
     // Gauges: GPU busy always; prefix hit once the cache exists.
     const nar = p.narrow;
-    p.gauge({ key: "g-busy", at: topOf(G.gpu, 4), dx: nar ? 60 : 60, dy: nar ? -110 : 120, label: "GPU busy", value: m.busy, text: m.busy + " %", sig: sig("gb") + m.busy });
+    p.gauge({ key: "g-busy", at: topOf(G.gpu, 4), dx: nar ? 60 : 170, dy: nar ? -110 : 150, label: "GPU busy", value: m.busy, text: m.busy + " %", sig: sig("gb") + m.busy });
     if (s >= 6) p.gauge({ key: "g-hit", at: topOf(G.kv, 14), dx: nar ? 0 : -150, dy: nar ? 90 : 80, label: "Prefix hit", value: Math.round(m.hit * 100), text: Math.round(m.hit * 100) + " %", tone: "pass", sig: sig("gh") });
 
     // One callout per step.
@@ -517,12 +517,12 @@
       } else quiet(p.wire({ key: "w-in", path: [front, topOf(G.mixed, -40)], state: "flow", sig: "wi0" }));
       if (recap) quiet(p.wire({ key: "w-tier", path: [topOf(G.dec, -100), topOf(G.store, -20)], state: "kv", sig: "wt" }));
       const items = [{ ...G.user, draw: () => p.sprite({ key: "user", kind: "person", ...G.user, tone: s === 0 ? "kv" : "base", label: "User", fs: 13, sig: sig("user") }) }];
-      items.push({ ...G.router, draw: () => p.sprite({ key: "router", kind: "router", ...G.router, tone: s === 3 ? "work" : recap ? "pass" : "base", dim: !routerOn, label: routerOn ? st.short + " router" : "Gateway", fs: 13, link: link(4), sig: sig("router") }) });
+      items.push({ ...G.router, draw: () => p.sprite({ key: "router", kind: "router", ...G.router, tone: s === 3 ? "work" : recap ? "pass" : "base", dim: !routerOn, label: routerOn ? "Router" : "Gateway", fs: 13, link: link(4), sig: sig("router") }) });
       if (split) {
-        items.push({ ...G.pre, draw: () => p.sprite({ key: "pre", kind: "rack", ...G.pre, tone: s === 1 ? "active" : recap ? "pass" : "base", state: "busy", label: ["Prefill", "pool"], fs: 13, link: link(2), sig: sig("pre") }) });
-        items.push({ ...G.dec, draw: () => p.sprite({ key: "dec", kind: "rack", ...G.dec, tone: s === 1 || s === 2 ? "kv" : recap ? "pass" : "base", state: "busy", label: ["Decode", "pool"], fs: 13, link: recap ? 5 : undefined, sig: sig("dec") }) });
-      } else items.push({ ...G.mixed, draw: () => p.sprite({ key: "mixed", kind: "rack", ...G.mixed, tone: "stop", state: "hot", label: ["Mixed", "pool"], fs: 13, sig: sig("mixed") }) });
-      if (recap) items.push({ ...G.store, draw: () => p.sprite({ key: "store", kind: "storage", ...G.store, tone: "kv", label: ["KV", "tiers"], fs: 13, link: 6, sig: sig("store") }) });
+        items.push({ ...G.pre, draw: () => p.sprite({ key: "pre", kind: "rack", ...G.pre, tone: s === 1 ? "active" : recap ? "pass" : "base", state: "busy", label: "Prefill pool", fs: 13, link: link(2), sig: sig("pre") }) });
+        items.push({ ...G.dec, draw: () => p.sprite({ key: "dec", kind: "rack", ...G.dec, tone: s === 1 || s === 2 ? "kv" : recap ? "pass" : "base", state: "busy", label: "Decode pool", fs: 13, link: recap ? 5 : undefined, sig: sig("dec") }) });
+      } else items.push({ ...G.mixed, draw: () => p.sprite({ key: "mixed", kind: "rack", ...G.mixed, tone: "stop", state: "hot", label: "Mixed pool", fs: 13, sig: sig("mixed") }) });
+      if (recap) items.push({ ...G.store, draw: () => p.sprite({ key: "store", kind: "storage", ...G.store, tone: "kv", label: "KV tiers", fs: 13, link: 6, sig: sig("store") }) });
       for (const it of byDepth(items)) it.draw();
 
       // Traffic.
@@ -534,7 +534,7 @@
       } else {
         p.flow({ path: [topOf(G.mixed, -60), topOf(G.user, -24)], tone: "pass", count: 2, period: 3200 });
       }
-      if (s === 3) p.gauge({ key: "g-hit", at: topOf(G.router, 4), dx: nar ? 0 : 20, dy: nar ? 80 : 110, label: "Prefix hit", value: Math.round(m.hitAware * 100), text: pct(m.hitAware), tone: "pass", sig: sig("ghit") });
+      if (s === 3) p.gauge({ key: "g-hit", at: topOf(G.router, 4), dx: nar ? 0 : 160, dy: nar ? 90 : 190, label: "Prefix hit", value: Math.round(m.hitAware * 100), text: pct(m.hitAware), tone: "pass", sig: sig("ghit") });
       const pdMid = [(G.pre.x + G.dec.x) / 2 + 40, (G.pre.y + G.dec.y) / 2 + 40, 120];
       const pill = {
         0: [topOf(G.mixed, -60), [-190, -40], ["Long prompt arrives:", "every stream pauses"], "stop"],
@@ -554,7 +554,7 @@
       quiet(p.wire({ key: "w-zoom", path: [topOf(G.pool, -80), swTop], state: "soft", sig: "wz" }));
       chips.forEach((ch, i) => quiet(p.wire({ key: "w-c" + i, path: [topOf(ch, 4), swTop], state: elastic && i === 4 ? "soft" : "flow", sig: "wc" + i + elastic })));
       const items = [
-        { ...G.pool, draw: () => p.sprite({ key: "pool", kind: "rack", ...G.pool, tone: "kv", state: "busy", label: ["Decode", "NVL72"], fs: 13, sig: sig("pool") }) },
+        { ...G.pool, draw: () => p.sprite({ key: "pool", kind: "rack", ...G.pool, tone: "kv", state: "busy", label: "Decode NVL72", fs: 13, sig: sig("pool") }) },
         { ...G.sw, draw: () => p.sprite({ key: "sw", kind: "switch", ...G.sw, tone: "work", label: "NVLink", fs: 13, sig: sig("sw") }) },
       ];
       chips.forEach((ch, i) => items.push({ ...ch, draw: () => {
@@ -568,12 +568,12 @@
       chips.forEach((ch, i) => { if (!(elastic && i === 4)) p.flow({ path: [topOf(ch, 20), swTop, topOf(chips[(i + 2) % chips.length], 20)], tone: i % 2 ? "kv" : "active", count: 2, period: 1600 + i * 200 }); });
       if (elastic) p.flow({ path: [topOf(chips[0], 20), swTop, topOf(chips[4], 20)], tone: "pass", count: 3, period: 1500 });
       p.gauge({ key: "g-ep", at: swTop, dx: nar ? 0 : -60, dy: nar ? -70 : -70, anchor: nar ? "middle" : "end", label: elastic ? "Downtime" : "Expert balance", value: elastic ? 4 : 94, text: elastic ? "0.82 s" : "0.94", tone: "pass", sig: sig("gep") });
-      p.pill({ key: "p-step", at: topOf(chips[chips.length - 1], 20), dx: nar ? 0 : -40, dy: nar ? 80 : 110, text: elastic ? ["16 → 20 GPUs", "service keeps running"] : ["12 experts per GPU", "tokens hop all-to-all"], tone: elastic ? "pass" : "kv", fs: 13, sig: sig("pill") });
+      p.pill({ key: "p-step", at: topOf(chips[chips.length - 1], 20), dx: nar ? 0 : -40, dy: nar ? 90 : 170, text: elastic ? ["16 → 20 GPUs", "service keeps running"] : ["12 experts per GPU", "tokens hop all-to-all"], tone: elastic ? "pass" : "kv", fs: 13, sig: sig("pill") });
     }
 
     if (view === "tiers") {
       const T = G.tiers;
-      const meta = [["hbm", "G1 · HBM"], ["dimm", "G2 · DRAM"], ["nvme", "G3 · SSD"], ["storage", "G3.5 · rack flash"], ["cloud", "G4 · shared"]];
+      const meta = [["hbm", "G1 · HBM"], ["dimm", "G2 · DRAM"], ["nvme", "G3 · SSD"], ["storage", "G3.5 · flash"], ["cloud", "G4 · shared"]];
       const pts = T.map((o) => topOf(o, 2));
       quiet(p.wire({ key: "w-tiers", path: pts, state: "kv", width: "wide", sig: "wt" + c.traffic }));
       const deepest = c.traffic === "agent" ? 4 : 1;
@@ -783,7 +783,7 @@
 
     const items = [
       { ...G.target, draw: () => p.sprite({ key: "target", kind: "gpu-board", ...G.target, tone: s === 0 || s === 2 ? "active" : recap ? "pass" : "base", state: "busy", label: "Target model", fs: 13, link: link(3), sig: sig("target") }) },
-      { ...G.hbm, draw: () => p.sprite({ key: "hbm", kind: "hbm", ...G.hbm, tone: s === 0 ? "work" : "base", label: ["HBM", "weights"], fs: 13, link: link(1), sig: sig("hbm") }) },
+      { ...G.hbm, draw: () => p.sprite({ key: "hbm", kind: "hbm", ...G.hbm, tone: s === 0 ? "work" : "base", label: "HBM weights", fs: 13, link: link(1), sig: sig("hbm") }) },
       { ...G.strip, draw: () => drawStrip(p, G.strip, c, m) },
     ];
     if (draftOn) items.push({ ...G.drafter, draw: () => p.sprite({ key: "drafter", kind: m.d.kind, ...G.drafter, ...(m.d.kind === "database" ? { h: 50 } : {}), tone: s === 1 || s === 4 ? "kv" : recap ? "pass" : "base", label: m.d.label, fs: 13, link: link(5), sig: sig("drafter") }) });
