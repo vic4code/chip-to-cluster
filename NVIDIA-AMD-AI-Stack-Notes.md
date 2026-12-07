@@ -85,7 +85,7 @@ flowchart LR
 | **NVIDIA H200 SXM** | Hopper | **141 GB** HBM3e | 4.8 TB/s | 989 TFLOPS | 1,979 TFLOPS | — | NVLink 4 (900 GB/s) | 算力同 H100，單純把 HBM 加大加寬救推論。 |
 | **NVIDIA B200 / GB200** | Blackwell | **180–192 GB** HBM3e | 8.0 TB/s | 2,250 TFLOPS | 4,500 TFLOPS | **9.0 PFLOPS** (NVFP4/MXFP4) | NVLink 5 (1.8 TB/s, NVL72) | 引入原生 FP4 與 72 卡單一 NVLink 機櫃大域。 |
 | **NVIDIA B300 / GB300** | Blackwell Ultra | **~288 GB** HBM3e | 8.0 TB/s | 2,250 TFLOPS | 4.5–5.0 PFLOPS | **~14–15 PFLOPS** | NVLink 5 (1.8 TB/s) | 針對長鏈推理模型把 FP4 算力與 HBM 頂到極致。 |
-| **NVIDIA Rubin (Vera Rubin)** | Rubin | **HBM4** | **最高 22 TB/s** | — | — | **35 PF 訓練 / 50 PF 推論** (NVFP4) | NVLink 6 | 下一代機櫃級平台，針對超大 MoE 與 Agentic 推論。 |
+| **NVIDIA Rubin (Vera Rubin)** | Rubin | **288 GB** HBM4 | **19.2 TB/s** | — | — | **35 PF 訓練（dense）/ 50 PF 推論（稀疏）** (NVFP4) | NVLink 6（3 TB/s） | 下一代機櫃級平台，針對超大 MoE 與 Agentic 推論。 |
 | **AMD MI300X** | CDNA 3 | **192 GB** HBM3 | **5.3 TB/s** | 1,307 TFLOPS | 2,615 TFLOPS | — | Infinity Fabric (xGMI) | 同代容量王者：單卡直接吃下 70B BF16 或多個小模型。 |
 | **AMD MI325X** | CDNA 3 | **256 GB** HBM3e | **6.0 TB/s** | 1,307 TFLOPS | 2,615 TFLOPS | — | Infinity Fabric (xGMI) | MI300X 的 HBM3e 擴容版，對標 H200 強化大顯存推論。 |
 | **AMD MI355X** | CDNA 4 | **288 GB** HBM3e | **8.0 TB/s** | 2,516 TFLOPS | **5,033 TFLOPS** | **10.1 PFLOPS** (MXFP4) | Infinity Fabric (xGMI) | 正式補齊原生 OCP **MXFP4 / MXFP6**，8 TB/s 頻寬對標 Blackwell Ultra。 |

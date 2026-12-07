@@ -83,5 +83,9 @@ Use this note as the syllabus and review sheet. Open the [interactive diagrams i
 
 ## Related notes
 
+- [HPC knowledge map 2026](HPC-Knowledge-Map-2026.md)
+- [LLM serving state of the art](LLM-Serving-State-of-the-Art.md)
+- [Rust and HPC languages](Rust-and-HPC-Languages.md)
+- [AI hardware 2026 and DGX Spark](AI-Hardware-2026-DGX-Spark.md)
 - [Learning Cookbook](Learning%20Cookbook.md)
 - [Learning Recipe Template](Learning%20Recipe%20Template.md)
