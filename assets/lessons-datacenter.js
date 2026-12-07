@@ -38,9 +38,6 @@
 
   /* ---------------------------------------------------------------- shared drawing helpers */
 
-  // A point on the floor just in front of an object's front corner: where its name goes.
-  const under = (x, y, w, d, gap = 24) => { const k = (w + d) / 4 + gap; return [x + w / 2 + k, y + d / 2 + k, 0]; };
-
   // One rack as a cutaway tower of thin trays. NVL72: 18 compute trays, 9 NVLink switch trays,
   // 8 power shelves (counts from NVIDIA's reference architecture; order schematic). Helios: 18
   // compute trays of 4 GPUs and 6 switch trays (AMD's Helios solution brief), drawn as one switch
@@ -57,8 +54,9 @@
     const hOf = { c: 9, s: amd ? 34 : 7, p: amd ? 14 : 6 };
     const tone = { c: "active", s: "pass", p: "work" };
     const link = { c: 7, s: 5, p: 2 };
-    // Compute trays are servers, switch trays switches, power shelves power gear.
-    const KIND = { c: "server", s: "switch", p: "power" };
+    // Compute trays are servers and switch trays switches; a power shelf is a 1U box of power
+    // supplies, so it uses the server art in the power colour.
+    const KIND = { c: "server", s: "switch", p: "server" };
     const groups = { c: [], s: [], p: [] };
     const n = { c: 0, s: 0, p: 0 };
     let z = 8;
@@ -67,7 +65,7 @@
       for (let i = 0; i < count; i += 1) {
         const h = hOf[role];
         const label = amd && role === "s" ? ["UALoE switches"] : undefined;
-        p.sprite({ key: `${key}-${role}${n[role]}`, kind: KIND[role], x: ox + 8, y: oy + 10, z, w: sw, d: 100, h, tone: lit(role) && focus !== "plain" ? tone[role] : "base", state: dim(role) ? "idle" : "busy", dim: dim(role), label, fs: 12, link: link[role], sig: [role, n[role], lit(role), focus, c.vendor].join("|") });
+        p.sprite({ key: `${key}-${role}${n[role]}`, kind: KIND[role], x: ox + 8, y: oy + 10, z, w: sw, d: 100, h, tone: lit(role) && focus !== "plain" ? tone[role] : "base", state: dim(role) ? "idle" : "busy", dim: dim(role), label, labelAt: "face", fs: 12, link: link[role], sig: [role, n[role], lit(role), focus, c.vendor].join("|") });
         n[role] += 1;
         z += h + 2;
       }
@@ -155,7 +153,7 @@
     if (!N) p.zone({ key: "floor", x: 0, y: 0, w: 880, d: 560, sig: "floor" });
     p.sprite({ key: "power", kind: "power", ...pow, w: 160, d: 80, h: 64, tone: "work", state: "busy", top: "Power", fs: 13, link: 2, sig: "power" + c.vendor });
     p.sprite({ key: "cooling", kind: "cooling", ...cool, w: 160, d: 80, h: 64, tone: "kv", state: "busy", top: "Cooling", fs: 13, link: 2, sig: "cool" + c.vendor });
-    spines.forEach((sp, i) => p.sprite({ key: i ? "spine2" : "spine", kind: "rack", ...sp, w: 80, d: 80, h: RH, tone: "pass", state: "busy", link: 6, sig: "spine" + i + c.vendor }));
+    spines.forEach((sp, i) => p.sprite({ key: i ? "spine2" : "spine", kind: "rack", ...sp, w: 80, d: 80, h: RH, tone: "pass", state: "busy", label: i ? "Spine" : undefined, fs: 13, link: 6, sig: "spine" + i + c.vendor }));
     p.wire({ key: "spine-link", path: [[spines[0].x + 40, spines[0].y + 80, 24], [spines[1].x + 40, spines[1].y, 24]], state: "flow", sig: "spl" + N });
     for (let r = 0; r < 2; r += 1) {
       const x0 = rowX(r), y = rowY(r), mid = y + 40, sp = spines[r];
@@ -178,7 +176,6 @@
       p.wire({ key: "cl" + r, path: [[x0, rowY(r) + 60, ZC], [x0 + span, rowY(r) + 60, ZC]], state: "kv", sig: "clr" + r + c.vendor + N });
       p.flow({ path: [[CX, 80, 30], [CX, 110, ZC], [CX, rowY(r) + 60, ZC], [x0, rowY(r) + 60, ZC]], tone: "kv", count: 4, period: 3600 + r * 400 });
     }
-    p.caption({ key: "spine-cap", at: under(spines[1].x, spines[1].y, 80, 80), text: "Spine", tone: "pass", fs: 13, sig: "spinecap" });
     p.sprite({ key: "op1", kind: "engineer", x: N ? 560 : 640, y: N ? 280 : 320, sig: "op1" });
     p.sprite({ key: "op2", kind: "engineer", x: N ? 360 : 360, y: N ? 280 : 320, tone: "pass", sig: "op2" });
     p.pill({ key: "hall-p", at: [rowX(0), rowY(0), RH], dx: -30, dy: -110, anchor: "end", text: amd ? ["16 Helios racks", "click a rack to zoom"] : ["2 SUs × 8 NVL72 racks", "click a rack to zoom"], tone: "active", fs: 13, sig: "hallp" + c.vendor });
@@ -194,7 +191,7 @@
     const air = { x: 360, y: 360, w: 160, d: 80 };
     p.sprite({ key: "feed", kind: "power", ...feed, h: 64, tone: "work", state: "busy", top: "Utility", fs: 12, sig: "feed" + c.vendor });
     p.wire({ key: "pw1", path: [[60, 80, 24], [60, 160, 24]], state: "idle", width: "wide", sig: "pw1" });
-    p.sprite({ key: "ups", kind: "power", ...ups, h: 48, tone: "work", state: "idle", label: ["UPS"], fs: 12, sig: "ups" + c.vendor });
+    p.sprite({ key: "ups", kind: "power", ...ups, h: 48, tone: "work", state: "idle", top: "UPS", fs: 12, sig: "ups" + c.vendor });
     p.wire({ key: "pw2", path: [[120, 200, 24], [R[0], 200, 24]], state: "idle", width: "wide", sig: "pw2" + c.vendor });
     const rk = rackCut(p, c, R[0], R[1], "p+cool", "pr", false);
     const right = R[0] + W;
@@ -202,7 +199,7 @@
     p.wire({ key: "ret", path: [[right, 180, rk.top - 40], [cdu.x + 20, 180, rk.top - 40], [cdu.x + 20, 180, 60]], state: "stop", sig: "ret" + c.vendor });
     p.sprite({ key: "cdu", kind: "cooling", ...cdu, h: 64, tone: "kv", state: "busy", top: "CDU", fs: 12, sig: "cdu" + c.vendor });
     p.wire({ key: "fw", path: [[cdu.x + 40, 240, 20], [cdu.x + 40, 320, 20]], state: "kv", sig: "fw" });
-    p.sprite({ key: "tower", kind: "cooling", ...tower, h: 48, tone: "kv", state: "busy", label: ["Facility", "water"], fs: 12, sig: "tower" + c.vendor });
+    p.sprite({ key: "tower", kind: "cooling", ...tower, h: 48, tone: "kv", state: "busy", top: "Facility water", fs: 12, sig: "tower" + c.vendor });
     p.flow({ path: [[cdu.x, 200, 20], [right, 200, 20], [right, 190, rk.top - 40], [cdu.x + 20, 180, rk.top - 40], [cdu.x + 20, 180, 60]], tone: "kv", count: 5, period: 3200 });
     p.sprite({ key: "crah", kind: "cooling", ...air, h: 36, tone: "ink", state: "busy", top: "Air handler", fs: 12, sig: "air" + c.vendor });
     if (!amd) p.flow({ path: [[440, 360, 30], [440, 300, 30], [440, 300, 220]], tone: "stop", count: 3, period: 2200 });
@@ -218,7 +215,7 @@
     const y0 = 200;
     const leaves = amd ? 2 : 4;
     const lx = (k) => 80 + k * (640 / leaves) + 60;
-    p.sprite({ key: "pspine", kind: "switch", x: 80, y: -120, w: 560, d: 40, h: 36, tone: "pass", state: "busy", label: [amd ? "Ethernet spine" : "InfiniBand spine"], fs: 12, link: 1, sig: "pspine" + c.vendor });
+    p.sprite({ key: "pspine", kind: "switch", x: 80, y: -120, w: 560, d: 40, h: 36, tone: "pass", state: "busy", top: amd ? "Ethernet spine" : "InfiniBand spine", fs: 12, link: 1, sig: "pspine" + c.vendor });
     for (let k = 0; k < leaves; k += 1) p.wire({ key: "sp" + k, path: [[lx(k), 40, 24], [lx(k), -80, 18]], state: "soft", sig: "sp" + k });
     for (let k = 0; k < leaves; k += 1) {
       p.sprite({ key: "leaf" + k, kind: "switch", x: lx(k) - 60, y: 40, w: 120, d: 40, h: 26, tone: "pass", state: "busy", top: amd ? "Leaf" : "Rail " + k, fs: 12, link: 6, sig: "leaf" + k + c.vendor });
@@ -283,7 +280,7 @@
     const amd = !isNv(c);
     const leaves = amd ? 2 : 4;
     const lx = (k) => (amd ? 220 + k * 240 : 160 + k * 120);
-    p.sprite({ key: "osp", kind: "switch", x: 120, y: -200, w: 480, d: 80, h: 36, tone: "pass", state: "busy", label: [amd ? "Ethernet spine" : "InfiniBand spine"], fs: 12, link: 1, sig: "osp" + c.vendor });
+    p.sprite({ key: "osp", kind: "switch", x: 120, y: -200, w: 480, d: 80, h: 36, tone: "pass", state: "busy", top: amd ? "Ethernet spine" : "InfiniBand spine", fs: 12, link: 1, sig: "osp" + c.vendor });
     for (let k = 0; k < leaves; k += 1) p.wire({ key: "ls" + k, path: [[lx(k), 0, 24], [lx(k), -120, 18]], state: "soft", sig: "ls" + k });
     for (let k = 0; k < leaves; k += 1) p.sprite({ key: "lf" + k, kind: "switch", x: lx(k) - 40, y: 0, w: 80, d: 40, h: 24, tone: "pass", state: "busy", top: amd ? "Leaf" : "Rail " + k, fs: 11, sig: "lf" + k + c.vendor });
     const trays = [["trA", 0, "Rack A tray"], ["trB", 400, "Rack B tray"]];

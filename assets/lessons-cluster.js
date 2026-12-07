@@ -226,14 +226,6 @@
   const SLURM_WIDE = { you: [-80, 440, 40, 40], laptop: [-40, 360, 80, 40], login: [0, 200, 80, 80], ctld: [0, 0, 80, 80], fs: [200, 400, 80, 80], leaf: [240, 40, 280, 40], A: [200, 160, 120, 120], B: [440, 160, 120, 120], C: [680, 160, 120, 120] };
   const SLURM_TALL = { you: [-200, 120, 40, 40], laptop: [-200, 40, 80, 40], login: [-160, -80, 80, 80], ctld: [-80, -240, 80, 80], fs: [200, 360, 80, 80], leaf: [0, 40, 240, 40], A: [0, 160, 80, 80], B: [160, 160, 80, 80], C: [320, 160, 80, 80] };
   const mid = ([x, y, w, d], z = 0) => [x + w / 2, y + d / 2, z];
-  // A point on the floor just in front of an object's front corner: where its name goes.
-  // side "corner" centres it under the front corner; "left" under the front-left face (use it when
-  // a neighbour stands on the right, as in a row of nodes).
-  const under = ([x, y, w, d], side = "corner", gap = 26) => {
-    if (side === "left") return [x + w / 2 + gap * 0.3, y + d + gap, 0];
-    const k = (w + d) / 4 + gap;
-    return [x + w / 2 + k, y + d / 2 + k, 0];
-  };
   // Where a node's cable leaves it, and where that cable meets the leaf switch.
   // Cables run on the floor from the back of each node to the leaf switch along the grid.
   const slurmCable = (F, id) => {
@@ -247,21 +239,15 @@
   function drawCluster(p, c) {
     const F = p.narrow ? SLURM_TALL : SLURM_WIDE;
     const at = (k) => ({ x: F[k][0], y: F[k][1], w: F[k][2], d: F[k][3] });
-    // Names go under their objects, drawn after every object so nothing hides them.
-    const names = [];
-    const name = (k, text, tone, side) => names.push({ key: k + "-cap", at: under(F[k], side), text, tone, fs: 13, sig: k + text + tone });
     // The operator and the login node (control plane), the scheduler and shared storage.
-    p.sprite({ key: "you", kind: "engineer", ...at("you"), tone: "work", sig: "you" });
+    // Each sprite's label is its name, drawn under the object; the floor in front stays clear.
+    p.sprite({ key: "you", kind: "engineer", ...at("you"), tone: "work", label: "you", fs: 13, sig: "you" });
     p.sprite({ key: "laptop", kind: "laptop", ...at("laptop"), tone: c.step === 0 ? "active" : "base", state: c.step === 0 ? "busy" : "idle", sig: "laptop" + (c.step === 0) });
     p.wire({ key: "ssh", path: [mid(F.laptop, 12), [F.login[0] + 40, F.laptop[1] + 20, 12], [F.login[0] + 40, F.login[1] + 80, 12]], state: c.step === 0 ? "flow" : "idle", sig: "ssh" + (c.step === 0) });
-    p.sprite({ key: "login", kind: "server", ...at("login"), h: 56, tone: c.step === 0 ? "active" : "base", state: c.step === 0 ? "busy" : "idle", sig: "login" + (c.step === 0) });
-    p.sprite({ key: "ctld", kind: "server", ...at("ctld"), h: 72, tone: c.step <= 1 ? "work" : "base", state: c.step <= 1 ? "busy" : "idle", sig: "ctld" + (c.step <= 1) });
-    p.sprite({ key: "fs", kind: "storage", ...at("fs"), h: 80, tone: c.step === 4 ? "kv" : "base", state: c.step === 4 ? "busy" : "idle", sig: "fs" + (c.step === 4) });
+    p.sprite({ key: "login", kind: "server", ...at("login"), h: 56, tone: c.step === 0 ? "active" : "base", state: c.step === 0 ? "busy" : "idle", label: "Login", fs: 13, sig: "login" + (c.step === 0) });
+    p.sprite({ key: "ctld", kind: "server", ...at("ctld"), h: 72, tone: c.step <= 1 ? "work" : "base", state: c.step <= 1 ? "busy" : "idle", label: "slurmctld", fs: 13, sig: "ctld" + (c.step <= 1) });
+    p.sprite({ key: "fs", kind: "storage", ...at("fs"), h: 80, tone: c.step === 4 ? "kv" : "base", state: c.step === 4 ? "busy" : "idle", label: "Storage", fs: 13, sig: "fs" + (c.step === 4) });
     p.sprite({ key: "leaf", kind: "switch", ...at("leaf"), h: 22, tone: c.step === 3 ? "pass" : "base", top: "Leaf switch", fs: 12, state: c.step === 3 ? "busy" : "idle", sig: "leaf" + (c.step === 3) });
-    name("you", "you", "work");
-    name("login", "Login", c.step === 0 ? "active" : undefined);
-    name("ctld", "slurmctld", c.step <= 1 ? "work" : undefined);
-    name("fs", "Storage", c.step === 4 ? "kv" : undefined);
     // GPU nodes: 8-GPU servers. Allocated nodes turn green, running ones busy, a failed one red.
     for (const id of ["A", "B", "C"]) {
       const spare = id === "C";
@@ -270,12 +256,10 @@
       const busy = live && (spare || c.step >= 2);
       const tone = failed ? "stop" : busy ? "active" : live ? "pass" : "base";
       const state = failed ? "off" : busy ? "busy" : "idle";
-      p.sprite({ key: "node" + id, kind: "server", ...at(id), h: 56, tone, state, sig: "n" + id + tone + state });
-      name(id, (spare ? "Spare C" : "Node " + id) + (p.narrow ? "" : " · 8 GPUs"), failed ? "stop" : live ? "active" : undefined);
+      p.sprite({ key: "node" + id, kind: "server", ...at(id), h: 56, tone, state, label: spare ? "Spare C" : "Node " + id, top: p.compact ? undefined : "8 GPUs", fs: 13, sig: "n" + id + tone + state });
       p.wire({ key: "up" + id, path: slurmCable(F, id), state: c.step === 3 && !spare ? "flow" : "idle", width: "wide", sig: "up" + id + (c.step === 3) });
     }
     p.wire({ key: "ctl-a", path: [mid(F.ctld, 40), mid(F.A, 56)], state: c.step === 1 || c.step === 2 ? "flow" : "idle", sig: "ca" + c.step });
-    names.forEach((n) => p.caption(n));
     return F;
   }
 
