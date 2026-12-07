@@ -156,7 +156,7 @@ flowchart TB
 ## 14. 產業地圖
 
 - **核心概念：** 晶片（NVIDIA、AMD、Intel、Google TPU、AWS Trainium、Groq LPU）、雲端與 neocloud、OEM、開源推論社群（vLLM、SGLang、llm-d），以及 FAE / SA 怎麼幫客戶解決問題。
-- **2026 最新：** Vera Rubin 與 AMD MI450 系列同在 2026 Q3 出貨；推論專用晶片增加（Groq 3 LPX、Trainium3SR、TPU 8i）；Google 和 AWS 都推自家晶片並讓 vLLM / SGLang 支援 TPU（TorchTPU 外掛）；記憶體供應吃緊推高硬體價格（DGX Spark 從 $3,999 漲到 $6,950）。
+- **2026 最新：** 2026 下半年 Vera Rubin 開始出貨、AMD MI450 系列上市；推論專用晶片增加（Groq 3 LPX、Trainium3SR、TPU 8i）；Google 和 AWS 都推自家晶片並讓 vLLM / SGLang 支援 TPU（TorchTPU 外掛）；記憶體供應吃緊推高硬體價格（DGX Spark 從 $3,999 漲到 $6,950）。
 - **去哪裡學：** 互動課 [Who builds what](https://vic4code.github.io/high-performance-computing/#/vendor-map/1)、[Customer problems](https://vic4code.github.io/high-performance-computing/#/customer-problems/1)；筆記 [GPU 底層原理 §6、§8](GPU-Foundations-Bottlenecks-Industry.md)、[AI Infra 面試題庫](AI-Infra-Interview-Prep.md)。
 
 ---

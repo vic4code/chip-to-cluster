@@ -108,7 +108,7 @@ NVIDIA 開發者部落格（2025-10-24），設定：輸入 2048 token、輸出 
 
 讀法：
 
-- **Prefill 快**（吃算力），**decode 慢**（吃頻寬）。但 prefill 也沒有吃滿峰值：Llama 8B 的 10,257 tok/s × 每 token 約 2 × 8B FLOP ≈ 164 TFLOP/s，只有 1 PFLOP（稀疏）的約 16%、dense 峰值（約 0.5 PFLOP）的約 33%（示意計算）。這正好是互動課 [Prefill and decode](https://vic4code.github.io/high-performance-computing/#/prefill-decode/1) 講的差別。
+- **Prefill 快**（吃算力），**decode 慢**（吃頻寬），這正好是互動課 [Prefill and decode](https://vic4code.github.io/high-performance-computing/#/prefill-decode/1) 講的差別。但 prefill 也沒有吃滿峰值：Llama 8B 的 10,257 tok/s × 每 token 約 2 × 8B FLOP ≈ 164 TFLOP/s，只有 1 PFLOP（稀疏）的約 16%、dense 峰值（約 0.5 PFLOP）的約 33%（示意計算）。
 - GPT-OSS-120B 的 decode（55.4）比 dense 的 Qwen3 14B（22.7）還快，對照 §3.2 的 MoE 結論。
 - 之後的軟體更新：NVIDIA 說 llama.cpp 平均再快約 35%（2026-01）、vLLM 用 NVFP4 + MTP 讓 Qwen3.6-35B 最多快 2.6 倍（2026-06）[官方自報]。產品頁寫的是「最多 1.9 倍」，兩個數字的測法不同。
 
@@ -208,7 +208,7 @@ NVIDIA 開發者部落格（2025-10-24），設定：輸入 2048 token、輸出 
 | --- | --- | --- |
 | **MI355X**（CDNA 4） | 供貨中 | 288 GB HBM3E、8 TB/s、10.1 PF MXFP4 |
 | **MI455X**（MI450 系列） | **2026 Q3 上市**（AMD Q3 財報：資料中心營收成長來自 MI450 系列上市） | 432 GB HBM4、23.3 TB/s、40.3 PF MXFP4、透過 UALoE 的 3.6 TB/s scale-up |
-| **Helios 機櫃** | 2026-07 宣布量產；Q3 財報說 Q4 擴大 Helios 量產；2026-07 新聞稿列出 Anthropic、Meta、Microsoft、OpenAI、Oracle 選用 Helios | 72 GPU、2.9 EF dense FP4、31 TB HBM4（比 Vera Rubin NVL72 要用 dense 對 dense：2,520 PF） |
+| **Helios 機櫃** | 2026-07 宣布量產；AMD Q3 財報：Anthropic、Meta、Microsoft、OpenAI、Oracle Cloud Infrastructure 已在第一批 Helios 上跑模型與工作負載，Q4 擴大 Helios 量產 | 72 GPU、2.9 EF dense FP4、31 TB HBM4（比 Vera Rubin NVL72 要用 dense 對 dense：2,520 PF） |
 | MI500 / MI600 | 2027 / 2028 | |
 
 ### 其他
