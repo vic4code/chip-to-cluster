@@ -297,7 +297,7 @@
     for (const [key, ox, name] of trays) {
       p.block({ key, x: ox, y: 200, w: 240, d: 120, h: 10, tone: "base", link: 7, sig: key + c.vendor + name });
       if (amd) p.block({ key: key + "-nic", x: ox + 10, y: 210, z: 10, w: 222, d: 30, h: 12, tone: "pass", top: "Vulcano NICs", fs: 12, sig: key + "nicA" });
-      else for (let k = 0; k < 4; k += 1) p.block({ key: key + "-nic" + k, x: ox + 10 + k * 58, y: 210, z: 10, w: 48, d: 30, h: 12, tone: "pass", top: "CX7", fs: 11, sig: key + "nic" + k });
+      else for (let k = 0; k < 4; k += 1) p.block({ key: key + "-nic" + k, x: ox + 10 + k * 58, y: 210, z: 10, w: 48, d: 30, h: 12, tone: "pass", top: p.compact ? undefined : "CX7", fs: 11, sig: key + "nic" + k });
       for (let k = 0; k < 4; k += 1) p.sprite({ key: key + "-g" + k, kind: "chip", x: ox + 10 + k * 58, y: 252, z: 10, w: 48, d: 56, h: 16, tone: "active", state: "busy", link: 7, sig: key + "g" + k });
     }
     const leaf0 = lx(0);
@@ -360,11 +360,13 @@
     const amd = !isNv(c);
     p.block({ key: "sm", x: 0, y: 0, w: 400, d: 480, h: 12, tone: "base", sig: "sm" + c.vendor });
     const q = [[10, 10], [210, 10], [10, 210], [210, 210]];
+    // Phones name the parts of the first partition only; the other three repeat it.
+    const named = (i) => !p.compact || i === 0;
     q.forEach(([x, y], i) => {
       p.block({ key: "part" + i, x, y, z: 12, w: 180, d: 180, h: 6, tone: "base", sig: "part" + i + c.vendor });
-      p.block({ key: "sch" + i, x: x + 10, y: y + 10, z: 18, w: 70, d: 44, h: 14, tone: "work", top: amd ? "SIMD" : "Sched", fs: 11, sig: "sch" + i + c.vendor });
-      p.block({ key: "reg" + i, x: x + 10, y: y + 66, z: 18, w: 70, d: 100, h: 20, tone: "kv", top: amd ? "VGPR" : "Regs", fs: 11, sig: "reg" + i + c.vendor });
-      p.block({ key: "core" + i, x: x + 92, y: y + 66, z: 18, w: 80, d: 100, h: 26, tone: "active", icon: "matrix", top: amd ? "Matrix" : "Tensor", fs: 11, link: 10, sig: "core" + i + c.vendor });
+      p.block({ key: "sch" + i, x: x + 10, y: y + 10, z: 18, w: 70, d: 44, h: 14, tone: "work", top: named(i) ? (amd ? "SIMD" : "Sched") : undefined, fs: 11, sig: "sch" + i + c.vendor });
+      p.block({ key: "reg" + i, x: x + 10, y: y + 66, z: 18, w: 70, d: 100, h: 20, tone: "kv", top: named(i) ? (amd ? "VGPR" : "Regs") : undefined, fs: 11, sig: "reg" + i + c.vendor });
+      p.block({ key: "core" + i, x: x + 92, y: y + 66, z: 18, w: 80, d: 100, h: 26, tone: "active", icon: "matrix", top: named(i) ? (amd ? "Matrix" : "Tensor") : undefined, fs: 11, link: 10, sig: "core" + i + c.vendor });
     });
     p.block({ key: "smem", x: 10, y: 410, z: 12, w: 380, d: 60, h: 14, tone: "kv", label: [amd ? "LDS 160 KB" : "Shared mem / L1"], fs: 12, sig: "smem" + c.vendor });
     for (let k = 0; k < 6; k += 1) {

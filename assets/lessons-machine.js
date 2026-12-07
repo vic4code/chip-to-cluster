@@ -100,29 +100,37 @@
   const under = (x, y, w, d, gap = 24) => { const k = (w + d) / 4 + gap; return [x + w / 2 + k, y + d / 2 + k, 0]; };
 
   /* ------------------------------------------------------------------ step 1 · you and the laptop */
+  // Step 1 floor plan. Wide: you, the laptop, the internet and the server in a row. Portrait
+  // phones: the same chain runs top to bottom so the objects stay large.
+  const START = {
+    wide: { you: [40, 320], lap: [0, 120], cloud: [240, 120], srv: [440, 40] },
+    tall: { you: [-80, 200], lap: [0, 120], cloud: [280, 200], srv: [400, 440] },
+  };
   function drawStart(p, c) {
     const m = mOf(c);
-    p.sprite({ key: "lap-base", kind: "laptop", x: 0, y: 120, z: 0, w: 160, d: 80, h: 56, tone: "kv", state: "busy", link: 2, sig: "lap" + m.server });
-    p.caption({ key: "lap-cap", at: under(0, 120, 160, 80), text: m.server ? "chat app" : "local model", tone: "active", fs: 13, sig: "lapcap" + m.server });
-    p.sprite({ key: "you", kind: "person", x: 40, y: 320, tone: "work", sig: "you" });
-    p.caption({ key: "you-cap", at: under(40, 320, 40, 40), text: "you", fs: 14, sig: "you" });
-    const typing = [[60, 320, 40], [80, 200, 20]];
-    p.flow({ path: typing, tone: "active", count: 2, period: 1400 });
+    const L = START[p.narrow && m.server ? "tall" : "wide"];
+    const [lx, ly] = L.lap, [ux, uy] = L.you;
+    p.sprite({ key: "lap-base", kind: "laptop", x: lx, y: ly, z: 0, w: 160, d: 80, h: 56, tone: "kv", state: "busy", link: 2, sig: "lap" + m.server });
+    p.caption({ key: "lap-cap", at: under(lx, ly, 160, 80), text: m.server ? "chat app" : "local model", tone: "active", fs: 13, sig: "lapcap" + m.server });
+    p.sprite({ key: "you", kind: "person", x: ux, y: uy, tone: "work", sig: "you" });
+    p.caption({ key: "you-cap", at: under(ux, uy, 40, 40), text: "you", fs: 14, sig: "you" });
+    const screen = [lx + 80, ly + 40, 56];
+    p.flow({ path: [[ux + 20, uy, 40], [lx + 80, ly + 80, 20]], tone: "active", count: 2, period: 1400 });
     if (!m.server) {
-      p.pill({ key: "start-p", at: [160, 120, 56], dx: 60, dy: -40, anchor: "start", text: ["You press Enter:", "the model runs right here"], tone: "active", fs: 13, sig: "sp-lap" });
-      p.flow({ path: [[80, 160, 56], [80, 200, 20], [60, 320, 40]], tone: "pass", count: 2, period: 2200 });
+      p.pill({ key: "start-p", at: [lx + 160, ly, 56], dx: 60, dy: -40, anchor: "start", text: ["You press Enter:", "the model runs right here"], tone: "active", fs: 13, sig: "sp-lap" });
+      p.flow({ path: [screen, [lx + 80, ly + 80, 20], [ux + 20, uy, 40]], tone: "pass", count: 2, period: 2200 });
       return;
     }
-    p.sprite({ key: "cloud", kind: "cloud", x: 240, y: 120, z: 0, w: 120, d: 80, h: 40, tone: "ghost", sig: "cloud1" });
-    p.caption({ key: "cloud-cap", at: under(240, 120, 120, 80), text: "internet", fs: 13, sig: "cloudcap" });
-    p.sprite({ key: "server", kind: "server", x: 440, y: 40, z: 0, w: 120, d: 120, h: 88, tone: "ink", state: "busy", link: 2, sig: "srv" + c.machine });
-    p.caption({ key: "srv-cap", at: under(440, 40, 120, 120), text: m.short, tone: "active", fs: 13, sig: "srvcap" + c.machine });
-    const req = [[80, 160, 56], [300, 160, 46], [500, 100, 96]];
-    const back = [[500, 100, 96], [300, 160, 46], [80, 160, 56]];
+    const [cx, cy] = L.cloud, [sx, sy] = L.srv;
+    p.sprite({ key: "cloud", kind: "cloud", x: cx, y: cy, z: 0, w: 120, d: 80, h: 40, tone: "ghost", sig: "cloud1" });
+    p.caption({ key: "cloud-cap", at: under(cx, cy, 120, 80), text: "internet", fs: 13, sig: "cloudcap" });
+    p.sprite({ key: "server", kind: "server", x: sx, y: sy, z: 0, w: 120, d: 120, h: 88, tone: "ink", state: "busy", link: 2, sig: "srv" + c.machine });
+    p.caption({ key: "srv-cap", at: under(sx, sy, 120, 120), text: m.short, tone: "active", fs: 13, sig: "srvcap" + c.machine });
+    const req = [screen, [cx + 60, cy + 40, 46], [sx + 60, sy + 60, 96]];
     p.wire({ key: "net1", path: req, state: "flow", sig: "net1" });
     p.flow({ path: req, tone: "active", count: 3, period: 2200 });
-    p.flow({ path: back, tone: "pass", count: 3, period: 2200 });
-    p.pill({ key: "start-p", at: [500, 100, 96], dx: 40, dy: -70, anchor: "start", text: ["Your request flies", "to an AI server"], tone: "active", fs: 13, sig: "sp-" + c.machine });
+    p.flow({ path: [...req].reverse(), tone: "pass", count: 3, period: 2200 });
+    p.pill({ key: "start-p", at: [sx + 60, sy + 60, 96], dx: 40, dy: -70, anchor: "start", text: ["Your request flies", "to an AI server"], tone: "active", fs: 13, sig: "sp-" + c.machine });
   }
 
   /* ------------------------------------------------------------------ the open machine (steps 2-9) */
@@ -443,7 +451,7 @@
     title: "What is inside a computer",
     goal: "Open one machine and meet its parts: CPU cores and caches, RAM, SSD, GPU with its own memory, network card, and the operating system, and follow one chat request through them.",
     viewBox: (c) => (c.step === 0 ? (c.machine === "laptop" ? "-470 -190 760 480" : "-470 -190 960 560") : VB[c.step]),
-    compactViewBox: (c) => (c.step === 0 ? (c.machine === "laptop" ? "-400 -170 600 460" : "-420 -170 880 540") : VBC[c.step]),
+    compactViewBox: (c) => (c.step === 0 ? (c.machine === "laptop" ? "-400 -170 600 460" : "-300 -40 480 640") : VBC[c.step]),
     legend: [["CPU", "#3a3439"], ["Memory · cache, RAM, HBM", "#356283"], ["GPU", "#a84028"], ["Storage", "#a87a25"], ["Network", "#2e7556"]],
     toggles: [{ id: "machine", label: "Machine", options: [["laptop", "Laptop"], ["nvidia", "NVIDIA DGX B200"], ["amd", "AMD MI355X server"]] }],
     steps,
