@@ -117,13 +117,13 @@
     p.pill({ key: "kv-l", at: [16, 144, 8 + wH + (capH - wH) / 2], dx: -70, dy: -10, anchor: "end", text: ["Room for KV + batch", f.roomText], tone: "kv", fs: 13, sig: "kl" + f.roomText });
     p.gauge({ key: "hbm-g", at: [80, 80, capH + 8], dx: 0, dy: -44, value: f.gb / g.cap * 100, label: g.name + " HBM", text: Math.round(f.gb / g.cap * 100) + "%" });
     const cx = p.narrow ? 240 : 280, cy = p.narrow ? 280 : 0;
-    p.block({ key: "math", x: cx, y: cy, z: 0, w: 120, d: 120, h: 40, tone: "active", top: g.core, fs: 12, icon: "matrix", sig: "m" + c.vendor });
+    p.sprite({ key: "math", kind: "chip", x: cx, y: cy, z: 0, w: 120, d: 120, h: 40, tone: "active", state: "busy", top: g.core, fs: 12, sig: "m" + c.vendor });
     const path = [[160, 80, 40], [cx + 10, cy + 60, 30]];
     p.wire({ key: "read", path, state: "flow", width: "wide", sig: "r" + c.fmt });
     p.flow({ path, tone: "weights", count: 4, period: Math.round(500 + f.gb * 14) });
     const ux = p.narrow ? 440 : 520, uy = p.narrow ? 480 : 40;
-    p.person({ key: "user", x: ux, y: uy, tone: "kv" });
-    const out = [[cx + 110, cy + 70, 20], [ux - 10, uy - 6, 14]];
+    p.sprite({ key: "user", kind: "person", x: ux, y: uy, tone: "kv", sig: "user" });
+    const out = [[cx + 110, cy + 70, 20], [ux + 10, uy + 20, 14]];
     p.wire({ key: "tokens", path: out, state: "kv" });
     p.flow({ path: out, tone: "kv", count: 2, period: Math.round(500 + f.gb * 14) });
     p.gauge({ key: "ceil-g", at: [cx + 60, cy + 60, 40], dx: p.narrow ? 120 : 170, dy: -110, value: f.ceil, max: 250, label: "decode ceiling", text: "≈ " + f.ceil + " tok/s", tone: "kv" });
@@ -288,10 +288,12 @@
     const gt = n ? { x: 160, y: 480, w: 120, d: 80 } : at(410, 60, 80, 80);
     const qa = n ? { x: 360, y: 360, w: 120, d: 80 } : at(300, -110, 120, 80);
     const mid = (s, z) => [s.x + s.w / 2, s.y + s.d / 2, z];
+    // PTQ runs on a GPU server and writes the quantized model (a database sprite). The checkpoint and
+    // calibration set keep flat tiles: their long names need the whole front face.
     p.block({ key: "ckpt", ...ck, z: 0, h: 30, tone: "ink", icon: "db", label: ["FP16 checkpoint"], fs: 12, sig: "ck" });
     p.block({ key: "cdata", ...cd, z: 0, h: 24, tone: none ? "ghost" : "work", icon: "disk", label: ["Calibration set"], fs: 12, sig: "cd" + none });
-    p.block({ key: "ptq", ...pt, z: 0, h: 40, tone: none ? "ghost" : "active", icon: "gear", top: "PTQ", fs: 13, sig: "pt" + c.fmt });
-    p.block({ key: "qmodel", ...qm, z: 0, h: 34, tone: none ? "ghost" : "weights", icon: "chip", top: f.short, fs: 13, sig: "qm" + c.fmt + c.vendor });
+    p.sprite({ key: "ptq", kind: "server", ...pt, z: 0, h: 40, tone: none ? "ghost" : "active", state: none ? "off" : "busy", top: "PTQ", fs: 13, sig: "pt" + c.fmt });
+    p.sprite({ key: "qmodel", kind: "database", ...qm, z: 0, h: 34, tone: none ? "ghost" : "weights", state: none ? "off" : undefined, top: f.short, fs: 13, sig: "qm" + c.fmt + c.vendor });
     p.block({ key: "gate", ...gt, z: 0, h: 30, tone: "pass", icon: "gauge", label: ["Eval gate"], fs: 12, sig: "gt", link: 8 });
     p.block({ key: "qat", ...qa, z: 0, h: 26, tone: none ? "ghost" : "kv", label: ["QAT / QAD"], fs: 12, sig: "qa" + none });
     const main = [mid(ck, 15), mid(pt, 20), mid(qm, 17)];
@@ -303,7 +305,7 @@
     p.wire({ key: "w-qat", path: [mid(gt, 15), mid(qa, 13), mid(qm, 17)], state: "soft" });
     if (!none) { p.flow({ path: main, tone: "weights", count: 3, period: 2200 }); p.flow({ path: cal, tone: "work", count: 2, period: 1600 }); }
     p.flow({ path: toGate, tone: "pass", count: 2, period: 1400 });
-    p.person({ key: "ds", x: gt.x + gt.w + 40, y: gt.y + gt.d + 20, tone: "kv" });
+    p.sprite({ key: "ds", kind: "person", x: gt.x + gt.w + 40, y: gt.y + gt.d, tone: "kv", sig: "ds" });
     p.pill({ key: "qat-l", at: mid(qa, 26), dx: n ? 20 : 30, dy: n ? 70 : -60, anchor: "start", text: ["If the gate fails:", "fine-tune with fake quant"], tone: "kv", fs: 12 });
     p.gauge({ key: "cal-g", at: mid(pt, 40), dx: n ? -80 : 0, dy: n ? -60 : 110, value: none ? 0 : c.fmt === "fp8" ? 25 : 60, label: "calibration", text: none ? "none" : c.fmt === "fp8" ? "minutes" : c.fmt === "int4" ? "tens of min" : "measure", tone: none ? "pass" : "work" });
     p.card({ key: "cal-card", corner: "tl", title: "PTQ first · " + f.short, rows: none
@@ -328,12 +330,12 @@
     chips.forEach((chip, i) => {
       const [x, y] = i === 0 ? [0, 0] : p.narrow ? [280, 280] : [320, 0];
       const ok = native(chip, c.fmt), w4 = c.fmt === "int4";
-      p.block({ key: "chip-" + chip.key, x, y, z: 0, w: 200, d: 200, h: 18, tone: "ink", label: [chip.name + " · " + chip.arch], fs: 12, sig: "c" + c.vendor + i });
+      p.sprite({ key: "chip-" + chip.key, kind: "chip", x, y, z: 0, w: 200, d: 200, h: 18, tone: "ink", label: [chip.name + " · " + chip.arch], labelAt: "face", fs: 12, sig: "c" + c.vendor + i });
       for (let k = 0; k < 4; k += 1) {
         const tx = x + 16 + (k % 2) * 88, ty = y + 16 + Math.floor(k / 2) * 88;
         p.block({ key: `mu${i}-${k}`, x: tx, y: ty, z: 18, w: 80, d: 80, h: ok && !w4 ? 26 : 10, tone: !ok ? "stop" : w4 ? "work" : c.fmt === "fp16" ? "base" : "pass", icon: "matrix", sig: "mu" + c.fmt + c.vendor + i + ok });
       }
-      p.block({ key: "hbm" + i, x: x - 80, y: y + 60, z: 0, w: 40, d: 80, h: 30, tone: "kv", top: "HBM", fs: 11, sig: "hbm" });
+      p.sprite({ key: "hbm" + i, kind: "hbm", x: x - 80, y: y + 60, z: 0, w: 40, d: 80, h: 30, tone: "kv", top: "HBM", fs: 11, sig: "hbm" });
       const feed = [[x - 40, y + 100, 24], [x + 100, y + 100, 46]];
       p.wire({ key: "feed" + i, path: feed, state: ok ? "flow" : "stop", sig: "fd" + ok });
       p.flow({ path: feed, tone: ok ? (w4 ? "work" : "pass") : "stop", count: 3, period: ok && !w4 && c.fmt !== "fp16" ? 900 : 1700 });
@@ -357,15 +359,16 @@
   function drawEval(p, c) {
     const f = info(c), n = p.narrow;
     const base = { x: 0, y: 0 }, cand = { x: 0, y: 160 }, h = n ? { x: 200, y: 40 } : { x: 200, y: 40 }, ab = n ? { x: 160, y: 320 } : { x: 400, y: 80 };
+    // The harness and the A/B endpoint run on servers; the two models keep flat tiles for their names.
     p.block({ key: "base-m", ...base, z: 0, w: 120, d: 80, h: 32, tone: "ink", icon: "chip", label: ["FP16 baseline"], fs: 12, sig: "bm" });
     p.block({ key: "cand-m", ...cand, z: 0, w: 120, d: 80, h: 32, tone: c.fmt === "fp16" ? "ghost" : "weights", icon: "chip", label: [f.short + " candidate"], fs: 12, sig: "cm" + c.fmt + c.vendor });
-    p.block({ key: "harness", ...h, z: 0, w: 120, d: 160, h: 44, tone: "active", icon: "gauge", top: "Eval harness", fs: 12, sig: "h" });
-    p.block({ key: "ab", ...ab, z: 0, w: 120, d: 120, h: 30, tone: "pass", icon: "server", top: "A/B test", fs: 12, sig: "ab" });
+    p.sprite({ key: "harness", kind: "server", ...h, z: 0, w: 120, d: 160, h: 44, tone: "active", state: "busy", top: "Eval harness", fs: 12, sig: "h" });
+    p.sprite({ key: "ab", kind: "server", ...ab, z: 0, w: 120, d: 120, h: 30, tone: "pass", top: "A/B test", fs: 12, sig: "ab" });
     const p1 = [[120, 40, 16], [h.x, h.y + 40, 22]], p2 = [[120, 200, 16], [h.x, h.y + 120, 22]], p3 = [[h.x + 120, h.y + 80, 22], [ab.x, ab.y + 60, 15]];
     p.wire({ key: "e1", path: p1, state: "flow" }); p.wire({ key: "e2", path: p2, state: "flow" }); p.wire({ key: "e3", path: p3, state: "kv" });
     p.flow({ path: p1, tone: "ink", count: 2, period: 1500 }); p.flow({ path: p2, tone: "weights", count: 2, period: 1500 }); p.flow({ path: p3, tone: "kv", count: 2, period: 1800 });
-    p.person({ key: "u1", x: ab.x + 160, y: ab.y + 20, tone: "kv" });
-    p.person({ key: "u2", x: ab.x + 160, y: ab.y + 100, tone: "pass" });
+    p.sprite({ key: "u1", kind: "person", x: ab.x + 160, y: ab.y, tone: "kv", sig: "u1" });
+    p.sprite({ key: "u2", kind: "person", x: ab.x + 160, y: ab.y + 80, tone: "pass", sig: "u2" });
     const tab = { fp16: ["FP16", "69.1"], fp8: ["FP8", "68.5 (−0.87%)"], int4: ["INT4 AWQ", "68.4 (−1.01%)"] };
     const kept = { fp16: 100, fp8: 99.1, int4: 99 }[c.fmt];
     const rows = c.fmt === "fp4"
@@ -383,9 +386,9 @@
     const ck = { x: 0, y: 80 }, tl = n ? { x: 160, y: 0 } : { x: 200, y: 0 }, en = n ? { x: 320, y: 0 } : { x: 400, y: 0 }, lc = n ? { x: 160, y: 200 } : { x: 200, y: 200 }, vl = n ? { x: 320, y: 200 } : { x: 400, y: 200 };
     p.block({ key: "hf", ...ck, z: 0, w: 120, d: 80, h: 30, tone: "ink", icon: "db", label: ["Checkpoint"], fs: 12, sig: "hf" });
     p.block({ key: "tool", ...tl, z: 0, w: 120, d: 120, h: 40, tone: "active", icon: "gear", label: [amd ? "AMD Quark" : "Model Optimizer"], fs: 12, sig: "tl" + c.vendor });
-    p.block({ key: "engine", ...en, z: 0, w: 120, d: 120, h: 40, tone: "pass", icon: "server", label: [amd ? "vLLM / SGLang" : "TensorRT-LLM"], fs: 12, sig: "en" + c.vendor });
+    p.sprite({ key: "engine", kind: "server", ...en, z: 0, w: 120, d: 120, h: 40, tone: "pass", label: [amd ? "vLLM / SGLang" : "TensorRT-LLM"], labelAt: "face", fs: 12, sig: "en" + c.vendor });
     p.block({ key: "llmc", ...lc, z: 0, w: 120, d: 120, h: 34, tone: "work", icon: "gear", label: ["LLM Compressor"], fs: 12, sig: "lc" });
-    p.block({ key: "vllm", ...vl, z: 0, w: 120, d: 120, h: 34, tone: "pass", icon: "server", label: ["vLLM"], fs: 12, sig: "vl" });
+    p.sprite({ key: "vllm", kind: "server", ...vl, z: 0, w: 120, d: 120, h: 34, tone: "pass", label: ["vLLM"], labelAt: "face", fs: 12, sig: "vl" });
     const a = [[ck.x + 120, ck.y + 30, 15], [tl.x, tl.y + 60, 20]], b = [[tl.x + 120, tl.y + 60, 20], [en.x, en.y + 60, 20]];
     const d = [[ck.x + 120, ck.y + 50, 15], [lc.x, lc.y + 60, 17]], e = [[lc.x + 120, lc.y + 60, 17], [vl.x, vl.y + 60, 17]];
     [["ta", a], ["tb", b], ["td", d], ["te", e]].forEach(([key, path]) => { p.wire({ key, path, state: "flow" }); p.flow({ path, tone: key === "td" || key === "te" ? "work" : "weights", count: 2, period: 1600 }); });

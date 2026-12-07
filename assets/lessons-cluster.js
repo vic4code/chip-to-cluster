@@ -62,6 +62,8 @@
     const [ox, oy] = origin(p, side, "package");
     const s = side;
     const B = (o) => p.block({ ...o, x: ox + o.x, y: oy + o.y });
+    // HBM stacks are real parts: drawn as stacked-memory sprites on the substrate.
+    const M = (o) => p.sprite({ ...o, kind: "hbm", x: ox + o.x, y: oy + o.y });
     B({ key: s + "-sub", x: 0, y: 0, z: 0, w: 400, d: 320, h: 14, tone: "base", sig: s + "sub" + step });
     if (step === 0 && side === "left") {
       B({ key: s + "-die0", x: 120, y: 60, z: 14, w: 160, d: 200, h: 20, tone: "ink", top: "GH100", fs: 12, sig: "gh100" });
@@ -69,7 +71,7 @@
       for (let i = 0; i < 6; i += 1) {
         const col = i < 3 ? 0 : 1;
         const ghost = i === 5;
-        B({ key: s + "-hbm" + i, x: col ? 300 : 40, y: 50 + (i % 3) * 76, z: 14, w: 60, d: 64, h: 24, tone: ghost ? "ghost" : "kv", top: ghost ? "off" : "16GB", fs: 10.5, sig: "h100hbm" + i });
+        (ghost ? B : M)({ key: s + "-hbm" + i, x: col ? 300 : 40, y: 50 + (i % 3) * 76, z: 14, w: 60, d: 64, h: 24, tone: ghost ? "ghost" : "kv", top: ghost ? "off" : "16GB", fs: 10.5, sig: "h100hbm" + i });
       }
     }
     if (step === 0 && side === "right") {
@@ -79,14 +81,14 @@
         for (let j = 0; j < 2; j += 1) B({ key: s + "-xcd" + i + j, x: ix + 6 + j * 38, y: iy + 8, z: 22, w: 34, d: 76, h: 16, tone: "ink", sig: "xcd3" + i + j });
       }
       for (let i = 0; i < 8; i += 1) {
-        B({ key: s + "-hbm" + i, x: i < 4 ? 30 : 316, y: 40 + (i % 4) * 62, z: 14, w: 54, d: 54, h: 24, tone: "kv", top: "24GB", fs: 10.5, sig: "mi300hbm" + i });
+        M({ key: s + "-hbm" + i, x: i < 4 ? 30 : 316, y: 40 + (i % 4) * 62, z: 14, w: 54, d: 54, h: 24, tone: "kv", top: "24GB", fs: 10.5, sig: "mi300hbm" + i });
       }
     }
     if (step === 1 && side === "left") {
       for (let j = 0; j < 2; j += 1) B({ key: s + "-die" + j, x: 104 + j * 104, y: 50, z: 14, w: 88, d: 220, h: 20, tone: "ink", top: "die " + j, fs: 11, sig: "b200die" + j });
       B({ key: s + "-hbi", x: 192, y: 110, z: 14, w: 16, d: 100, h: 12, tone: "pass", sig: "nvhbi" });
       for (let i = 0; i < 8; i += 1) {
-        B({ key: s + "-hbm" + i, x: i < 4 ? 30 : 316, y: 40 + (i % 4) * 62, z: 14, w: 54, d: 54, h: 24, tone: "kv", top: "24GB", fs: 10.5, sig: "b200hbm" + i });
+        M({ key: s + "-hbm" + i, x: i < 4 ? 30 : 316, y: 40 + (i % 4) * 62, z: 14, w: 54, d: 54, h: 24, tone: "kv", top: "24GB", fs: 10.5, sig: "b200hbm" + i });
       }
     }
     if (step === 1 && side === "right") {
@@ -96,7 +98,7 @@
         for (let j = 0; j < 4; j += 1) B({ key: s + "-xcd" + i + j, x: ix + 8, y: 58 + j * 52, z: 22, w: 68, d: 46, h: 16, tone: "ink", top: "XCD", fs: 9.5, sig: "xcd4" + i + j });
       }
       for (let i = 0; i < 8; i += 1) {
-        B({ key: s + "-hbm" + i, x: i < 4 ? 30 : 316, y: 40 + (i % 4) * 62, z: 14, w: 54, d: 54, h: 30, tone: "kv", top: "36GB", fs: 10.5, sig: "mi355hbm" + i });
+        M({ key: s + "-hbm" + i, x: i < 4 ? 30 : 316, y: 40 + (i % 4) * 62, z: 14, w: 54, d: 54, h: 30, tone: "kv", top: "36GB", fs: 10.5, sig: "mi355hbm" + i });
       }
     }
   }
@@ -108,7 +110,7 @@
     for (let i = 0; i < 8; i += 1) {
       const gx = ox + 30 + (i % 4) * 92, gy = oy + (i < 4 ? 30 : 220);
       spots.push([gx + 32, gy + 32]);
-      p.block({ key: side + "-gpu" + i, x: gx, y: gy, z: 14, w: 64, d: 64, h: 26, tone: "active", top: "GPU" + i, fs: 10.5, sig: side + "g" + i });
+      p.sprite({ key: side + "-gpu" + i, kind: "chip", x: gx, y: gy, z: 14, w: 64, d: 64, h: 26, tone: "active", state: "busy", top: "GPU" + i, fs: 10.5, sig: side + "g" + i });
     }
     if (side === "left") {
       p.block({ key: "nvswitch", x: ox + 60, y: oy + 128, z: 14, w: 280, d: 64, h: 22, tone: "pass", top: "NVSwitch", fs: 12, sig: "nvs" });
@@ -128,11 +130,19 @@
     const slabs = side === "left"
       ? [["Compute trays", "active"], ["9 NVLink switch trays", "pass"], ["Compute trays", "active"]]
       : [["Compute trays", "active"], ["Scale-up switches", "pass"], ["Compute trays", "active"]];
+    // Each group is a stack of real trays: compute trays as servers, switch trays as switches.
+    // One tray per group carries the group's name on its front face.
     let z = 10;
     slabs.forEach(([label, tone], i) => {
-      const h = tone === "pass" ? 56 : 96;
-      p.block({ key: side + "-slab" + i, x: ox - 20, y: oy + 20, z, w: 160, d: 120, h, tone, label: [label], fs: 11, sig: side + label + i });
-      z += h + 6;
+      // Phones draw each group as one tall tray: their larger labels need the whole face.
+      const sw = tone === "pass", n = p.compact ? 1 : sw ? 2 : 3;
+      for (let k = 0; k < n; k += 1) {
+        // The named tray is taller so its two-line face label fits without growing into the next tray.
+        const named = k === (sw || p.compact ? 0 : 1), th = p.compact ? 96 : named ? 64 : sw ? 20 : 28;
+        p.sprite({ key: side + "-slab" + i + (k ? "-" + k : ""), kind: sw ? "switch" : "server", x: ox - 20, y: oy + 20, z, w: 160, d: 120, h: th, tone, state: sw ? undefined : "busy", label: named ? [label] : undefined, labelAt: "face", fs: 11, sig: side + label + i + k });
+        z += th;
+      }
+      z += p.compact ? 24 : 6;
     });
   }
 
@@ -311,7 +321,7 @@
       const F = drawCluster(p, c);
       if (c.step === 0) {
         p.travel({ path: [mid(F.laptop, 12), [F.login[0] + 40, F.laptop[1] + 20, 12], [F.login[0] + 40, F.login[1] + 80, 12], mid(F.login, 56), mid(F.ctld, 72)], tone: "work", label: "job", duration: 1300, keep: false, r: 13 });
-        p.pill({ key: "s-p", at: mid(F.laptop, 24), dx: p.narrow ? 0 : -30, dy: p.narrow ? -80 : -70, anchor: p.narrow ? "middle" : "end", text: ["sbatch train.sh", "2 nodes × 8 GPUs"], tone: "dark", fs: 12, sig: "sub" });
+        p.pill({ key: "s-p", at: mid(F.laptop, 24), dx: p.narrow ? 0 : -60, dy: p.narrow ? -80 : -130, anchor: "middle", text: ["sbatch train.sh", "2 nodes × 8 GPUs"], tone: "dark", fs: 12, sig: "sub" });
       }
       if (c.step === 1) {
         p.travel({ path: [mid(F.ctld, 40), mid(F.A, 56), mid(F.B, 56)], tone: "pass", label: "alloc", duration: 1000, keep: false, r: 14 });
