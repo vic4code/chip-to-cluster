@@ -267,7 +267,7 @@
       5: [G.kv, [int(m.blocks) + " blocks × 8 MiB", "not contiguous"], "kv"],
       6: [G.kv, [int(m.sharedBlocks) + " blocks reused", "skip " + int(m.reused) + " tokens"], "pass"],
       7: [G.user, ["Token by token", "first ≈ " + msText(m.ttftWarm)], "pass"],
-      8: [G.gpu, ["TTFT " + msText(m.ttftNaive) + " → " + msText(m.ttftWarm)], "pass"],
+      8: [G.user, ["TTFT " + msText(m.ttftNaive) + " → " + msText(m.ttftWarm)], "pass"],
     }[s];
     if (callout) {
       const [obj, text, t] = callout;
@@ -686,7 +686,7 @@
       strip: put("tray", -20, 110, { w: 320, d: 40, h: 16 }), user: put("person", 80, 290), ghost: put("chip", 120, -300, { w: 120, d: 80, h: 24 }),
     } : {
       drafter: put("chip", -370, 20, { w: 120, d: 80, h: 24 }), target: put("gpu-board", -20, -80), hbm: put("hbm", -290, -170, { w: 80, d: 80, h: 56 }),
-      strip: put("tray", -20, 150, { w: 320, d: 40, h: 16 }), user: put("person", 380, 80), ghost: put("chip", 230, -60, { w: 120, d: 80, h: 24 }),
+      strip: put("tray", -20, 150, { w: 320, d: 40, h: 16 }), user: put("person", 380, 80), ghost: put("chip", -380, 170, { w: 120, d: 80, h: 24 }),
     };
   }
 
@@ -712,7 +712,7 @@
       case 3: return ["This round", [["Drafted", String(k)], ["Accepted", String(m.n), "pass"], ["Rejected at", "#" + (m.n + 1), "stop"], ["+ target's own token", "1"], ["Tokens this pass", String(m.n + 1), "pass"]]];
       case 4: return ["Expected per pass", [["α (acceptance)", pct(m.a)], ["(1 − α^" + (k + 1) + ") ÷ (1 − α)", "= " + x1(m.perPass), "pass"], ["Drafter", m.d.name], ["Drafter cost", m.d.cost]]];
       case 5: return ["When it pays", [["Batch 8 × " + (k + 1), "= 40 tok/pass", "pass"], ["Batch 256 × " + (k + 1), "= 1,280 tok/pass", "stop"], ["Critical batch B*", "≈ " + B_STAR], ["Above B*", "compute-bound"]]];
-      case 6: return ["Status in 2026", [["Medusa", "removed", "stop"], ["vLLM MLP speculator", "removed", "stop"], ["DFlash / DSpark", "vLLM, SGLang, TRT-LLM", "pass"], ["MLPerf DeepSeek-R1", "allowed (v6.0+)", "pass"]]];
+      case 6: return ["Status in 2026", [["Medusa", "removed", "stop"], ["MLP speculator", "removed", "stop"], ["DFlash / DSpark", "all 3 engines", "pass"], ["MLPerf R1 interactive", "allowed", "pass"]]];
       default: return ["Speculation · " + m.d.name, [["α", pct(m.a)], ["Tokens per pass", x1(m.perPass), "pass"], ["TPOT 20 ms →", "≈ " + x1(m.tpot) + " ms", "pass"], ["Output", "same as without", "kv"]]];
     }
   }
@@ -798,7 +798,7 @@
     if (s >= 3) p.flow({ path: [stripTop, topOf(G.user, -24)], tone: "pass", count: 3, period: 1800 });
     if (s === 0) p.flow({ path: [tgtTop, stripTop], tone: "active", count: 1, period: 1800 });
 
-    p.gauge({ key: "g-tpp", at: tgtTop, dx: nar ? 0 : 60, dy: nar ? -80 : -110, label: "Tokens per pass", value: s < 3 ? (s === 0 ? 1 : 0) : s === 3 ? m.n + 1 : m.perPass, max: K + 1, text: s === 0 ? "1" : s < 3 ? "—" : s === 3 ? String(m.n + 1) : x1(m.perPass), tone: s === 0 ? "stop" : "pass", sig: sig("gtpp") });
+    p.gauge({ key: "g-tpp", at: tgtTop, dx: nar ? 0 : 170, dy: nar ? -80 : 30, anchor: nar ? "middle" : "start", label: "Tokens per pass", value: s < 3 ? (s === 0 ? 1 : 0) : s === 3 ? m.n + 1 : m.perPass, max: K + 1, text: s === 0 ? "1" : s < 3 ? "—" : s === 3 ? String(m.n + 1) : x1(m.perPass), tone: s === 0 ? "stop" : "pass", sig: sig("gtpp") });
 
     const words = (from, to) => DRAFT.slice(from, to).join(" ");
     const pill = {
