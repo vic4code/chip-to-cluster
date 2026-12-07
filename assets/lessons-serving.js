@@ -369,42 +369,503 @@
     sources: [SRC.note, SRC.vRel, SRC.vDocs, SRC.vPrefix, SRC.vRust, SRC.vRouter, SRC.paged, SRC.sgl, SRC.sglPaper, SRC.trt, SRC.dynamo],
   };
 
-  /* ================================================================== 2 · stub (being built) */
+  /* ================================================================== 2 · Serving at rack scale */
+  // The note's self-check model: 64 layers, 8 KV heads, head_dim 128, FP8 KV (1 byte per value).
+  const KV_RACK = 2 * 64 * 8 * 128 * 1; // 131,072 bytes = 128 KiB per token
+  const LINK_GBS = 50; // GB/s: an illustrative 400 Gb/s RDMA link
+  const RECOMPUTE_RATE = 20000; // tokens/s of prefill (illustrative)
+  const REPLICAS = 8; // prefill/decode replicas behind the router (illustrative)
+  const STACKS = {
+    dynamo: {
+      name: "NVIDIA Dynamo 1.7", short: "Dynamo", router: "KV-aware router",
+      routerNote: "Dynamo's KV-aware router (written in Rust) scores every worker by how much of the prompt it already caches and how loaded it is; a Global Router can route across several pools, and the queue can be ordered by deadline",
+      scale: "Dynamo's Planner scales the prefill and decode pools separately to meet latency targets (SLA-driven autoscaling).",
+      xfer: "Dynamo moves KV with NIXL, NVIDIA's inference transfer library, over NVLink, RDMA or storage.",
+      tiers: "Dynamo deprecated its own KV Block Manager (KVBM) in 1.5 and stopped shipping it in 1.7: offload now uses each engine's native tiers (vLLM tiered offloading, SGLang HiCache) or LMCache and Mooncake.",
+      ep: "Dynamo runs Wide-EP through the engine underneath (vLLM, SGLang or TensorRT-LLM).",
+      trace: ["dynamo serve graph.yaml  # aggregated: one worker type", "planner.scale(prefill=4, decode=8)  # SLA targets", "nixl.write(kv_blocks, decode_worker)  # NVLink / RDMA", "router.pick(workers, kv_overlap_score, load)", "vllm serve ... --data-parallel-size 32 --enable-expert-parallel --enable-eplb", "kv: engine-native tiers (KVBM deprecated in 1.5, gone in 1.7)", "vllm: elastic EP scale 16 -> 20 GPUs (NIXL EP)", "dynamo: router + planner + NIXL over vLLM / SGLang / TRT-LLM"],
+    },
+    llmd: {
+      name: "llm-d 1.1", short: "llm-d", router: "prefix-aware picker",
+      routerNote: "llm-d's router, built around the Endpoint Picker that moved from the Kubernetes Gateway API Inference Extension into llm-d, scores pods by prefix-cache hits and load; 1.1 adds fairer flow control, cache-aware admission and a highly available router",
+      scale: "llm-d runs on Kubernetes (a CNCF Sandbox project started by Red Hat, Google Cloud, IBM Research, CoreWeave and NVIDIA), so prefill and decode are separate deployments that scale on their own.",
+      xfer: "llm-d uses the engine's KV connector; vLLM's peer-to-peer tier moves KV over RDMA through NIXL, and the router (such as llm-d) decides which peer to pull from.",
+      tiers: "llm-d supports tiered KV offload; in vLLM all offloaded KV flows through host DRAM first, then on to file systems, object storage or peers.",
+      ep: "llm-d's well-lit paths include P/D disaggregation with Wide-EP for large MoE models.",
+      trace: ["kubectl apply -f model-server.yaml  # one pool", "helm install llm-d ... --set prefill.replicas=4,decode.replicas=8", "kv_transfer_config = {'kv_connector': 'NixlConnector'}", "epp.pick(pods, scorers=['prefix-cache', 'load'])", "decode: --data-parallel-size 32 --enable-expert-parallel --enable-eplb", "vllm: TieringOffloadingSpec(cpu_bytes_to_use, secondary_tiers)", "vllm: elastic EP scale 16 -> 20 GPUs (NIXL EP)", "llm-d: gateway + endpoint picker + P/D pools on Kubernetes"],
+    },
+  };
+  const TRAFFIC = {
+    chat: { name: "Chat", lower: "chat", context: 2000, fresh: 2000, shared: 500, what: "the system prompt" },
+    agent: { name: "Agent", lower: "agent", context: 100000, fresh: 2000, shared: 98000, what: "the session's history" },
+  };
+  const DS_STEPS = ["Busy kitchen", "Split P/D", "KV transfer", "KV router", "Wide EP", "KV tiers", "Elastic EP", "Recap"];
+
+  function dsModel(c) {
+    const st = STACKS[c.stack], t = TRAFFIC[c.traffic], s = c.step;
+    const kvFull = t.context * KV_RACK, kvFresh = t.fresh * KV_RACK;
+    const hitAware = t.shared / t.context;
+    // Random routing: the system prompt is warm everywhere; a private session lives on 1 of 8 replicas.
+    const hitRandom = c.traffic === "chat" ? hitAware : hitAware / REPLICAS;
+    const moved = s >= 3 && c.traffic === "agent" ? kvFresh : kvFull;
+    const reloadMs = kvFull / (LINK_GBS * 1e9) * 1000;
+    const recomputeMs = t.context / RECOMPUTE_RATE * 1000;
+    return { st, t, s, kvFull, kvFresh, hitAware, hitRandom, moved, reloadMs, recomputeMs };
+  }
+  const pct = (x) => Math.round(x * 100) + " %";
+
+  // Three views: the cluster (steps 1–4 and the recap), inside the decode rack (wide EP, elastic EP), the KV tiers.
+  const dsView = (s) => (s === 4 || s === 6 ? "rack" : s === 5 ? "tiers" : "cluster");
+  function dsGeo(p) {
+    const n = p.narrow;
+    return n ? {
+      user: put("person", -150, -340), router: put("router", 80, -280), mixed: put("rack", 0, -40),
+      pre: put("rack", -110, -90), dec: put("rack", 110, 40), store: put("storage", -120, 250, { h: 80 }),
+      pool: put("rack", -130, -320), sw: put("switch", 110, -250),
+      chips: [[-140, -60], [100, 0], [-140, 120], [100, 180], [-140, 300]].map(([u, v]) => put("chip", u, v)),
+      tiers: [put("hbm", -120, -320, { w: 80, d: 80, h: 56 }), put("dimm", 110, -200), put("nvme", -110, -60, { w: 80, d: 80, h: 16 }), put("storage", 110, 80, { h: 80 }), put("cloud", -90, 250)],
+    } : {
+      user: put("person", -460, 30), router: put("router", -310, -50), mixed: put("rack", 20, -10),
+      pre: put("rack", -90, -110), dec: put("rack", 150, 40), store: put("storage", 390, 130, { h: 80 }),
+      pool: put("rack", -440, 20), sw: put("switch", -20, -180),
+      chips: [[-250, 70], [-90, 110], [70, 70], [230, 110], [390, 70]].map(([u, v]) => put("chip", u, v)),
+      tiers: [put("hbm", -420, -130, { w: 80, d: 80, h: 56 }), put("dimm", -230, -60), put("nvme", -50, 10, { w: 80, d: 80, h: 16 }), put("storage", 140, 70, { h: 80 }), put("cloud", 360, 150)],
+    };
+  }
+
+  function dsSheet(c, m) {
+    const t = m.t;
+    switch (c.step) {
+      case 0: return ["One mixed pool", [["Prefill", "compute-bound"], ["Decode", "bandwidth-bound"], ["Same GPUs", "they take turns"], ["Long prompt arrives", "streams pause", "stop"]]];
+      case 1: return ["Two pools", [["Prefill pool", "big matrix math"], ["Decode pool", "big batches"], ["Scale", "each on its own", "pass"], ["New cost", "move the KV", "work"]]];
+      case 2: return ["KV hand-off · 64 layers", [["2 × 64 × 8 heads", "× 128 × 1 B (FP8)"], ["Per token", "= 128 KiB"], ["× " + int(t.context) + " tokens", "= " + gib(m.kvFull), "kv"], ["At 50 GB/s", "≈ " + msText(m.reloadMs)]]];
+      case 3: return ["Where to send it", [["Random of " + REPLICAS, pct(m.hitRandom) + " hit", "stop"], ["KV-aware", pct(m.hitAware) + " hit", "pass"], ["KV to move now", gib(m.moved), "kv"], ["Router", m.st.router]]];
+      case 4: return ["Wide EP · DeepSeek-V4.1-Flash", [["Routed experts", "384, top-6"], ["Decode GPUs", "32 (DEP32)"], ["Experts per GPU", "384 ÷ 32 = 12", "kv"], ["EPLB balance", "0.35 → 0.94", "pass"], ["Global KV", "890 B per token"]]];
+      case 5: return ["Reload or recompute?", [["Session KV", gib(m.kvFull)], ["Reload at 50 GB/s", "≈ " + msText(m.reloadMs), "pass"], ["Recompute at 20K tok/s", "≈ " + msText(m.recomputeMs), "stop"], ["Keep it if", "reload < recompute"]]];
+      case 6: return ["Elastic EP · 16 → 20 GB200", [["Restart vLLM", "197 s down", "stop"], ["First Elastic EP", "100 s down"], ["Now, scale up", "0.82 s down", "pass"], ["Now, scale down", "1.96 s down"]]];
+      default: return ["Rack-scale recipe · " + t.name, [["Pools", "prefill + decode"], ["KV moved", gib(m.moved), "kv"], ["Prefix hit", pct(m.hitAware), "pass"], ["Decode", "Wide EP, 12 experts/GPU"], ["Idle KV", "G2 → G4, not deleted"]]];
+    }
+  }
+
+  const dsSteps = [
+    {
+      name: "Busy kitchen", tag: "Problem",
+      title: "One pool of GPUs doing both jobs makes every stream stutter",
+      copy: (c) => `Back to the restaurant, now a chain. Reading a long order (prefill) and plating course after course (decode) are different jobs: prefill is heavy math on the whole prompt at once, decode is one token per user and limited by memory bandwidth. When the same GPUs do both, every long prompt that arrives makes all the running token streams pause. With ${TRAFFIC[c.traffic].lower} traffic that happens ${c.traffic === "agent" ? "on almost every turn, because agent prompts are long" : "less often, but a burst of long prompts still shows up as stutter"}.`,
+      note: ["Builds on", "The previous lesson's chunked prefill softens this inside one engine. This lesson splits the two jobs across machines, which is how large deployments run in 2026."],
+    },
+    {
+      name: "Split P/D", tag: "Technique",
+      title: "Prefill and decode run on separate GPU pools that scale on their own",
+      copy: (c) => `Prefill/decode disaggregation gives each job its own pool: the prefill pool is sized for compute, the decode pool for memory bandwidth and huge batches, and each pool grows or shrinks with its own load. DistServe framed the goal as goodput (requests per second that meet the latency target); Splitwise made the same split. ${STACKS[c.stack].scale} vLLM can also split off the encoder for multimodal models (E/P/D), and SGLang 0.5.21 can switch a machine between prefill and decode without a restart.`,
+      note: ["Interview line", "P/D split fixes interference and lets each pool be tuned; the price is moving the KV cache between pools on every request."],
+    },
+    {
+      name: "KV transfer", tag: "Data path",
+      title: "The prefill pool ships the prompt's KV cache to a decode GPU",
+      copy: (c) => { const m = dsModel(c); return `The decode GPU cannot start until it holds the KV cache that prefill just computed. For a model with 64 layers, 8 KV heads and head_dim 128 in FP8, that is 2 × 64 × 8 × 128 × 1 B = 128 KiB per token, so a ${int(m.t.context)}-token ${m.t.lower} context is ${gib(m.kvFull)}: about ${msText(m.reloadMs)} on a 50 GB/s link. ${m.st.xfer} Mooncake's Transfer Engine (RDMA, NVLink, NVMe-oF, CXL) is the other common choice and is built into vLLM, SGLang, TensorRT-LLM, LMDeploy and Dynamo.`; },
+      note: ["Illustrative + vendor-reported", "The 50 GB/s link and the 64-layer model are illustrative. vLLM reports that pushing KV with NIXL in one scatter-gather region lifted a GB300 8P1D setup from 141K to 440K tokens/s per GPU (vendor-reported): the hand-off is worth engineering."],
+    },
+    {
+      name: "KV router", tag: "Technique",
+      title: "A KV-aware router sends each request to the worker that already holds its prefix",
+      copy: (c) => { const m = dsModel(c); return `With ${REPLICAS} replicas, a random or least-loaded choice finds the cached prefix only by luck. ${m.st.routerNote}. SGLang's own sgl-router (Rust) does the same for SGLang fleets. ${c.traffic === "agent" ? `For an agent the session's ${int(m.t.shared)}-token history lives on one replica, so the hit rate jumps from about ${pct(m.hitRandom)} to ${pct(m.hitAware)}, and only the ${int(m.t.fresh)} new tokens (${gib(m.kvFresh)}) need prefill and transfer.` : `For chat the shared part is the system prompt, which every replica already caches, so routing barely changes the ${pct(m.hitAware)} hit rate: KV-aware routing pays off for agents and long sessions.`}`; },
+      note: ["Illustrative", "8 replicas, 2,000 new tokens per turn and the hit rates are teaching numbers computed from those token counts."],
+    },
+    {
+      name: "Wide EP", tag: "Technique",
+      title: "Wide expert parallelism spreads a MoE model's experts across a 72-GPU rack",
+      copy: (c) => `A mixture-of-experts model sends each token to only a few of its experts. Wide EP gives each GPU just a handful: DeepSeek-V4.1-Flash has 384 routed experts and picks 6 per token, so decoding across 32 GPUs of a GB300 NVL72 rack (DEP32) leaves 12 experts per GPU and room for very large batches. Tokens hop to their experts and back over NVLink through all-to-all kernels such as DeepEP, and EPLB moves busy experts so no GPU becomes the straggler. ${STACKS[c.stack].ep}`,
+      note: ["Vendor-reported", "vLLM: on one GB300 NVL72 rack with P/D and Wide-EP, DeepSeek-V4.1-Flash on AgentX reached 954K tokens/s per GPU at a P90 of 196 tokens/s per user; AgentX counts cached input, uncached input and output tokens, so do not compare it with chat benchmarks. EPLB raised expert balance from 0.35 to 0.94. SGLang reports matching or beating DeepSeek's own engine on its benchmark."],
+    },
+    {
+      name: "KV tiers", tag: "Memory",
+      title: "Idle KV moves down the tiers, G1 HBM → G2 DRAM → G3 SSD → G3.5 → G4",
+      copy: (c) => { const m = dsModel(c); return `HBM (G1) holds the KV in use. When a session goes quiet${c.traffic === "agent" ? ", as an agent does while a tool runs," : ""} its blocks drop to CPU DRAM (G2), then local SSD (G3), rack-level flash on Ethernet (G3.5, NVIDIA's announced CMX on BlueField-4) and shared file or object storage (G4). Bringing ${gib(m.kvFull)} back at 50 GB/s takes about ${msText(m.reloadMs)}; recomputing ${int(m.t.context)} tokens at 20,000 tokens/s takes about ${msText(m.recomputeMs)}. ${m.st.tiers}`; },
+      note: ["Rule", "Recomputing costs GPU compute; reloading costs bandwidth. Keep the KV whenever reloading is faster than recomputing. Link speed and prefill rate here are illustrative; G3.5 is announced, shipping not confirmed by the note."],
+    },
+    {
+      name: "Elastic EP", tag: "Resilience",
+      title: "Elastic EP adds or removes GPUs without stopping the service",
+      copy: () => "A wide-EP decode group is one big machine: if a GPU fails or traffic grows, the old fix was to restart with a new GPU count. vLLM's Elastic EP prepares joining GPUs in the background (start workers, copy weights over NVLink or RDMA, capture CUDA graphs), then pauses the schedulers for a short commit. NIXL EP adds or removes ranks in place, so existing GPUs keep their CUDA graphs, and EPLB then spreads experts onto the newcomers.",
+      note: ["Vendor-reported", "vLLM on DeepSeek V4 Pro, GB200: a restart from 16 to 20 GPUs stopped serving for 197 s; the first Elastic EP paused 100 s; the new design pauses 0.82 s scaling up and 1.96 s scaling back to 16."],
+    },
+    {
+      name: "Recap", tag: "Recap",
+      title: (c) => `${STACKS[c.stack].short}, ${TRAFFIC[c.traffic].lower}: split the jobs, route by cache, spread the experts, tier the KV`,
+      copy: (c) => { const m = dsModel(c); return `Prefill and decode get their own pools; KV crosses between them over NIXL or Mooncake (${gib(m.moved)} per ${m.t.lower} request here); a KV-aware router keeps sessions on the worker that holds their prefix (${pct(m.hitAware)} hit); wide EP spreads 384 experts over 32 GPUs; idle KV slides down G1 → G4 instead of being thrown away; Elastic EP resizes the group in about a second. Click any object to revisit its step.`; },
+      note: ["Reading benchmarks", "Workloads (chat, agent, long context) are not comparable; read throughput together with per-user speed; ask for a reproducible setup for every vendor-reported number."],
+    },
+  ];
+
+  function dsDraw(p, c) {
+    const m = dsModel(c), G = dsGeo(p), s = c.step, st = m.st, t = m.t;
+    const nar = p.narrow, view = dsView(s), recap = s === 7;
+    const sig = (k) => [k, s, c.stack, c.traffic].join("|");
+    const link = (n) => (recap ? n : undefined);
+
+    if (view === "cluster") {
+      const split = s >= 1;
+      const routerOn = s >= 3 || recap;
+      const pools = split ? [G.pre, G.dec] : [G.mixed];
+      const front = routerOn ? topOf(G.router, 4) : topOf(G.user, -24);
+      quiet(p.wire({ key: "w-user", path: [topOf(G.user, -24), topOf(G.router, 4)], state: routerOn ? "flow" : "idle", sig: "wu" + routerOn }));
+      if (split) {
+        quiet(p.wire({ key: "w-in", path: [front, topOf(G.pre, -40)], state: "flow", sig: "wi" + routerOn }));
+        quiet(p.wire({ key: "w-pd", path: [topOf(G.pre, -20), topOf(G.dec, -20)], state: s === 2 || recap ? "kv" : "idle", width: "wide", sig: "wpd" + (s === 2 || recap) }));
+        quiet(p.wire({ key: "w-out", path: [topOf(G.dec, -60), front], state: "soft", sig: "wo" + routerOn }));
+      } else quiet(p.wire({ key: "w-in", path: [front, topOf(G.mixed, -40)], state: "flow", sig: "wi0" }));
+      if (recap) quiet(p.wire({ key: "w-tier", path: [topOf(G.dec, -100), topOf(G.store, -20)], state: "kv", sig: "wt" }));
+      const items = [{ ...G.user, draw: () => p.sprite({ key: "user", kind: "person", ...G.user, tone: s === 0 ? "kv" : "base", label: "User", fs: 13, sig: sig("user") }) }];
+      items.push({ ...G.router, draw: () => p.sprite({ key: "router", kind: "router", ...G.router, tone: s === 3 ? "work" : recap ? "pass" : "base", dim: !routerOn, label: routerOn ? st.short + " router" : "Gateway", fs: 13, link: link(4), sig: sig("router") }) });
+      if (split) {
+        items.push({ ...G.pre, draw: () => p.sprite({ key: "pre", kind: "rack", ...G.pre, tone: s === 1 ? "active" : recap ? "pass" : "base", state: "busy", label: ["Prefill", "pool"], fs: 13, link: link(2), sig: sig("pre") }) });
+        items.push({ ...G.dec, draw: () => p.sprite({ key: "dec", kind: "rack", ...G.dec, tone: s === 1 || s === 2 ? "kv" : recap ? "pass" : "base", state: "busy", label: ["Decode", "pool"], fs: 13, link: recap ? 5 : undefined, sig: sig("dec") }) });
+      } else items.push({ ...G.mixed, draw: () => p.sprite({ key: "mixed", kind: "rack", ...G.mixed, tone: "stop", state: "hot", label: ["Mixed", "pool"], fs: 13, sig: sig("mixed") }) });
+      if (recap) items.push({ ...G.store, draw: () => p.sprite({ key: "store", kind: "storage", ...G.store, tone: "kv", label: ["KV", "tiers"], fs: 13, link: 6, sig: sig("store") }) });
+      for (const it of byDepth(items)) it.draw();
+
+      // Traffic.
+      const inPath = [topOf(G.user, -24), ...(routerOn ? [topOf(G.router, 4)] : []), topOf(pools[0], -40)];
+      p.flow({ path: inPath, tone: "active", count: 3, period: 2200 });
+      if (split) {
+        p.flow({ path: [topOf(G.pre, -20), topOf(G.dec, -20)], tone: "kv", count: s === 2 ? 4 : 2, period: 1600 });
+        p.flow({ path: [topOf(G.dec, -60), front, ...(routerOn ? [topOf(G.user, -24)] : [])], tone: "pass", count: 3, period: 2400 });
+      } else {
+        p.flow({ path: [topOf(G.mixed, -60), topOf(G.user, -24)], tone: "pass", count: 2, period: 3200 });
+      }
+      if (s === 3) p.gauge({ key: "g-hit", at: topOf(G.router, 4), dx: nar ? 0 : 20, dy: nar ? 80 : 110, label: "Prefix hit", value: Math.round(m.hitAware * 100), text: pct(m.hitAware), tone: "pass", sig: sig("ghit") });
+      const pdMid = [(G.pre.x + G.dec.x) / 2 + 40, (G.pre.y + G.dec.y) / 2 + 40, 120];
+      const pill = {
+        0: [topOf(G.mixed, -60), [-190, -40], ["Long prompt arrives:", "every stream pauses"], "stop"],
+        1: [topOf(G.pre, -60), [-190, -20], ["Compute-bound,", "sized for math"], "active"],
+        2: [pdMid, [-30, 170], [gib(m.kvFull) + " of KV", "per " + t.lower + " request"], "kv"],
+        3: [topOf(G.router, 4), [-40, -140], [c.traffic === "agent" ? "Session → its warm worker" : "System prompt warm everywhere", st.router], "work"],
+        7: [topOf(G.store, 0), [-40, 120], ["Split · route · spread · tier"], "pass"],
+      }[s];
+      if (pill) p.pill({ key: "p-step", at: pill[0], dx: nar ? 0 : pill[1][0], dy: nar ? (s === 2 || s === 7 ? 90 : -90) : pill[1][1], text: pill[2], tone: pill[3], fs: 13, sig: sig("pill") });
+    }
+
+    if (view === "rack") {
+      const elastic = s === 6;
+      const chips = G.chips.slice(0, elastic ? 5 : 4);
+      const names = elastic ? ["GPU 1", "GPU 2", "GPU 3", "GPU 16", "+4 GPUs"] : ["GPU 1", "GPU 2", "GPU 3", "GPU 32"];
+      const swTop = topOf(G.sw, 2);
+      quiet(p.wire({ key: "w-zoom", path: [topOf(G.pool, -80), swTop], state: "soft", sig: "wz" }));
+      chips.forEach((ch, i) => quiet(p.wire({ key: "w-c" + i, path: [topOf(ch, 4), swTop], state: elastic && i === 4 ? "soft" : "flow", sig: "wc" + i + elastic })));
+      const items = [
+        { ...G.pool, draw: () => p.sprite({ key: "pool", kind: "rack", ...G.pool, tone: "kv", state: "busy", label: ["Decode", "NVL72"], fs: 13, sig: sig("pool") }) },
+        { ...G.sw, draw: () => p.sprite({ key: "sw", kind: "switch", ...G.sw, tone: "work", label: "NVLink", fs: 13, sig: sig("sw") }) },
+      ];
+      chips.forEach((ch, i) => items.push({ ...ch, draw: () => {
+        const joining = elastic && i === 4;
+        p.sprite({ key: "chip" + i, kind: "chip", ...ch, tone: joining ? "pass" : "base", state: joining ? "idle" : "busy", label: names[i], fs: 13, sig: sig("chip" + i) });
+        // Experts on each GPU: 12 per GPU at DEP32; three cubes stand for them (schematic).
+        const tones = joining ? ["ghost", "ghost", "ghost"] : [["kv", "pass", "work"], ["pass", "work", "kv"], ["work", "kv", "pass"], ["kv", "work", "pass"]][i % 4];
+        tones.forEach((tn, j) => quiet(p.block({ key: "ex" + i + j, x: ch.x + 8 + j * 22, y: ch.y + 26, z: ch.h, w: 18, d: 28, h: tn === "ghost" ? 4 : 16, tone: tn, sig: ["ex", i, j, tn].join("|") })));
+      } }));
+      for (const it of byDepth(items)) it.draw();
+      chips.forEach((ch, i) => { if (!(elastic && i === 4)) p.flow({ path: [topOf(ch, 20), swTop, topOf(chips[(i + 2) % chips.length], 20)], tone: i % 2 ? "kv" : "active", count: 2, period: 1600 + i * 200 }); });
+      if (elastic) p.flow({ path: [topOf(chips[0], 20), swTop, topOf(chips[4], 20)], tone: "pass", count: 3, period: 1500 });
+      p.gauge({ key: "g-ep", at: swTop, dx: nar ? 0 : -60, dy: nar ? -70 : -70, anchor: nar ? "middle" : "end", label: elastic ? "Downtime" : "Expert balance", value: elastic ? 4 : 94, text: elastic ? "0.82 s" : "0.94", tone: "pass", sig: sig("gep") });
+      p.pill({ key: "p-step", at: topOf(chips[chips.length - 1], 20), dx: nar ? 0 : -40, dy: nar ? 80 : 110, text: elastic ? ["16 → 20 GPUs", "service keeps running"] : ["12 experts per GPU", "tokens hop all-to-all"], tone: elastic ? "pass" : "kv", fs: 13, sig: sig("pill") });
+    }
+
+    if (view === "tiers") {
+      const T = G.tiers;
+      const meta = [["hbm", "G1 · HBM"], ["dimm", "G2 · DRAM"], ["nvme", "G3 · SSD"], ["storage", "G3.5 · rack flash"], ["cloud", "G4 · shared"]];
+      const pts = T.map((o) => topOf(o, 2));
+      quiet(p.wire({ key: "w-tiers", path: pts, state: "kv", width: "wide", sig: "wt" + c.traffic }));
+      const deepest = c.traffic === "agent" ? 4 : 1;
+      byDepth(T.map((o, i) => ({ ...o, i }))).forEach((o) => {
+        const i = o.i;
+        p.sprite({ key: "tier" + i, kind: meta[i][0], ...T[i], tone: i === 0 ? "active" : i <= deepest ? "kv" : "base", dim: i > deepest, label: meta[i][1], fs: 13, sig: sig("tier" + i) });
+      });
+      p.flow({ path: pts.slice(0, deepest + 1), tone: "kv", count: 3, period: 2400 });
+      p.flow({ path: pts.slice(0, deepest + 1).reverse(), tone: "pass", count: 2, period: 2400 });
+      p.pill({ key: "p-step", at: pts[deepest], dx: nar ? 0 : 0, dy: nar ? 90 : -110, text: c.traffic === "agent" ? ["Idle agent session", "parked, not deleted"] : ["Quiet chat", "drops to DRAM"], tone: "kv", fs: 13, sig: sig("pill") });
+      p.gauge({ key: "g-tier", at: pts[0], dx: nar ? 0 : 40, dy: nar ? -70 : -100, label: "Reload", value: Math.min(100, m.reloadMs / m.recomputeMs * 100), text: msText(m.reloadMs) + " vs " + msText(m.recomputeMs), tone: "pass", sig: sig("gt") });
+    }
+
+    const [title, rows] = dsSheet(c, m);
+    p.card({ key: "sheet", title, rows, corner: "tr", sig: sig("sheet") });
+  }
+
   L["disaggregated-serving"] = {
     id: "disaggregated-serving",
     title: "Serving at rack scale: P/D split, wide EP and KV tiers",
-    goal: "See how prefill and decode pools, expert parallelism and a tiered KV cache serve one model across a 72-GPU rack.",
-    viewBox: "-300 -200 600 400",
-    compactViewBox: "-200 -200 400 400",
-    legend: [["Object", "#356283"]],
-    toggles: [],
-    steps: [
-      { name: "Start", tag: "Setup", title: "This lesson is being built.", copy: "This lesson is under construction." },
-      { name: "Recap", tag: "Recap", title: "Recap.", copy: "Recap of the lesson." },
+    goal: "See how prefill and decode pools, a KV-aware router, expert parallelism and a tiered KV cache serve one model across a 72-GPU rack.",
+    viewBox: "-540 -290 1080 600",
+    compactViewBox: "-300 -460 600 900",
+    legend: [["Prompt / prefill", "#a84028"], ["Router", "#a87a25"], ["KV cache moving", "#356283"], ["Tokens back / reused", "#2e7556"]],
+    toggles: [
+      { id: "stack", label: "Stack", options: [["dynamo", "NVIDIA Dynamo"], ["llmd", "llm-d"]] },
+      { id: "traffic", label: "Traffic", options: [["chat", "Chat"], ["agent", "Agent sessions"]] },
     ],
-    status: (c) => "Draft · step " + (c.step + 1),
-    draw(p, c) { p.sprite({ key: "obj", kind: "rack", x: -40, y: -40, label: c.step ? "Recap" : "Draft", sig: "s" + c.step }); },
-    readouts: (c) => [["Status", "Draft"], ["Step", String(c.step + 1)]],
-    quiz: [],
-    sources: [],
+    steps: dsSteps,
+    status: (c) => `${STACKS[c.stack].name} · ${TRAFFIC[c.traffic].name} · ${DS_STEPS[c.step]}`,
+    draw: dsDraw,
+    readouts(c) {
+      const m = dsModel(c), s = c.step;
+      const pools = ["1 mixed pool", "prefill + decode", "prefill + decode", "prefill + decode", "decode: 32 GPUs, wide EP", "prefill + decode", "16 → 20 GPUs, live", "P/D + wide EP"][s];
+      const moved = s <= 1 ? (s === 0 ? "none (same GPUs)" : "needs a hand-off") : s === 2 ? gib(m.kvFull) + " / request" : gib(m.moved) + " / request";
+      const hit = s < 3 ? "—" : s === 3 ? (c.traffic === "agent" ? pct(m.hitRandom) + " → " + pct(m.hitAware) : pct(m.hitAware)) : pct(m.hitAware);
+      return [
+        ["Pools", pools, s === 0 ? "stop" : "pass"],
+        ["KV moved", moved],
+        ["Prefix hit", hit, s >= 3 ? "pass" : null],
+        ["Router", s >= 3 ? m.st.router : "gateway, no cache view"],
+        ["Idle KV", s >= 5 ? (c.traffic === "agent" ? "parked in G2–G4" : "drops to G2 DRAM") : "evicted from HBM"],
+        ["Stack · traffic", `${m.st.name} · ${m.t.name}, ${int(m.t.context)}-token context (illustrative)`, "log"],
+      ];
+    },
+    quiz: [
+      {
+        q: "What does splitting prefill and decode onto separate GPU pools add that a single pool did not need?",
+        options: ["Moving each request's KV cache from the prefill GPU to the decode GPU", "A second copy of the tokenizer", "Training a draft model"],
+        answer: 0,
+        why: "The decode GPU needs the KV cache prefill just computed, so every request ships it over NVLink or RDMA (NIXL, Mooncake). In return, prefill no longer interrupts decode and each pool scales on its own.",
+      },
+      {
+        q: "An idle agent session holds 12.2 GiB of KV. Reloading it from DRAM takes about 0.26 s; recomputing it takes about 5 s. What should the engine do while the agent waits on a tool?",
+        options: ["Delete the KV and recompute it later", "Move it down to G2 DRAM (or lower) and reload it on the next turn", "Keep it in HBM no matter what"],
+        answer: 1,
+        why: "Reloading is cheaper than recomputing, so parking the KV in a lower tier frees HBM for active users and still saves the prefill. Keeping it in HBM wastes the scarcest memory.",
+      },
+    ],
+    sources: [SRC.note, SRC.distserve, SRC.splitwise, SRC.dynamo, SRC.nixl, SRC.llmd, SRC.gie, SRC.mooncake, SRC.mooncakePaper, SRC.lmcache, SRC.vTiered, SRC.cmx, SRC.vWideEp, SRC.sglDeep, SRC.deepep, SRC.nvl72, SRC.vElastic, SRC.agentx],
   };
+
+  /* ================================================================== 3 · Speculative decoding */
+  const K = 4; // draft tokens per round (illustrative)
+  const ALPHA = { low: 0.5, mid: 0.7, high: 0.9 }; // per-token acceptance (illustrative)
+  const ROUND = { low: 1, mid: 2, high: 3 }; // drafts accepted in the example round, near the expected value
+  const CONTEXT = ["The", "cat", "sat"];
+  const DRAFT = ["on", "the", "mat", "today"];
+  const FIX = { low: "a", mid: "sofa", high: "." }; // the target's own token where the draft is rejected
+  const DRAFTERS = {
+    eagle3: {
+      name: "EAGLE-3", kind: "chip", label: "EAGLE-3",
+      how: "EAGLE-3 is a small draft head trained on features from several layers of the target model, so it guesses what the big model is about to say.",
+      cost: "one tiny forward pass of the head per draft token",
+      trace: "speculative_config = {'method': 'eagle3', 'model': draft_head, 'num_speculative_tokens': 4}",
+    },
+    mtp: {
+      name: "MTP", kind: "chip", label: "MTP heads",
+      how: "MTP uses the model's own multi-token prediction heads (DeepSeek-V3 onward) as the drafter: nothing extra to train or download.",
+      cost: "the model's built-in prediction heads",
+      trace: "speculative_config = {'method': 'mtp', 'num_speculative_tokens': 4}",
+    },
+    suffix: {
+      name: "n-gram / suffix", kind: "database", label: "Suffix tree",
+      how: "n-gram and suffix decoding use no model at all: they look up spans that already appeared in the prompt or the output and propose what followed them, which works very well for code edits and agents that repeat text. vLLM 0.34 moved suffix decoding onto the GPU, 1.05–1.33× faster than its old implementation (vendor-reported).",
+      cost: "a lookup, no neural network",
+      trace: "speculative_config = {'method': 'suffix', 'num_speculative_tokens': 4}",
+    },
+    dflash: {
+      name: "DFlash / DSpark", kind: "chip", label: "DFlash/DSpark",
+      how: "DFlash drafts a whole block at once with block diffusion; DSpark drafts semi-autoregressively and schedules verification by confidence. Both arrived in 2026 and vLLM, SGLang and TensorRT-LLM all support them; vLLM's DeepSeek-V4.1-Flash run verifies one token plus five DSpark draft tokens per step.",
+      cost: "one parallel draft pass for the block",
+      trace: "speculative_config = {'method': 'dflash', 'num_speculative_tokens': 4}",
+    },
+  };
+  const SD_STEPS = ["One at a time", "Guess", "Verify", "Accept", "Drafters", "Trade-off", "In 2026", "Recap"];
+  const B_STAR = 312; // the note's illustrative critical batch (5 PFLOP/s, 8 TB/s, FP8 weights)
+
+  function sdModel(c) {
+    const a = ALPHA[c.accept], d = DRAFTERS[c.drafter];
+    const perPass = (1 - a ** (K + 1)) / (1 - a); // expected tokens per target pass
+    const n = ROUND[c.accept];
+    return { a, d, perPass, n, fix: FIX[c.accept], tpot: 20 / perPass };
+  }
+  const x1 = (v) => v.toFixed(1);
+
+  function sdGeo(p) {
+    return p.narrow ? {
+      drafter: put("chip", -110, -300, { w: 120, d: 80, h: 24 }), target: put("gpu-board", 60, -110), hbm: put("hbm", -170, -90, { w: 80, d: 80, h: 56 }),
+      strip: put("tray", -20, 110, { w: 320, d: 40, h: 16 }), user: put("person", 80, 290), ghost: put("chip", 120, -300, { w: 120, d: 80, h: 24 }),
+    } : {
+      drafter: put("chip", -370, 20, { w: 120, d: 80, h: 24 }), target: put("gpu-board", -20, -80), hbm: put("hbm", -290, -170, { w: 80, d: 80, h: 56 }),
+      strip: put("tray", -20, 150, { w: 320, d: 40, h: 16 }), user: put("person", 380, 80), ghost: put("chip", 230, -60, { w: 120, d: 80, h: 24 }),
+    };
+  }
+
+  // Token slots on the strip: 3 context tokens, 4 draft tokens, 1 slot for the target's own token.
+  function slotState(c, m, i) {
+    const s = c.step;
+    if (i < 3) return { tone: "ink", h: 12, word: CONTEXT[i] };
+    const j = i - 3;
+    if (s === 0) return j === 0 ? { tone: "active", h: 14, word: "on" } : { tone: "ghost", h: 3 };
+    if (i === 7) return s >= 3 ? { tone: "work", h: 14, word: m.fix } : { tone: "ghost", h: 3 };
+    if (s === 1 || s === 2) return { tone: s === 2 ? "active" : "kv", h: 14, word: DRAFT[j] };
+    if (j < m.n) return { tone: "pass", h: 14, word: DRAFT[j] };
+    if (j === m.n) return { tone: "stop", h: 14, word: DRAFT[j] };
+    return { tone: "ghost", h: 3, word: DRAFT[j] };
+  }
+
+  function sdSheet(c, m) {
+    const k = K;
+    switch (c.step) {
+      case 0: return ["Plain decode", [["Per step", "read all weights"], ["Tokens per read", "1", "stop"], ["Example TPOT", "≈ 20 ms"], ["Limit", "memory bandwidth"]]];
+      case 1: return ["Draft", [["Drafter", m.d.name], ["Guesses", k + " tokens"], ["Cost", m.d.cost], ["Target reads", "0 so far", "pass"]]];
+      case 2: return ["Verify in one pass", [["Positions checked", (k + 1) + " at once"], ["Weights read", "once", "pass"], ["Like a tiny prefill", "parallel"], ["Extra math", "≈ " + (k + 1) + "× per user", "work"]]];
+      case 3: return ["This round", [["Drafted", String(k)], ["Accepted", String(m.n), "pass"], ["Rejected at", "#" + (m.n + 1), "stop"], ["+ target's own token", "1"], ["Tokens this pass", String(m.n + 1), "pass"]]];
+      case 4: return ["Expected per pass", [["α (acceptance)", pct(m.a)], ["(1 − α^" + (k + 1) + ") ÷ (1 − α)", "= " + x1(m.perPass), "pass"], ["Drafter", m.d.name], ["Drafter cost", m.d.cost]]];
+      case 5: return ["When it pays", [["Batch 8 × " + (k + 1), "= 40 tok/pass", "pass"], ["Batch 256 × " + (k + 1), "= 1,280 tok/pass", "stop"], ["Critical batch B*", "≈ " + B_STAR], ["Above B*", "compute-bound"]]];
+      case 6: return ["Status in 2026", [["Medusa", "removed", "stop"], ["vLLM MLP speculator", "removed", "stop"], ["DFlash / DSpark", "vLLM, SGLang, TRT-LLM", "pass"], ["MLPerf DeepSeek-R1", "allowed (v6.0+)", "pass"]]];
+      default: return ["Speculation · " + m.d.name, [["α", pct(m.a)], ["Tokens per pass", x1(m.perPass), "pass"], ["TPOT 20 ms →", "≈ " + x1(m.tpot) + " ms", "pass"], ["Output", "same as without", "kv"]]];
+    }
+  }
+
+  const sdSteps = [
+    {
+      name: "One at a time", tag: "Problem",
+      title: "Plain decode reads every weight just to write one token",
+      copy: () => "Think of a senior editor who must walk to the archive and reread the whole style guide before approving each single word. That is decode: for every new token the GPU streams all the model's weights from HBM, does a little math, and writes one token. The math units mostly wait on memory, so tokens per second is capped by bandwidth, not compute.",
+      note: ["Illustrative", "20 ms per token is a teaching number. The note's formula: tokens/s ceiling ≈ memory bandwidth ÷ bytes read per token."],
+    },
+    {
+      name: "Guess", tag: "Drafter",
+      title: "A cheap drafter guesses the next few tokens",
+      copy: (c) => { const m = sdModel(c); return `Now a junior writer drafts the next ${K} words in seconds: “on the mat today”. The drafter is far cheaper than the big model. ${m.d.how}`; },
+      note: ["Choice", "Use the Drafter toggle to swap EAGLE-3, MTP, n-gram/suffix and DFlash/DSpark. The guess length of 4 is illustrative; engines expose it as num_speculative_tokens."],
+    },
+    {
+      name: "Verify", tag: "Target",
+      title: "The big model checks all the guesses in one forward pass",
+      copy: () => `The target model runs once over the context plus all ${K} draft tokens, the way prefill handles a prompt: it computes its own prediction at each of the ${K + 1} positions in parallel. Because decode was waiting on memory, reading the weights once and doing ${K + 1}× the math costs about the same time as one ordinary step.`,
+      note: ["Why it is nearly free", "At small batch the GPU has spare compute while it waits for weights; verification spends that spare compute instead of extra weight reads."],
+    },
+    {
+      name: "Accept", tag: "Verify",
+      title: "Keep the guesses the model agrees with, fix the first one it does not",
+      copy: (c) => { const m = sdModel(c); return `Going left to right, each draft token is kept while it matches what the target model would have produced (with sampling, a probability test does this so the output distribution stays exactly the same). Here ${m.n} of ${K} are accepted, “${DRAFT[m.n]}” is rejected and replaced by the target's own token “${m.fix}”, and everything after it is thrown away. One pass produced ${m.n + 1} tokens instead of 1, and a pass never produces fewer than 1.`; },
+      note: ["Lossless", "Standard speculative decoding is lossless: the text has the same distribution as without speculation, unless you pick a lossy variant."],
+    },
+    {
+      name: "Drafters", tag: "Technique",
+      title: (c) => `${DRAFTERS[c.drafter].name}: at ${pct(ALPHA[c.accept])} acceptance, about ${x1(sdModel(c).perPass)} tokens per pass`,
+      copy: (c) => { const m = sdModel(c); return `If each guess is accepted with probability α, a round of ${K} drafts yields on average (1 − α^${K + 1}) ÷ (1 − α) tokens: ${x1(m.perPass)} at α = ${m.a}. Acceptance depends on how well the drafter predicts this model on this traffic: repetitive code and agent loops are easy, creative text is hard. ${m.d.how}`; },
+      note: ["Teaching formula", "Assumes every guess is accepted independently with the same probability α; acceptance rates on the toggle are illustrative, not measured for any drafter."],
+    },
+    {
+      name: "Trade-off", tag: "Trade-off",
+      title: "Speculation shines at small batches and fades as the GPU turns compute-bound",
+      copy: () => `Verification multiplies the math per user by about ${K + 1}. With a few users that math was free. With a large batch, the GPU is already near its compute limit: the note's example card (about 5 PFLOP/s, 8 TB/s, FP8 weights) turns compute-bound above a batch of about ${B_STAR}, so 256 users × ${K + 1} positions = 1,280 tokens per pass is well past it, and rejected guesses become wasted work. Interactive, latency-sensitive serving gains most.`,
+      note: ["Formula (illustrative)", "Critical batch B* ≈ (peak FLOP/s ÷ bandwidth) × bytes per parameter ÷ 2 ≈ 625 × 1 ÷ 2 ≈ 312 for the note's example card. KV reads raise the real crossover."],
+    },
+    {
+      name: "In 2026", tag: "Ecosystem",
+      title: "Speculation is standard: new drafters arrived, Medusa left, MLPerf allows it",
+      copy: () => "Medusa was removed in vLLM 0.33 and TensorRT-LLM 1.3, and vLLM's MLP speculator is gone too. DFlash and DSpark are supported in vLLM, SGLang and TensorRT-LLM. MLPerf Inference, from v6.0, officially allows speculative decoding in the DeepSeek-R1 interactive scenario, whose limits are 1.5 s to first token and 15 ms per output token.",
+      note: ["Source", "Releases of vLLM and TensorRT-LLM, and MLCommons' inference rules, as summarised in the course note (checked 2026-12-07)."],
+    },
+    {
+      name: "Recap", tag: "Recap",
+      title: (c) => { const m = sdModel(c); return `${m.d.name} at ${pct(m.a)}: about ${x1(m.perPass)} tokens per weight read, TPOT 20 → ${x1(m.tpot)} ms`; },
+      copy: (c) => { const m = sdModel(c); return `A cheap drafter guesses ${K} tokens; the target model verifies them in one pass; matching guesses are kept, the first miss is replaced by the target's own token, and the output is unchanged. With α = ${m.a} that is about ${x1(m.perPass)} tokens per weight read, so time per token drops from 20 ms to about ${x1(m.tpot)} ms (illustrative, ignoring drafter cost). It pays most at small batches. Click any object to revisit its step.`; },
+      note: ["Interview line", "Speculative decoding trades spare compute for fewer weight reads; its payoff is acceptance rate × how memory-bound you are."],
+    },
+  ];
+
+  function sdDraw(p, c) {
+    const m = sdModel(c), G = sdGeo(p), s = c.step, nar = p.narrow, recap = s === 7;
+    const sig = (k) => [k, s, c.drafter, c.accept].join("|");
+    const link = (n) => (recap ? n : undefined);
+    const draftOn = s >= 1;
+    const tgtTop = topOf(G.target, 4), hbmTop = topOf(G.hbm, 2), stripTop = topOf(G.strip, 8), drTop = topOf(G.drafter, 4);
+
+    quiet(p.wire({ key: "w-w", path: [hbmTop, tgtTop], state: "flow", width: "wide", sig: "ww" }));
+    quiet(p.wire({ key: "w-s", path: [tgtTop, stripTop], state: s === 2 || s === 3 ? "flow" : "idle", sig: "ws" + (s === 2 || s === 3) }));
+    if (draftOn) quiet(p.wire({ key: "w-d", path: [drTop, stripTop], state: s === 1 ? "flow" : "idle", sig: "wd" + (s === 1) }));
+    if (draftOn && (c.drafter === "eagle3" || c.drafter === "mtp")) quiet(p.wire({ key: "w-f", path: [tgtTop, drTop], state: "soft", sig: "wf" + c.drafter }));
+    if (s >= 3) quiet(p.wire({ key: "w-u", path: [stripTop, topOf(G.user, -24)], state: "flow", sig: "wu" }));
+
+    const items = [
+      { ...G.target, draw: () => p.sprite({ key: "target", kind: "gpu-board", ...G.target, tone: s === 0 || s === 2 ? "active" : recap ? "pass" : "base", state: "busy", label: "Target model", fs: 13, link: link(3), sig: sig("target") }) },
+      { ...G.hbm, draw: () => p.sprite({ key: "hbm", kind: "hbm", ...G.hbm, tone: s === 0 ? "work" : "base", label: ["HBM", "weights"], fs: 13, link: link(1), sig: sig("hbm") }) },
+      { ...G.strip, draw: () => drawStrip(p, G.strip, c, m) },
+    ];
+    if (draftOn) items.push({ ...G.drafter, draw: () => p.sprite({ key: "drafter", kind: m.d.kind, ...G.drafter, ...(m.d.kind === "database" ? { h: 50 } : {}), tone: s === 1 || s === 4 ? "kv" : recap ? "pass" : "base", label: m.d.label, fs: 13, link: link(5), sig: sig("drafter") }) });
+    if (s >= 3) items.push({ ...G.user, draw: () => p.sprite({ key: "user", kind: "person", ...G.user, tone: s === 3 ? "pass" : "base", label: "You", fs: 13, sig: sig("user") }) });
+    if (s === 6) items.push({ ...G.ghost, draw: () => p.sprite({ key: "medusa", kind: "chip", ...G.ghost, tone: "stop", dim: true, state: "off", label: "Medusa", fs: 13, sig: sig("medusa") }) });
+    for (const it of byDepth(items)) it.draw();
+
+    // Motion: weights stream in every step; drafts flow to the strip; verified tokens stream to the user.
+    p.flow({ path: [hbmTop, tgtTop], tone: "work", count: 3, period: 1400 });
+    if (s === 1 || s === 4) p.flow({ path: [drTop, stripTop], tone: "kv", count: K, period: 1600 });
+    if (s === 2) p.flow({ path: [tgtTop, stripTop], tone: "active", count: K + 1, period: 1400 });
+    if (s >= 3) p.flow({ path: [stripTop, topOf(G.user, -24)], tone: "pass", count: 3, period: 1800 });
+    if (s === 0) p.flow({ path: [tgtTop, stripTop], tone: "active", count: 1, period: 1800 });
+
+    p.gauge({ key: "g-tpp", at: tgtTop, dx: nar ? 0 : 60, dy: nar ? -80 : -110, label: "Tokens per pass", value: s < 3 ? (s === 0 ? 1 : 0) : s === 3 ? m.n + 1 : m.perPass, max: K + 1, text: s === 0 ? "1" : s < 3 ? "—" : s === 3 ? String(m.n + 1) : x1(m.perPass), tone: s === 0 ? "stop" : "pass", sig: sig("gtpp") });
+
+    const words = (from, to) => DRAFT.slice(from, to).join(" ");
+    const pill = {
+      0: ["1 token: “on”", "stop"],
+      1: ["Draft: “" + words(0, K) + "”", "kv"],
+      2: [(K + 1) + " positions, 1 weight read", "active"],
+      3: ["Kept “" + words(0, m.n) + "” + “" + m.fix + "”", "pass"],
+      4: [m.d.name + " · α " + pct(m.a), "kv"],
+      5: ["Big batch: extra math", "work"],
+      6: ["MLPerf: allowed for R1", "pass"],
+      7: ["≈ " + x1(m.perPass) + " tokens per read", "pass"],
+    }[s];
+    p.pill({ key: "p-step", at: stripTop, dx: nar ? 0 : -60, dy: nar ? 80 : 90, text: pill[0], tone: pill[1], fs: 13, sig: sig("pill") });
+
+    const [title, rows] = sdSheet(c, m);
+    p.card({ key: "sheet", title, rows, corner: "tr", sig: sig("sheet") });
+  }
+
+  function drawStrip(p, t, c, m) {
+    p.block({ key: "strip", ...t, tone: "base", label: "Tokens", fs: 12, link: c.step === 7 ? 4 : undefined, sig: "strip" });
+    for (let i = 0; i < 8; i += 1) {
+      const st = slotState(c, m, i);
+      quiet(p.block({ key: "tk" + i, x: t.x + 6 + i * 39, y: t.y + 6, z: t.h, w: 32, d: 28, h: st.h, tone: st.tone, sig: ["tk", i, st.tone, st.h, st.word].join("|") }));
+    }
+  }
+
   L["speculative-decoding"] = {
     id: "speculative-decoding",
     title: "Speculative decoding: guess cheaply, verify in one pass",
-    goal: "Learn how drafters such as EAGLE-3, MTP and suffix decoding let one weight read produce several tokens.",
-    viewBox: "-300 -200 600 400",
-    compactViewBox: "-200 -200 400 400",
-    legend: [["Object", "#356283"]],
-    toggles: [],
-    steps: [
-      { name: "Start", tag: "Setup", title: "This lesson is being built.", copy: "This lesson is under construction." },
-      { name: "Recap", tag: "Recap", title: "Recap.", copy: "Recap of the lesson." },
+    goal: "Learn how a cheap drafter (EAGLE-3, MTP, suffix decoding, DFlash/DSpark) and one verification pass let a single weight read produce several tokens without changing the output.",
+    viewBox: "-520 -280 1040 580",
+    compactViewBox: "-300 -440 600 860",
+    legend: [["Target pass", "#a84028"], ["Draft tokens", "#356283"], ["Accepted / streamed", "#2e7556"], ["Weights read / target's token", "#a87a25"]],
+    toggles: [
+      { id: "drafter", label: "Drafter", options: [["eagle3", "EAGLE-3"], ["mtp", "MTP"], ["suffix", "n-gram / suffix"], ["dflash", "DFlash / DSpark"]] },
+      { id: "accept", label: "Acceptance (illustrative)", options: [["mid", "70 %"], ["low", "50 %"], ["high", "90 %"]] },
     ],
-    status: (c) => "Draft · step " + (c.step + 1),
-    draw(p, c) { p.sprite({ key: "obj", kind: "chip", x: -40, y: -40, label: c.step ? "Recap" : "Draft", sig: "s" + c.step }); },
-    readouts: (c) => [["Status", "Draft"], ["Step", String(c.step + 1)]],
-    quiz: [],
-    sources: [],
+    steps: sdSteps,
+    status: (c) => `${DRAFTERS[c.drafter].name} · α ${pct(ALPHA[c.accept])} · ${SD_STEPS[c.step]}`,
+    draw: sdDraw,
+    readouts(c) {
+      const m = sdModel(c), s = c.step;
+      const tpp = s === 0 ? "1" : s < 3 ? "—" : s === 3 ? String(m.n + 1) + " this round" : "≈ " + x1(m.perPass) + " expected";
+      return [
+        ["Tokens per pass", tpp, s >= 3 ? "pass" : s === 0 ? "stop" : null],
+        ["Accepted", s < 3 ? (s === 0 ? "— (no drafts)" : "— (not checked yet)") : s === 3 ? m.n + " of " + K + " drafts" : pct(m.a) + " per guess"],
+        ["Drafter", s === 0 ? "none" : m.d.name],
+        ["Time per token", s < 3 ? "≈ 20 ms" : "≈ " + x1(s === 3 ? 20 / (m.n + 1) : m.tpot) + " ms"],
+        ["Output quality", s >= 3 ? "unchanged (lossless)" : "—"],
+        ["Assumptions", `${K} drafts per round, α = ${m.a}, 20 ms base TPOT (illustrative)`, "log"],
+      ];
+    },
+    quiz: [
+      {
+        q: "A drafter proposes 4 tokens and each is accepted with probability 0.7. About how many tokens does one target pass produce on average?",
+        options: ["About 1.4", "About 2.8", "Exactly 5"],
+        answer: 1,
+        why: "(1 − 0.7^5) ÷ (1 − 0.7) ≈ 2.77: the accepted drafts plus the target's own token. 5 needs every guess accepted; a pass never yields fewer than 1.",
+      },
+      {
+        q: "Which drafter needs no extra neural network at all?",
+        options: ["EAGLE-3", "n-gram / suffix decoding", "MTP"],
+        answer: 1,
+        why: "n-gram and suffix decoding look up spans that already appeared in the prompt or output. EAGLE-3 is a trained draft head; MTP uses prediction heads built into the model.",
+      },
+    ],
+    sources: [SRC.note, SRC.eagle3, SRC.dsv3, SRC.vSuffix, SRC.dflash, SRC.dspark, SRC.vWideEp, SRC.vRel, SRC.trt, SRC.mlperf60, SRC.mlRules],
   };
 
   Object.assign(window.SystemsAnatomyMeta, {
@@ -430,14 +891,63 @@
         "All three engines build the same pipeline; defaults and cache structures differ, so measure on your workload.",
       ],
     },
-    "disaggregated-serving": { minutes: 10, level: "Intermediate", metrics: ["Status", "Step"], learn: [["Draft", 0]], ideas: ["Draft.", "Recap."] },
-    "speculative-decoding": { minutes: 10, level: "Intermediate", metrics: ["Status", "Step"], learn: [["Draft", 0]], ideas: ["Draft.", "Recap."] },
+    "disaggregated-serving": {
+      minutes: 14, level: "Advanced",
+      metrics: ["Pools", "KV moved", "Prefix hit"],
+      learn: [
+        ["Why prefill and decode get separate GPU pools", 1],
+        ["How big the KV hand-off is and what moves it (NIXL, Mooncake)", 2],
+        ["What a KV-aware router (Dynamo, llm-d, sgl-router) buys for agents", 3],
+        ["How wide EP spreads a MoE model over an NVL72 rack", 4],
+        ["How KV tiers G1 to G4 and Elastic EP keep the service warm and running", 6],
+      ],
+      ideas: [
+        "Prefill is compute-heavy and decode is bandwidth-heavy; sharing GPUs makes long prompts stall every stream.",
+        "Separate prefill and decode pools remove the interference and scale on their own; the price is moving KV.",
+        "KV hand-off = tokens × 2 × layers × KV heads × head_dim × bytes, shipped over NVLink or RDMA by NIXL or Mooncake.",
+        "A KV-aware router sends a request to the worker that already caches its prefix; agents gain the most.",
+        "Wide EP gives each GPU a few experts (384 ÷ 32 = 12 for DeepSeek-V4.1-Flash) and EPLB keeps them balanced.",
+        "Idle KV slides down G1 HBM → G2 DRAM → G3 SSD → G3.5 → G4 whenever reloading beats recomputing.",
+        "Elastic EP prepares new GPUs in the background and commits in about a second (vendor-reported).",
+        "Split the jobs, route by cache, spread the experts, tier the KV, and resize without restarting.",
+      ],
+    },
+    "speculative-decoding": {
+      minutes: 12, level: "Intermediate",
+      metrics: ["Tokens per pass", "Accepted", "Drafter"],
+      learn: [
+        ["Why plain decode is limited by weight reads", 0],
+        ["How one target pass verifies several guessed tokens", 2],
+        ["Why accepted and rejected tokens leave the output unchanged", 3],
+        ["How EAGLE-3, MTP, suffix decoding and DFlash/DSpark differ", 4],
+        ["When speculation pays off, and what changed in 2026", 6],
+      ],
+      ideas: [
+        "Decode rereads every weight to write one token, so it waits on memory bandwidth.",
+        "A cheap drafter guesses the next few tokens far faster than the big model could.",
+        "The target model checks all guesses in one pass, so the weights are read once for several tokens.",
+        "Guesses are kept up to the first miss, which the target replaces with its own token: never fewer than 1 token, output unchanged.",
+        "Expected tokens per pass = (1 − α^(k+1)) ÷ (1 − α); the drafter decides α on your traffic.",
+        "Verification multiplies the math per user, so speculation fades once a big batch makes the GPU compute-bound.",
+        "Medusa was removed; DFlash and DSpark arrived in all three engines; MLPerf allows speculation for DeepSeek-R1 interactive.",
+        "Speculation trades spare compute for fewer weight reads: payoff = acceptance × how memory-bound you are.",
+      ],
+    },
   });
   Object.assign(lessonTraces, {
     "serving-engines": [0, 1, 2, 3, 4, 5, 6, 7].map((i) => (c) => ENGINES[c.engine].trace[i]).concat([
       (c) => `ttft = route + tokenize + wait + uncached_tokens / prefill_rate  # ${WORK[c.workload].lower}`,
     ]),
-    "disaggregated-serving": ["draft()", "recap()"],
-    "speculative-decoding": ["draft()", "recap()"],
+    "disaggregated-serving": [0, 1, 2, 3, 4, 5, 6, 7].map((i) => (c) => STACKS[c.stack].trace[i]),
+    "speculative-decoding": [
+      "for step in range(n): token = model(context)  # reads all weights each time",
+      (c) => DRAFTERS[c.drafter].trace,
+      "logits = target(context + drafts)  # one pass, k + 1 positions",
+      (c) => `n_accepted = ${ROUND[c.accept]}; context += drafts[:n_accepted] + [target_token]`,
+      (c) => `expected = (1 - ${ALPHA[c.accept]}**5) / (1 - ${ALPHA[c.accept]})  # ≈ ${x1((1 - ALPHA[c.accept] ** 5) / (1 - ALPHA[c.accept]))}`,
+      "speculate = batch_size * (k + 1) < critical_batch",
+      "# vLLM 0.33 / TRT-LLM 1.3: method='medusa' removed",
+      (c) => `tokens_per_read ≈ ${x1((1 - ALPHA[c.accept] ** 5) / (1 - ALPHA[c.accept]))}  # output distribution unchanged`,
+    ],
   });
 })();
