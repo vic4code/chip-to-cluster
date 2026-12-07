@@ -23,7 +23,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -->
-<html lang="en" data-type="software"><head><meta charset="utf-8"><link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png"><meta name="viewport" content="width=device-width,initial-scale=1"><title>High Performance Computing | CPU, GPU &amp; AI infrastructure</title><meta name="description" content="Explore CPU scheduling, AI requests, the GPU software stack, memory and precision, GPU links, and the NVIDIA CUDA vs AMD ROCm stack for parallel training and inference and GPU clusters with Slurm in twenty-five interactive lessons, from inside a chip to racks, clusters and the AI industry."><meta name="page-type" content="software"><meta name="site-kind" content="software">
+<html lang="en" data-type="software"><head><meta charset="utf-8"><link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png"><meta name="viewport" content="width=device-width,initial-scale=1"><title>High Performance Computing | CPU, GPU &amp; AI infrastructure</title><meta name="description" content="Explore CPU scheduling, AI requests, the GPU software stack, memory and precision, GPU links, and the NVIDIA CUDA vs AMD ROCm stack for parallel training and inference and GPU clusters with Slurm, LLM serving with vLLM and SGLang, and DGX Spark in thirty-six interactive lessons, from inside a chip to racks, clusters and the AI industry."><meta name="page-type" content="software"><meta name="site-kind" content="software">
 <style>
 
 
@@ -1335,13 +1335,13 @@ const homeLadder = [
   ["1 GPU", "GPU & its SMs", "Thousands of simple lanes, grouped into streaming multiprocessors (132 on an H100 SXM), run the math in parallel.", ["gpu-cores","gpu-sm"]],
   ["HBM", "GPU memory", "Most of the time the lanes wait for data, so bytes per second often matter more than FLOPS.", ["gpu-memory","memory-precision"]],
   ["8 GPUs", "One server", "A server such as DGX B200 joins 8 GPUs with NVLink, plus CPUs, network cards and storage.", ["machine","gpu-links"]],
-  ["72 GPUs", "One rack", "A GB200 NVL72 rack links 72 GPUs and 36 Grace CPUs so they can work as one big GPU.", ["gpu-packages"]],
+  ["72 GPUs", "One rack", "A GB200 NVL72 rack links 72 GPUs and 36 Grace CPUs so they can work as one big GPU.", ["gpu-packages","ai-hardware-2026"]],
   ["Data hall", "Cluster & data center", "Racks, networks, power and cooling, and a scheduler such as Slurm that hands GPUs to jobs.", ["datacenter","slurm-cluster"]],
 ];
 // Topic questions: what the software and engineering chapters teach you to answer.
 const homeQuestions = [
   ["Training", "How is one model split across many GPUs?", "Data, tensor, pipeline and expert parallelism, and how pipelines avoid idle bubbles.", ["model-parallelism","pipeline-bubbles"]],
-  ["Inference", "Why is serving an LLM limited by memory, not math?", "Prefill vs decode, the KV cache, and quantization to fewer bits.", ["prefill-decode","kv-cache","quantization"]],
+  ["Inference", "Why is serving an LLM limited by memory, not math?", "Prefill vs decode, the KV cache, quantization, and how vLLM and SGLang keep GPUs busy.", ["prefill-decode","kv-cache","serving-engines"]],
   ["Bottlenecks", "Where does the time actually go?", "Trace compute, memory, links and network, then pick the fix with the best trade-off.", ["bottlenecks","optimization-playbook"]],
   ["Industry", "Who builds what, and what do customers struggle with?", "NVIDIA, AMD and Intel side by side, how to read benchmarks fairly, and real customer problems.", ["vendor-map","benchmarks","customer-problems"]],
 ];
