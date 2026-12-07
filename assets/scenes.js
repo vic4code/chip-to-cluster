@@ -43,8 +43,8 @@
      height h. A sprite always draws a base block on that footprint (faces .sa-left/.sa-right/
      .sa-top, so floor checks and labels work like block()), then the illustration on top. */
   const SPRITES = {
-    person: { w: 40, d: 40, h: 64, icon: "user" },
-    engineer: { w: 40, d: 40, h: 64, icon: "user" },
+    person: { w: 40, d: 40, h: 104, icon: "user" },
+    engineer: { w: 40, d: 40, h: 104, icon: "user" },
     phone: { w: 40, d: 40, h: 44, icon: "user" },
     laptop: { w: 80, d: 40, h: 40, icon: "user" },
     desktop: { w: 80, d: 80, h: 36, icon: "chip" },
@@ -52,7 +52,7 @@
     chip: { w: 80, d: 80, h: 18, icon: "chip" },
     hbm: { w: 40, d: 40, h: 40, icon: "memory" },
     dimm: { w: 80, d: 40, h: 36, icon: "memory" },
-    nvme: { w: 40, d: 40, h: 10, icon: "disk" },
+    nvme: { w: 40, d: 40, h: 14, icon: "disk" },
     "gpu-card": { w: 120, d: 40, h: 24, icon: "chip" },
     "gpu-board": { w: 160, d: 120, h: 30, icon: "matrix" },
     server: { w: 80, d: 80, h: 40, icon: "server" },
@@ -239,8 +239,8 @@
   /* Per-kind artwork. nat: natural palette when no tone is set; acc: natural accent colour;
      lab: where the front-face label sits, as a fraction of the height (clamped to the face). */
   const ART = {
-    person: { nat: "kv", lab: 0.2, lv: 0.6, draw: (a) => drawPerson(a, {}) },
-    engineer: { nat: "work", lab: 0.2, lv: 0.6, draw: (a) => drawPerson(a, { hat: true, vest: true }) },
+    person: { nat: "kv", lab: 0.12, lv: 0.6, draw: (a) => drawPerson(a, {}) },
+    engineer: { nat: "work", lab: 0.12, lv: 0.6, draw: (a) => drawPerson(a, { hat: true, vest: true }) },
     server: {
       nat: "navy", lab: 0.5,
       // The front panel (drive bays, lights) faces right, so the label on the left side never hides it.
@@ -579,16 +579,20 @@
     },
     nvme: {
       nat: "pcb", lab: 0.5,
+      // An M.2 2230 stick: controller, NAND package with a label, gold contacts at the right end.
       draw(a) {
         const { w, d, h } = a;
-        const v0 = d * 0.3, sd = d * 0.4, pt = Math.min(2.5, h * 0.3);
-        a.box(2, v0, 0, w - 4, sd, pt);
-        a.box(5, v0 + sd * 0.16, pt, w * 0.2, sd * 0.68, Math.min(1.8, h - pt), PAL.charcoal);
-        a.box(w * 0.36, v0 + sd * 0.12, pt, w * 0.4, sd * 0.76, Math.min(2.2, h - pt), PAL.charcoal);
+        const v0 = d * 0.2, sd = d * 0.6, pt = Math.min(3, h * 0.25), ct = Math.min(3.5, h - pt);
+        a.box(1, v0, 0, w - 2, sd, pt);
+        a.box(4, v0 + sd * 0.2, pt, w * 0.22, sd * 0.6, ct * 0.8, PAL.charcoal);
+        a.box(w * 0.34, v0 + sd * 0.1, pt, w * 0.46, sd * 0.8, ct, PAL.charcoal);
+        a.poly(a.rT(w * 0.38, v0 + sd * 0.22, w * 0.76, v0 + sd * 0.78, pt + ct), a.flat("#f4efe6"), "sa-ink-thin");
+        a.lines([[[w * 0.42, v0 + sd * 0.4, pt + ct], [w * 0.72, v0 + sd * 0.4, pt + ct]], [[w * 0.42, v0 + sd * 0.6, pt + ct], [w * 0.64, v0 + sd * 0.6, pt + ct]]], "sa-dt");
         const gold = [];
-        for (let v = v0 + 2; v < v0 + sd - 1; v += 2) gold.push([[w - 5.5, v, pt], [w - 2.4, v, pt]]);
+        for (let v = v0 + 2; v < v0 + sd - 1; v += 2.2) gold.push([[w - 5, v, pt], [w - 1.6, v, pt]]);
         a.lines(gold, "sa-gold");
-        a.path(a.ellD(3.6, v0 + sd / 2, pt, 1.5), { class: "sa-ink-thin", fill: a.flat("#e9dfd2") });
+        a.path(a.ellD(2.8, v0 + sd / 2, pt, 1.6), { class: "sa-ink-thin", fill: a.flat("#e9dfd2") });
+        a.leds([[w * 0.15, v0 + sd * 0.85, pt]], 2.2);
       },
     },
     "gpu-card": {
@@ -655,7 +659,7 @@
       },
     },
     cloud: {
-      nat: "sky", lab: 0.42, lv: 0.6,
+      nat: "sky", lab: 0.42, lv: 0.6, pin: 0.25,
       draw(a) {
         const { w, d, h } = a;
         const [cx, cy] = a.p(w / 2, d / 2, h * 0.5);
@@ -755,11 +759,11 @@
   }
   function drawPerson(a, opts) {
     const { w, d } = a;
-    const r = Math.min(w, d) / 2 * 0.86, thick = 5;
+    const r = Math.min(w, d) / 2 * 1.12, thick = 6;
     const disc = [mix(a.main[0], a.main[1], 0.35), a.main[1], a.main[2]];
     a.cyl(w / 2, d / 2, 0, r, thick, disc);
     const [bx, by] = a.p(w / 2, d / 2, thick);
-    const k = Math.min(a.h - thick - 1, 60) / 58;
+    const k = Math.min(a.h - thick - 1, 100) / 58;
     const f = svg("g", { transform: `translate(${round(bx)},${round(by + 1)}) scale(${round(k * 112) / 100},${round(k * 100) / 100})` }, a.g);
     figure(f, a.fx, a.main[1], opts);
   }
@@ -1190,9 +1194,13 @@
     sprite(opts) {
       const kind = SPRITES[opts.kind] ? opts.kind : "server";
       const spec = SPRITES[kind], art = ART[kind] ?? ART.server;
-      const { kind: _kind, state, ...rest } = opts;
+      const { kind: _kind, state, labelAt, labelIcon, ...rest } = opts;
       const w = opts.w ?? spec.w, d = opts.d ?? spec.d, h0 = opts.h ?? spec.h, z = opts.z ?? 0;
-      const sig = opts.sig ?? ["sprite", opts.kind, state, opts.tone, opts.dim, opts.label, opts.top, h0].join("|");
+      const sig = opts.sig ?? ["sprite", opts.kind, state, opts.tone, opts.dim, opts.label, opts.top, h0, labelAt].join("|");
+      // By default the name goes in an upright pill under the object's front corner; labelAt: "face"
+      // keeps the block-style label on the front face.
+      const pill = opts.label !== undefined && opts.label !== null && opts.label !== "" && labelAt !== "face";
+      if (pill) delete rest.label;
       // The base solid comes from block(): exact footprint, labels, link, dim and the change
       // highlight. Its faces stay invisible (CSS) and act as the hit area; the artwork goes
       // between those faces and the labels.
@@ -1216,6 +1224,14 @@
       const a = artContext(this.scene, root, { x, y, z, w, d, h }, main, accent, state);
       art.draw(a);
       if (state === "hot") heatMarks(a, P(x, y, z + h));
+      if (pill) {
+        const name = [].concat(opts.label).join(" ");
+        if (g.getAttribute("role") === "button") {
+          const target = this.scene.linkName?.(opts.link);
+          g.setAttribute("aria-label", "Zoom into " + name + (target ? ": " + target : ""));
+        }
+        this.namePill({ key: opts.key, kind, lines: [].concat(opts.label).map(String), icon: labelIcon ?? spec.icon, x, y, z, w, d, fs: opts.fs ?? 16, sig, dim: opts.dim });
+      }
       // Name plates behind the labels so they read on any artwork.
       const label = g.querySelector(":scope > .sa-face-text:not(.on-top)");
       if (label) {
@@ -1245,6 +1261,44 @@
         const ph = Math.min(d * 0.9, ts * 1.35);
         topLabel.before(svg("rect", { class: "sa-plate", transform: topLabel.getAttribute("transform"), x: round(-pw / 2), y: round(-ph / 2), width: round(pw), height: round(ph), rx: round(ph / 2) }));
       }
+      return g;
+    }
+
+    /* A sprite's name: an upright rounded pill with a small icon, centred just under the object's
+       front corner on the floor. It is drawn on top of the scene (Scene.render lifts it), keyed
+       key + "-label" so it highlights with its object. Too wide for its object, or running into
+       another label (key + "-name"), it becomes a numbered marker listed under the diagram. */
+    namePill({ key, kind, lines, icon, x, y, z, w, d, fs, sig, dim }) {
+      const id = key && key + "-name";
+      // Anchor: the front corner on the floor, or part way back to the centre for art that
+      // floats above its footprint (art.pin, e.g. the cloud).
+      const pin = ART[kind]?.pin ?? 1;
+      const [fx, fy] = P(x + w / 2 + w / 2 * pin, y + d / 2 + d / 2 * pin, z);
+      const size = this.sz(Math.min(fs, 14));
+      const glyph = ICONS[icon] ? size * 1.1 : 0;
+      const pad = size * 0.62, gap = glyph ? size * 0.32 : 0;
+      const textW = Math.max(...lines.map((line) => line.length)) * size * 0.61;
+      const pw = pad * 2 + glyph + gap + textW, ph = lines.length * size * 1.2 + size * 0.66;
+      const cy0 = fy + size * 0.3 + ph / 2 + 2;
+      let cx = fx, cy = cy0;
+      if (this.box) {
+        const [bx, by, bw, bh] = this.box;
+        cx = Math.max(bx + pw / 2 + 4, Math.min(bx + bw - pw / 2 - 4, cx));
+        cy = Math.max(by + ph / 2 + 4, Math.min(by + bh - ph / 2 - 4, cy));
+      }
+      const tooSmall = pw > (w + d) * COS * 2.6 + 24 || Math.abs(cx - fx) > pw * 0.45 || Math.abs(cy - cy0) > ph * 0.5;
+      if (this.asMarker(id) || tooSmall) return this.marker({ key: id, xy: [fx, fy - 4], lines, tone: "light", leader: false });
+      const g = this.keyed(svg("g", { class: "sa-namepill", "data-dim": dim ? "true" : null }, this.g), key && key + "-label", sig);
+      const left = cx - pw / 2;
+      svg("rect", { x: round(left), y: round(cy - ph / 2), width: round(pw), height: round(ph), rx: round(Math.min(ph / 2, size * 0.95)) }, g);
+      if (glyph) {
+        const k = round(glyph / 22 * 100) / 100;
+        svg("path", { class: "sa-namepill-icon", d: ICONS[icon], transform: `translate(${round(left + pad + glyph / 2)},${round(cy)}) scale(${k})` }, g);
+      }
+      const t = this.tag(svg("text", { class: "sa-namepill-text", "font-size": round(size) }, g), id);
+      lines.forEach((line, i) => {
+        svg("tspan", { x: round(left + pad + glyph + gap), y: round(cy + (i - (lines.length - 1) / 2) * size * 1.2) }, t).textContent = line;
+      });
       return g;
     }
 
@@ -1324,6 +1378,7 @@
       draw(painter);
       this.floorOrigin = painter.footprint?.corner;
       // Numbered markers go on top of everything drawn after them (wires, leaders, later blocks).
+      group.append(...group.querySelectorAll(":scope > .sa-namepill")); // sprite names, under the markers
       group.append(...group.querySelectorAll(".sa-marker"));
       this.layer.replaceWith(group);
       this.layer = group;
@@ -1848,7 +1903,12 @@
       if (labels.length < 2) return [];
       // Measure resting positions, not where a step's entry animation currently has them.
       scene.svgEl.classList.add("sa-measuring");
-      const shapes = labels.map((t) => ({ id: t.dataset.lk, quads: lineQuads({ querySelectorAll: () => [t] }, () => false).map(shrinkQuad) }));
+      // A sprite name pill collides by its whole box, so pills never hide other labels or each other.
+      const box = (r) => [[r.left + 2, r.top + 2], [r.right - 2, r.top + 2], [r.right - 2, r.bottom - 2], [r.left + 2, r.bottom - 2]].map(([px, py]) => new DOMPoint(px, py));
+      const shapes = labels.map((t) => {
+        const plate = t.closest(".sa-namepill")?.querySelector("rect");
+        return { id: t.dataset.lk, quads: plate ? [box(plate.getBoundingClientRect())] : lineQuads({ querySelectorAll: () => [t] }, () => false).map(shrinkQuad) };
+      });
       scene.svgEl.classList.remove("sa-measuring");
       const hit = (a, b) => a.some((qa) => b.some((qb) => quadPoints(qa).some((p) => quadDistance(p.x, p.y, qb) === 0) || quadPoints(qb).some((p) => quadDistance(p.x, p.y, qa) === 0)));
       const out = new Set(), kept = [];

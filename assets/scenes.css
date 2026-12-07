@@ -266,3 +266,8 @@
   .sa-paused .sa-sprite .sa-led-glow { animation-play-state: paused; }
 }
 @keyframes sa-blink { from { stroke-opacity: .1; } to { stroke-opacity: .45; } }
+/* Sprite names: upright rounded pills with an icon, under the object (like the reference art). */
+.sa-namepill rect { fill: #fffaf2; stroke: #2d2a3e; stroke-width: 1.8; vector-effect: non-scaling-stroke; filter: drop-shadow(0 1.5px 0 rgba(45, 42, 62, .85)); }
+.sa-namepill-icon { fill: none; stroke: #2d2a3e; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.sa-namepill-text { fill: #2c282a; font-weight: 700; dominant-baseline: central; text-anchor: start; }
+.sa-namepill[data-dim="true"] { opacity: .36; }
