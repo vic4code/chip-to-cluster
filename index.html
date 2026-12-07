@@ -559,6 +559,8 @@ footer { margin-top: 17px; }
 <script src="assets/glossary.js"></script>
 <script src="assets/lessons-diagnose.js"></script>
 <script src="assets/lessons-industry.js"></script>
+<script src="assets/lessons-serving.js"></script>
+<script src="assets/lessons-local-ai.js"></script>
 <script>const trace={"duration":1200,"core":[[0,20,"w1"],[110,200,"b"],[300,350,"b"],[470,500,"b"],[500,520,"w2"],[520,530,"tool"],[550,620,"tool"],[640,650,"w2"],[730,790,"b"],[900,905,"w1"],[1195,1200,"w2"]],"net":[[20,30,"net"],[476,490,"net"],[640,650,"net"],[889,900,"net"],[1182,1195,"net"]],"cloudWork":[[50,476,"cloud"],[670,889,"cloud"],[901,1182,"cloud"]],"diskWork":[[530,550,"tool"]],"control":{"terminal":[0,0],"cpu":[113.18529962702826,29.25374741246614],"ram":[219.4690565938718,56.72372973880621],"disk":[325.7528135607154,84.19371206514634],"network":[440.31842171978053,113.80421249483763],"cloud":[596.2932858399536,154.11730344128486]}};
 const $ = (id) => document.getElementById(id);
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -856,7 +858,7 @@ function newLesson(id, block) {
 const nvdriverNote = $("gpu").querySelector(".card.module.subsection");
 const scenes = window.SystemsAnatomyScenes;
 const mounted = {};
-for (const id of ["machine","cpu-core","os-basics","gpu-cores","gpu-sm","gpu-memory","stack","product-names","memory-precision","gpu-links","gpu-packages","ai-software-stack","model-parallelism","pipeline-bubbles","training-optimization","prefill-decode","inference-optimization","kv-cache","quantization","bottlenecks","optimization-playbook","datacenter","slurm-cluster","cluster-optimization","vendor-map","benchmarks","customer-problems"]) {
+for (const id of ["machine","cpu-core","os-basics","gpu-cores","gpu-sm","gpu-memory","stack","product-names","memory-precision","gpu-links","gpu-packages","ai-software-stack","model-parallelism","pipeline-bubbles","training-optimization","prefill-decode","inference-optimization","kv-cache","quantization","bottlenecks","optimization-playbook","datacenter","slurm-cluster","cluster-optimization","vendor-map","benchmarks","customer-problems","serving-engines","disaggregated-serving","speculative-decoding","rust-serving","dgx-spark","ai-hardware-2026"]) {
   mounted[id] = scenes.mount(scenes.lessons[id]);
   $("main").insertBefore(mounted[id].section, $("lesson-navigation"));
 }
@@ -892,6 +894,12 @@ const lessons = [
   mounted["vendor-map"],
   mounted["benchmarks"],
   mounted["customer-problems"],
+  mounted["serving-engines"],
+  mounted["disaggregated-serving"],
+  mounted["speculative-decoding"],
+  mounted["rust-serving"],
+  mounted["dgx-spark"],
+  mounted["ai-hardware-2026"],
   {id:"cookbook", title:"Learning Cookbook", goal:"Use a repeatable lesson template for CPU, GPU, HPC, and AI infrastructure."},
   {id:"home", title:"Start here", goal:"How AI runs on real hardware, from one CPU core to a data hall. Every lesson is in the course list."},
   {id:"glossary", title:"Glossary", goal:"Look up every term in the course, with the NVIDIA and AMD names side by side and the lesson that teaches it."},
@@ -1087,9 +1095,10 @@ const groups = [
   ["Find & fix bottlenecks",byId(["bottlenecks","optimization-playbook"])],
   ["Clusters & data centers",byId(["datacenter","slurm-cluster","cluster-optimization"])],
   ["Industry, benchmarks & customers",byId(["vendor-map","benchmarks","customer-problems"])],
+  ["Serving & hardware in 2026",byId(["serving-engines","disaggregated-serving","speculative-decoding","rust-serving","dgx-spark","ai-hardware-2026"])],
   ["Reference",byId(["cookbook"])],
 ];
-const aiStackGroup = groups.filter(([name]) => ["AI software", "LLM inference", "Find & fix", "Clusters", "Industry"].some((prefix) => name.startsWith(prefix))).flatMap(([, members]) => members);
+const aiStackGroup = groups.filter(([name]) => ["AI software", "LLM inference", "Find & fix", "Clusters", "Industry", "Serving"].some((prefix) => name.startsWith(prefix))).flatMap(([, members]) => members);
 function trackOf(lesson) {
   if (lesson.id === "home" || lesson.id === "glossary") return lesson.id;
   if (lesson.id === "cookbook") return "reference";

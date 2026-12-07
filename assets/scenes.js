@@ -38,6 +38,34 @@
     lane: "M-9 -6H-5V6H-9Z M-2 -6H2V6H-2Z M5 -6H9V6H5Z",
     matrix: "M-8 -8H8V8H-8Z M-8 -3H8 M-8 3H8 M-3 -8V8 M3 -8V8",
   };
+  /* Illustrated objects ("sprites"): the shared contract every lesson codes against.
+     Each kind has a default floor footprint (w × d, multiples of the 40-unit floor tile) and
+     height h. A sprite always draws a base block on that footprint (faces .sa-left/.sa-right/
+     .sa-top, so floor checks and labels work like block()), then the illustration on top. */
+  const SPRITES = {
+    person: { w: 40, d: 40, h: 64, icon: "user" },
+    engineer: { w: 40, d: 40, h: 64, icon: "user" },
+    phone: { w: 40, d: 40, h: 28, icon: "user" },
+    laptop: { w: 80, d: 40, h: 24, icon: "user" },
+    desktop: { w: 80, d: 80, h: 36, icon: "chip" },
+    workstation: { w: 80, d: 120, h: 120, icon: "server" },
+    chip: { w: 80, d: 80, h: 18, icon: "chip" },
+    hbm: { w: 40, d: 40, h: 40, icon: "memory" },
+    dimm: { w: 80, d: 40, h: 20, icon: "memory" },
+    nvme: { w: 40, d: 40, h: 10, icon: "disk" },
+    "gpu-card": { w: 120, d: 40, h: 24, icon: "chip" },
+    "gpu-board": { w: 160, d: 120, h: 30, icon: "matrix" },
+    server: { w: 80, d: 80, h: 40, icon: "server" },
+    rack: { w: 80, d: 80, h: 160, icon: "rack" },
+    switch: { w: 120, d: 40, h: 20, icon: "switch" },
+    router: { w: 80, d: 80, h: 40, icon: "net" },
+    storage: { w: 80, d: 80, h: 100, icon: "disk" },
+    database: { w: 80, d: 80, h: 60, icon: "db" },
+    cloud: { w: 120, d: 80, h: 40, icon: "cloud" },
+    datahall: { w: 240, d: 160, h: 80, icon: "rack" },
+    cooling: { w: 80, d: 80, h: 80, icon: "fan" },
+    power: { w: 80, d: 80, h: 80, icon: "bolt" },
+  };
   // Single-column phone layout (index.html uses the same 680 px breakpoint).
   const phoneQuery = matchMedia("(max-width: 680px)");
   // Minimum label size. Face labels are drawn through an isometric matrix whose area scale is
@@ -492,6 +520,22 @@
           v.textContent = String(b);
         }
       });
+      return g;
+    }
+
+    /* An illustrated object: sprite({ key, kind, x, y, z, w, d, h, tone, dim, label, top, fs,
+       sig, parent, link, state }). Same options and behaviour as block() (labels, link, dim,
+       change highlight via sig); kind picks the artwork, state is an optional artwork variant
+       (e.g. "busy", "idle", "hot", "off"). Footprint and height default to SPRITES[kind]. */
+    sprite(opts) {
+      const spec = SPRITES[opts.kind] ?? SPRITES.server;
+      const { kind, state, ...rest } = opts;
+      const w = opts.w ?? spec.w, d = opts.d ?? spec.d, h = opts.h ?? spec.h;
+      const sig = opts.sig ?? ["sprite", kind, state, opts.tone, opts.dim, opts.label, opts.top, h].join("|");
+      const g = this.block({ ...rest, w, d, h, icon: opts.icon ?? spec.icon, sig });
+      g.classList.add("sa-sprite");
+      g.dataset.kind = kind;
+      if (state) g.dataset.state = state;
       return g;
     }
 
@@ -1183,5 +1227,5 @@
     };
   }
 
-  window.SystemsAnatomyScenes = { setPaused, isPaused: () => clock.paused, mount, declutter, stackMarkers, lineQuads, quadDistance, shrinkQuad, quadPoints, P, iso, place, lessons: {} };
+  window.SystemsAnatomyScenes = { setPaused, isPaused: () => clock.paused, mount, declutter, stackMarkers, lineQuads, quadDistance, shrinkQuad, quadPoints, P, iso, place, SPRITES, lessons: {} };
 })();
