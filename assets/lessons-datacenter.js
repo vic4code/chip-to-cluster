@@ -187,7 +187,7 @@
     const R = [360, 160];
     const W = amd ? 240 : 120;
     const feed = { x: 0, y: 0, w: 120, d: 80 }, ups = { x: 0, y: 160, w: 120, d: 80 };
-    const cdu = { x: R[0] + W + 120, y: 160, w: 80, d: 80 }, tower = { x: R[0] + W + 120, y: 320, w: 120, d: 80 };
+    const cdu = { x: R[0] + W + 120, y: 160, w: 80, d: 80 }, tower = { x: R[0] + W + 120, y: 320, w: 160, d: 80 };
     const air = { x: 360, y: 360, w: 160, d: 80 };
     p.sprite({ key: "feed", kind: "power", ...feed, h: 64, tone: "work", state: "busy", top: "Utility", fs: 12, sig: "feed" + c.vendor });
     p.wire({ key: "pw1", path: [[60, 80, 24], [60, 160, 24]], state: "idle", width: "wide", sig: "pw1" });
@@ -203,8 +203,8 @@
     p.flow({ path: [[cdu.x, 200, 20], [right, 200, 20], [right, 190, rk.top - 40], [cdu.x + 20, 180, rk.top - 40], [cdu.x + 20, 180, 60]], tone: "kv", count: 5, period: 3200 });
     p.sprite({ key: "crah", kind: "cooling", ...air, h: 36, tone: "ink", state: "busy", top: "Air handler", fs: 12, sig: "air" + c.vendor });
     if (!amd) p.flow({ path: [[440, 360, 30], [440, 300, 30], [440, 300, 220]], tone: "stop", count: 3, period: 2200 });
-    p.sprite({ key: "tech", kind: "engineer", x: 560, y: 400, sig: "tech" });
-    p.gauge({ key: "g-pw", at: amd ? [cdu.x + 80, cdu.y + 80, 30] : [0, 240, 10], dx: amd ? 40 : -20, dy: amd ? 60 : 120, anchor: amd ? "start" : "middle", label: amd ? "MI355X liquid" : "Shelves 8 × 33 kW", value: amd ? 1400 : 264, max: amd ? 1400 : 264, text: amd ? "1,400 W" : "264 kW", tone: amd ? "kv" : "work", sig: "gpw" + c.vendor });
+    p.sprite({ key: "tech", kind: "engineer", x: 560, y: 480, sig: "tech" });
+    p.gauge({ key: "g-pw", at: amd ? [cdu.x + 80, cdu.y + 80, 30] : [0, 240, 10], dx: amd ? 60 : -20, dy: amd ? 20 : 120, anchor: amd ? "start" : "middle", label: amd ? "MI355X liquid" : "Shelves 8 × 33 kW", value: amd ? 1400 : 264, max: amd ? 1400 : 264, text: amd ? "1,400 W" : "264 kW", tone: amd ? "kv" : "work", sig: "gpw" + c.vendor });
     if (amd) p.gauge({ key: "g-air", at: [air.x, air.y + air.d, 10], dx: -40, dy: 50, anchor: "end", label: "MI350X air", value: 1000, max: 1400, text: "1,000 W", tone: "work", sig: "gair" });
     p.pill({ key: "plant-p", at: [R[0] + rk.sw + 20, R[1] + 23, rk.top * 0.35], dx: 130, dy: 40, anchor: "start", text: amd ? ["Manifold → compute", "and switch trays"] : ["Liquid: GPUs, CPUs", "air: everything else"], tone: "kv", fs: 13, sig: "plp" + c.vendor });
   }

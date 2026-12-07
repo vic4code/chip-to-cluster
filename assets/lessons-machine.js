@@ -344,8 +344,8 @@
       request(p, c, true);
       p.flow({ path: PATH.hbm(c, 0), tone: "kv", count: 2, period: 600 });
       p.flow({ path: m.server ? PATH.tokensOut(c) : PATH.tokensLocal(c), tone: "pass", count: 3, period: 3400 });
-      card({ key: "card", corner: "br", title: m.short + " · one line per part", rows: [["CPU", "runs the program"], ["RAM", "holds what is in use", "kv"], ["SSD", "keeps files when off"], ["GPU + " + m.gmem, "does the heavy math", true], ["NIC", "door to the network"], ["OS", "shares it all"]], sig: "card8" + c.machine });
-      p.pill({ key: "rc-p", at: [gx, gy, Z + 30], dx: 60, dy: -150, anchor: "start", text: ["cross PCIe once,", "keep weights here"], tone: "active", fs: 13, sig: "rcp" + c.machine });
+      card({ key: "card", corner: m.server ? "tr" : "br", title: m.short + " · one line per part", rows: [["CPU", "runs the program"], ["RAM", "holds what is in use", "kv"], ["SSD", "keeps files when off"], ["GPU + " + m.gmem, "does the heavy math", true], ["NIC", "door to the network"], ["OS", "shares it all"]], sig: "card8" + c.machine });
+      p.pill({ key: "rc-p", at: [gx, gy, Z + 30], dx: m.server ? 90 : 60, dy: m.server ? 110 : -150, anchor: "start", text: ["cross PCIe once,", "keep weights here"], tone: "active", fs: 13, sig: "rcp" + c.machine });
     }
   }
 
