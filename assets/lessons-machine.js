@@ -91,7 +91,7 @@
   const NIC_MID = NIC.y + NIC.d / 2, NIC_FRONT = NIC.y + NIC.d;
   const OS = { x: 20, y: 30, w: 120, d: 90 };
   const CLOUD = { x: 40, y: 480, w: 120, d: 80 };
-  const YOU = [160, 600];
+  const YOU = [200, 640];
   const ramFront = (c) => (mOf(c).server ? 112 : 134);
   const gpuHot = (c) => (mOf(c).server ? [438, 186] : [500, 140]); // the GPU the weights go to
   const hbmOf = (c) => (mOf(c).server ? [[477, 173], [477, 199]] : [[420, 108], [420, 148]]);
@@ -442,7 +442,7 @@
     id: "machine",
     title: "What is inside a computer",
     goal: "Open one machine and meet its parts: CPU cores and caches, RAM, SSD, GPU with its own memory, network card, and the operating system, and follow one chat request through them.",
-    viewBox: (c) => (c.step === 0 ? (c.machine === "laptop" ? "-470 -190 760 480" : "-470 -190 960 560") : VB[c.step]),
+    viewBox: (c) => (c.step === 0 ? (c.machine === "laptop" ? "-470 -190 760 480" : "-470 -190 960 620") : VB[c.step]),
     compactViewBox: (c) => (c.step === 0 ? (c.machine === "laptop" ? "-400 -170 600 460" : "-300 -40 480 640") : VBC[c.step]),
     legend: [["CPU", "#3a3439"], ["Memory · cache, RAM, HBM", "#356283"], ["GPU", "#a84028"], ["Storage", "#a87a25"], ["Network", "#2e7556"]],
     toggles: [{ id: "machine", label: "Machine", options: [["laptop", "Laptop"], ["nvidia", "NVIDIA DGX B200"], ["amd", "AMD MI355X server"]] }],

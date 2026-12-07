@@ -267,7 +267,7 @@
     id: "slurm-cluster",
     title: "Deploy a training job on a Slurm GPU cluster",
     goal: "Follow one multi-node training job from sbatch to running ranks, collective traffic and recovery after a node fails.",
-    viewBox: "-470 -150 1110 700",
+    viewBox: "-470 -150 1110 750",
     compactViewBox: "-330 -230 620 660",
     legend: [["Scheduler / queue", "#a87a25"], ["Allocated node / GPU", "#a84028"], ["Fabric traffic", "#2e7556"], ["Checkpoint data", "#356283"]],
     toggles: [{ id: "vendor", label: "Cluster", options: [["nvidia", "NVIDIA · InfiniBand"], ["amd", "AMD · RoCEv2"]] }],
