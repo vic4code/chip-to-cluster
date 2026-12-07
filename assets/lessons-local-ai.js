@@ -186,8 +186,8 @@
 
   // Screen positions (u, v) of each object's footprint centre: wide desktop and portrait phone.
   const SPOS = {
-    wide: { person: [-450, 230], desk: [-290, 190], col: [-30, 210], chip: [260, 140], hall: [280, 60], bars: [-500, -120], barW: 300, crowd: [[60, 300], [130, 260], [130, 340], [200, 300]] },
-    narrow: { person: [-190, -150], desk: [20, -130], col: [-110, 230], chip: [130, 330], hall: [90, 290], bars: [-250, -240], barW: 480, crowd: [[-170, 110], [-110, 80], [-110, 140], [-50, 110]] },
+    wide: { person: [-450, 230], desk: [-290, 190], col: [-30, 210], chip: [260, 140], hall: [280, 60], bars: [-500, -120], barW: 300, crowd: [[-20, 330], [100, 290], [220, 330]] },
+    narrow: { person: [-190, -150], desk: [20, -130], col: [-110, 230], chip: [130, 330], hall: [90, 290], bars: [-250, -240], barW: 480, crowd: [[-210, 150], [-120, 130], [-200, 250]] },
   };
   const COL_K = 1.25; // column height per GB (128 GB = 160 units)
 
@@ -319,8 +319,8 @@
       const ct = topOf(crowd[0], 40);
       quiet(p.wire({ key: "w-crowd", path: [ct, deskTop], state: "stop", sig: "wcrowd" }));
       p.flow({ path: [ct, deskTop], tone: "stop", count: 4, period: 1500 });
-      const [cx, cy] = ct;
-      p.pill({ key: "p-bad", at: [cx, cy, 30], dx: p.narrow ? 0 : 230, dy: p.narrow ? 0 : 30, text: ["Bad fit: many users,", "273 GB/s ceiling"], tone: "stop", fs: 13, sig: "pbad" });
+      const [cx, cy] = p.narrow ? ct : topOf(crowd[crowd.length - 1], 40);
+      p.pill({ key: "p-bad", at: [cx, cy, 30], dx: p.narrow ? 0 : 180, dy: p.narrow ? 0 : 20, text: ["Bad fit: many users,", "273 GB/s ceiling"], tone: "stop", fs: 13, sig: "pbad" });
     }
     if (recap) {
       if (C) p.pill({ key: "p-r1", at: C.top, dx: p.narrow ? 0 : -110, dy: -40, text: ["Fit: params × bytes"], tone: "kv", fs: 13, sig: "pr1" });
@@ -802,7 +802,7 @@
 
   const RPOS = {
     wide: { person: [-460, 110], fe: [-250, 60], router: [10, 30], gpu: [270, 60], gpus: [[300, -80], [320, 100]], stages: [[-320, 240], [-160, 240], [0, 240], [160, 240], [320, 240]], disk: [470, 180], lanes: [-500, -200], laneW: 300, tokio: [-200, 210], wheel: [-330, -120], crowd: [[-470, 40], [-470, 140], [-420, 220]] },
-    narrow: { person: [-190, -130], fe: [30, -110], router: [0, 90], gpu: [40, 120], gpus: [[-110, 240], [130, 240]], stages: [[-170, 380], [0, 380], [170, 380], [-90, 480], [90, 480]], disk: [180, 30], lanes: [-250, 560], laneW: 300, tokio: [-250, 330], wheel: [-100, 380], crowd: [[-200, -200], [-230, -110], [-160, -60]] },
+    narrow: { person: [-190, -130], fe: [30, -110], router: [0, 90], gpu: [40, 120], gpus: [[-110, 240], [130, 240]], stages: [[-170, 380], [0, 380], [170, 380], [-90, 480], [90, 480]], disk: [180, 30], lanes: [-250, 560], laneW: 300, tokio: [-250, 400], wheel: [-40, 480], crowd: [[-200, -200], [-230, -110], [-160, -60]] },
   };
 
   function drawRust(p, c) {
@@ -816,7 +816,7 @@
     const fe = put(...Q.fe, 120, 120);
     const feTop = topOf(fe, 60);
     const pTop = topOf(person, 44);
-    if (s !== 7) p.sprite({ key: "user", kind: "person", ...person, label: "User", tone: "kv", sig: "user" });
+    if (s !== 7) p.sprite({ key: "user", kind: "person", ...person, label: s === 6 && !p.narrow ? null : "User", tone: "kv", sig: "user" });
     else Q.crowd.forEach(([u, v], i) => p.sprite({ key: "conn" + i, kind: "person", ...put(u, v, 40, 40), tone: "kv", state: "busy", sig: "conn" + i }));
 
     const feLabel = rustFe ? "Rust frontend" : "Py frontend";
@@ -845,7 +845,7 @@
       p.flow({ path: [bTops[0], feTop, pTop], tone: "pass", count: 2, period: 2400 });
     }
     quiet(p.wire({ key: "w-in", path: [pTop, feTop], state: "flow", sig: "win" }));
-    if (s === 1) p.pill({ key: "p-kern", at: bTops[0], dx: p.narrow ? 0 : 60, dy: p.narrow ? 60 : 110, text: ["GPU work stays in", "CUDA / Triton kernels"], tone: "kv", fs: 13, sig: "pkern" });
+    if (s === 1) p.pill({ key: "p-kern", at: bTops[0], dx: p.narrow ? 0 : 40, dy: p.narrow ? 60 : -150, text: ["GPU work stays in", "CUDA / Triton kernels"], tone: "kv", fs: 13, sig: "pkern" });
     if (s === 0) p.pill({ key: "p-req", at: pTop, dx: p.narrow ? 0 : 60, dy: -80, text: ["prompt in,", "tokens out"], tone: "active", fs: 13, sig: "preq" });
     if (s === 4) p.pill({ key: "p-zmq", at: [(feTop[0] + bTops[0][0]) / 2, (feTop[1] + bTops[0][1]) / 2, 50], dx: 0, dy: -70, text: rustFe ? ["VLLM_USE_RUST_FRONTEND=1", "ZMQ → Python engine"] : ["Python HTTP + streaming", "on the GIL"], tone: rustFe ? "active" : "dark", fs: 13, sig: sig("pzmq") });
 
