@@ -425,8 +425,8 @@
       chips: [[-140, -60], [100, 0], [-140, 120], [100, 180], [-140, 300]].map(([u, v]) => put("chip", u, v)),
       tiers: [put("hbm", -120, -320, { w: 80, d: 80, h: 56 }), put("dimm", 110, -200), put("nvme", -110, -60, { w: 80, d: 80, h: 16 }), put("storage", 110, 80, { h: 80 }), put("cloud", -90, 250)],
     } : {
-      user: put("person", -460, 30), router: put("router", -310, -50), mixed: put("rack", 20, -10),
-      pre: put("rack", -90, -110), dec: put("rack", 150, 40), store: put("storage", 390, 130, { h: 80 }),
+      user: put("person", -460, 80), router: put("router", -310, 0), mixed: put("rack", 20, 40),
+      pre: put("rack", -90, -60), dec: put("rack", 170, 130), store: put("storage", 400, 190, { h: 80 }),
       pool: put("rack", -440, 20), sw: put("switch", -20, -180),
       chips: [[-250, 70], [-90, 110], [70, 70], [230, 110], [390, 70]].map(([u, v]) => put("chip", u, v)),
       tiers: [put("hbm", -420, -130, { w: 80, d: 80, h: 56 }), put("dimm", -230, -60), put("nvme", -50, 10, { w: 80, d: 80, h: 16 }), put("storage", 140, 70, { h: 80 }), put("cloud", 360, 150)],
@@ -541,7 +541,7 @@
         1: [topOf(G.pre, -60), [-190, -20], ["Compute-bound,", "sized for math"], "active"],
         2: [pdMid, [-30, 170], [gib(m.kvFull) + " of KV", "per " + t.lower + " request"], "kv"],
         3: [topOf(G.router, 4), [-40, -140], [c.traffic === "agent" ? "Session → its warm worker" : "System prompt warm everywhere", st.router], "work"],
-        7: [topOf(G.store, 0), [-60, 185], ["Split · route · spread · tier"], "pass"],
+        7: [topOf(G.user, 0), [80, -130], ["Split · route · spread · tier"], "pass"],
       }[s];
       if (pill) p.pill({ key: "p-step", at: pill[0], dx: nar ? 0 : pill[1][0], dy: nar ? (s === 2 || s === 7 ? 90 : -90) : pill[1][1], text: pill[2], tone: pill[3], fs: 13, sig: sig("pill") });
     }
