@@ -436,8 +436,8 @@
       const node = (key, [ox, oy], label) => {
         p.block({ key: key, x: ox, y: oy, z: 0, w: 360, d: 160, h: 14, tone: "base", label: [label], fs: 11, sig: key + c.step });
         // CPU sockets and GPUs are chips on the node's board; the NICs stay plain cards.
-        p.sprite({ key: key + "-s0", kind: "chip", x: ox + 20, y: oy + 20, z: 14, w: 60, d: 120, h: 18, tone: c.step === 0 && c.bind === "good" ? "pass" : "ink", top: "CPU0", fs: 10, sig: key + "s0" + c.step + c.bind });
-        p.sprite({ key: key + "-s1", kind: "chip", x: ox + 280, y: oy + 20, z: 14, w: 60, d: 120, h: 18, tone: c.step === 0 && c.bind === "bad" ? "stop" : "ink", top: "CPU1", fs: 10, sig: key + "s1" + c.step + c.bind });
+        p.sprite({ key: key + "-s0", kind: "chip", x: ox + 20, y: oy + 20, z: 14, w: 60, d: 120, h: 18, tone: c.step === 0 && c.bind === "good" ? "pass" : "ink", state: c.step === 0 && c.bind === "good" ? "busy" : "idle", top: "CPU0", fs: 10, sig: key + "s0" + c.step + c.bind });
+        p.sprite({ key: key + "-s1", kind: "chip", x: ox + 280, y: oy + 20, z: 14, w: 60, d: 120, h: 18, tone: c.step === 0 && c.bind === "bad" ? "stop" : "ink", state: c.step === 0 && c.bind === "bad" ? "hot" : "idle", top: "CPU1", fs: 10, sig: key + "s1" + c.step + c.bind });
         for (let g = 0; g < 2; g += 1) {
           const slow = c.step === 4 && key === "n1" && g === 1;
           p.sprite({ key: key + "-g" + g, kind: "chip", x: ox + 100 + g * 90, y: oy + 20, z: 14, w: 70, d: 56, h: 22, tone: slow ? "stop" : "active", state: slow ? "hot" : "busy", top: slow ? "slow" : "GPU" + g, fs: 10, sig: key + "g" + g + slow });
