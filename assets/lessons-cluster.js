@@ -224,7 +224,7 @@
   // Each entry is [x, y, w, d] on the 40-unit floor grid. The operator ("you" with a laptop) logs in
   // to the login node; the three GPU nodes hang off one leaf switch.
   const SLURM_WIDE = { you: [-80, 440, 40, 40], laptop: [-40, 360, 80, 40], login: [0, 200, 80, 80], ctld: [0, 0, 80, 80], fs: [200, 400, 80, 80], leaf: [240, 40, 280, 40], A: [200, 160, 120, 120], B: [440, 160, 120, 120], C: [680, 160, 120, 120] };
-  const SLURM_TALL = { you: [-200, 120, 40, 40], laptop: [-200, 40, 80, 40], login: [-160, -80, 80, 80], ctld: [-80, -240, 80, 80], fs: [200, 360, 80, 80], leaf: [0, 40, 240, 40], A: [0, 160, 80, 80], B: [160, 160, 80, 80], C: [320, 160, 80, 80] };
+  const SLURM_TALL = { you: [-200, 120, 40, 40], laptop: [-200, 40, 80, 40], login: [-160, -80, 80, 80], ctld: [-80, -240, 80, 80], fs: [200, 440, 80, 80], leaf: [0, 40, 240, 40], A: [0, 160, 80, 80], B: [160, 160, 80, 80], C: [320, 160, 80, 80] };
   const mid = ([x, y, w, d], z = 0) => [x + w / 2, y + d / 2, z];
   // Where a node's cable leaves it, and where that cable meets the leaf switch.
   // Cables run on the floor from the back of each node to the leaf switch along the grid.
@@ -268,7 +268,7 @@
     title: "Deploy a training job on a Slurm GPU cluster",
     goal: "Follow one multi-node training job from sbatch to running ranks, collective traffic and recovery after a node fails.",
     viewBox: "-470 -150 1110 750",
-    compactViewBox: "-330 -230 620 660",
+    compactViewBox: "-330 -230 620 700",
     legend: [["Scheduler / queue", "#a87a25"], ["Allocated node / GPU", "#a84028"], ["Fabric traffic", "#2e7556"], ["Checkpoint data", "#356283"]],
     toggles: [{ id: "vendor", label: "Cluster", options: [["nvidia", "NVIDIA · InfiniBand"], ["amd", "AMD · RoCEv2"]] }],
     steps: [
