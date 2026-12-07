@@ -33,7 +33,7 @@
 - **GPU 上的重活**：矩陣乘法、attention。這些在 CUDA / Triton kernel 裡跑，跟 Python 慢不慢沒有關係。
 - **CPU 上的雜事**：收 HTTP 請求、tokenize、套 chat template、決定送去哪台機器、限制 JSON 輸出格式、把 token 串流回去。每秒上萬個請求時，這些雜事會變成瓶頸。
 
-Python 有 GIL（同一時間只有一條 thread 能跑 Python 程式碼）和直譯器的開銷。GPU 越來越快以後，**CPU 上的雜事開始讓 GPU 等**。Rust 沒有 GC、沒有 GIL、編譯成機器碼，又用型別系統在編譯時擋掉大部分記憶體錯誤和 data race，所以被拿來重寫這些「熱路徑上的雜事」。
+標準的 CPython 有 GIL（同一時間只有一條 thread 能跑 Python 程式碼；新版 CPython 有可選的 free-threaded 版本，但生態系還在轉換）和直譯器的開銷。GPU 越來越快以後，**CPU 上的雜事開始讓 GPU 等**。Rust 沒有 GC、沒有 GIL、編譯成機器碼，又用型別系統在編譯時擋掉大部分記憶體錯誤和 data race，所以被拿來重寫這些「熱路徑上的雜事」。
 
 各專案給的理由幾乎一樣（推論，整理自各 README）：熱路徑上沒有 GIL 和 Python 開銷、記憶體安全、部署是一個小小的 binary、tokio + axum 擅長高併發 I/O。
 
@@ -50,7 +50,7 @@ Python 有 GIL（同一時間只有一條 thread 能跑 Python 程式碼）和�
 | 前端 | **SGLang sglang-server** | 隨 SGLang 1.0.0 | Rust HTTP 前端 | 「把延遲敏感的工作放到 Python 之外」；實驗功能，預設關閉 |
 | Router | **sgl-router** | 0.1.0 | 精簡的 KV-aware router | 取代被刪除的 sgl-model-gateway |
 | Router | **vllm-project/router** | 0.1.18 | KV-aware、cache-aware 負載平衡、P/D 路由 | README 說 fork 自 SGLang Model Gateway |
-| Gateway | **Shepherd Model Gateway（SMG）** | 1.15.0 | 與引擎無關的 LLM gateway | 「Engine-agnostic LLM gateway in Rust」 |
+| Gateway | **Shepherd Model Gateway（SMG）** | 1.15.0 | 與引擎無關的 LLM gateway（獨立專案，不屬於 SGLang） | 「Engine-agnostic LLM gateway in Rust」 |
 | 叢集調度 | **NVIDIA Dynamo** | 1.7.1 | runtime、router、frontend、KV 索引 | 「Built in Rust for performance, Python for extensibility」；repo 約 47% 是 Rust |
 | KV 傳輸 | **Mooncake** | 0.3.14 | Transfer Engine 的 Rust binding、Rust 版 Store | 熱路徑上不配置 heap |
 | 推論引擎 | **mistral.rs** | 0.9.5 | 整個引擎都是 Rust | 「Fast, flexible LLM inference」 |

@@ -79,7 +79,7 @@ flowchart TB
 ## 3. GPU 架構
 
 - **核心概念：** SM / CU、warp（32 條 lane）/ wavefront（64）、SIMT 與分歧、occupancy、tensor core / matrix core、記憶體階層（暫存器 → shared memory / L1 → L2 → HBM）、coalescing、tiling、延遲隱藏。
-- **2026 最新：** Blackwell Ultra（GB300）全面供貨；**Vera Rubin**（每 GPU 288 GB HBM4、22 TB/s）已出貨；AMD **MI455X**（432 GB HBM4、23.3 TB/s）量產；FP4 tensor core 成為標配。
+- **2026 最新：** Blackwell Ultra（GB300）全面供貨；**Vera Rubin**（每 GPU 288 GB HBM4、19.2 TB/s）已出貨；AMD **MI455X**（432 GB HBM4、23.3 TB/s）已上市；FP4 tensor core 成為標配。
 - **公式（Roofline）：** 可達效能 = min(峰值算力, 頻寬 × 運算強度)。運算強度（FLOP/byte）低於「峰值算力 ÷ 頻寬」就是卡頻寬。
 - **去哪裡學：** 互動課 [Inside a GPU](https://vic4code.github.io/high-performance-computing/#/gpu-cores/1)、[Inside an SM](https://vic4code.github.io/high-performance-computing/#/gpu-sm/1)、[GPU memory](https://vic4code.github.io/high-performance-computing/#/gpu-memory/1)；筆記 [GPU 底層原理 §1–2](GPU-Foundations-Bottlenecks-Industry.md)。
 
@@ -93,7 +93,7 @@ flowchart TB
 ## 5. 互連
 
 - **核心概念：** PCIe（CPU ↔ GPU）、NVLink / NVSwitch / Infinity Fabric（同一機櫃內的 scale-up）、InfiniBand / RoCE / Ultra Ethernet（機櫃之間的 scale-out）、RDMA、GPUDirect、拓樸（fat-tree、rail-optimized）、集合通訊（all-reduce、all-gather、reduce-scatter、all-to-all）。
-- **2026 最新：** NVLink 6 每 GPU 3.6 TB/s（Vera Rubin）；AMD MI455X 透過 UALoE 達 3.6 TB/s scale-up；MoE 的 all-to-all 通訊庫 DeepEP V2.5 改用 NCCL Gin 後端；KV cache 傳輸用 NIXL、Mooncake Transfer Engine。
+- **2026 最新：** 第 6 代 NVLink 每 GPU 3 TB/s（Vera Rubin）；AMD MI455X 透過 UALoE 達 3.6 TB/s scale-up；MoE 的 all-to-all 通訊庫 DeepEP V2 起用 NCCL Gin 後端，V2.5 移除 NVSHMEM；KV cache 傳輸用 NIXL、Mooncake Transfer Engine。
 - **公式：** ring all-reduce 每張卡要送約 2 ×（N − 1）/ N × 資料量。單向頻寬 B 時，時間 ≈ 2 × 資料量 ÷ B（N 很大時）。
 - **去哪裡學：** 互動課 [GPU links](https://vic4code.github.io/high-performance-computing/#/gpu-links/1)、[GPU packages](https://vic4code.github.io/high-performance-computing/#/gpu-packages/1)；筆記 [NVIDIA vs AMD §4](NVIDIA-AMD-AI-Stack-Notes.md)、[GPU 叢集學習地圖 §3](GPU-Cluster-CUDA-Learning-Map.md)。
 
@@ -115,13 +115,13 @@ flowchart TB
 
 - **核心概念：** 5D 平行：DP（DDP、ZeRO / FSDP）、TP、PP（GPipe、1F1B、interleaved、Zero Bubble、DualPipe）、CP（長 context）、EP（MoE）；activation checkpointing；混合精度；MFU；checkpoint 與容錯。
 - **2026 最新：** FP8 / FP4 訓練在新硬體上普及；MoE 與超長 context 成為主流，所以 EP 和 CP 變成必修；萬卡規模的故障是常態，彈性訓練與自動恢復是基本功能。
-- **公式：** 訓練 FLOPs ≈ 6 × 參數量 × token 數；MFU = 實際 FLOP/s ÷ 峰值 FLOP/s。GPipe 的 bubble 比例 ≈ (p − 1) / m（p 是 pipeline 段數，m 是 micro-batch 數）。
+- **公式：** 訓練 FLOPs ≈ 6 × 參數量 × token 數；MFU = 實際 FLOP/s ÷ 峰值 FLOP/s。GPipe 的閒置比例 = (p − 1) / (m + p − 1)；Megatron 論文常寫的 (p − 1) / m 是「相對理想時間多花的比例」（p 是 pipeline 段數，m 是 micro-batch 數）。
 - **去哪裡學：** 互動課 [Model parallelism](https://vic4code.github.io/high-performance-computing/#/model-parallelism/1)、[Pipeline bubbles](https://vic4code.github.io/high-performance-computing/#/pipeline-bubbles/1)、[Training optimization](https://vic4code.github.io/high-performance-computing/#/training-optimization/1)；筆記 [NVIDIA vs AMD §5](NVIDIA-AMD-AI-Stack-Notes.md)。
 
 ## 9. 推論與 serving
 
 - **核心概念：** prefill vs decode、KV cache、continuous batching、chunked prefill、paged KV、prefix caching、P/D 分離、Wide-EP、speculative decoding、量化、KV cache 分層、KV-aware routing。
-- **2026 最新：** vLLM 0.34（Model Runner V2 是唯一 runner）、SGLang 1.0、TensorRT-LLM 1.3（只剩 PyTorch 後端）、Dynamo 1.7、llm-d 1.0；DFlash / DSpark 等新 drafter；4-bit KV；Rust 前端與 router；工作負載轉向 agent（InferenceX AgentX、MLPerf v6.1）。
+- **2026 最新：** vLLM 0.34（Model Runner V2 是唯一 runner）、SGLang 1.0、TensorRT-LLM 1.3（只剩 PyTorch 後端）、Dynamo 1.7、llm-d 1.1；DFlash / DSpark 等新 drafter；4-bit KV；Rust 前端與 router；工作負載轉向 agent（InferenceX AgentX、MLPerf v6.1）。
 - **公式：** KV bytes / token = 2 × 層數 × KV heads × head_dim × bytes；batch 1 的 decode 上限 ≈ 頻寬 ÷ 每 token 讀的 bytes。
 - **去哪裡學：** 互動課 [Prefill and decode](https://vic4code.github.io/high-performance-computing/#/prefill-decode/1)、[Inference optimization](https://vic4code.github.io/high-performance-computing/#/inference-optimization/1)、[KV cache](https://vic4code.github.io/high-performance-computing/#/kv-cache/1)；筆記 [LLM Serving 最新技術](LLM-Serving-State-of-the-Art.md)。
 
@@ -135,7 +135,7 @@ flowchart TB
 ## 11. 叢集排程與營運
 
 - **核心概念：** Slurm（partition、gres、gang scheduling、requeue）、Kubernetes（GPU Operator、device plugin、gang scheduling）、容器（Enroot / Pyxis、Apptainer）、監控（DCGM、Prometheus）、健康檢查與自動恢復、多租戶（MIG、分區）。
-- **2026 最新：** 推論走向 Kubernetes 原生：llm-d 1.0、Dynamo 的 Grove（NVL72 拓樸感知的 gang scheduling）與 Planner（依 SLA 自動擴縮）、Gateway API Inference Extension。
+- **2026 最新：** 推論走向 Kubernetes 原生：llm-d 1.1、Dynamo 的 Grove（NVL72 拓樸感知的 gang scheduling）與 Planner（依 SLA 自動擴縮）、Gateway API Inference Extension。
 - **判斷：** 訓練多半用 Slurm（長時間、大塊資源），推論多半用 Kubernetes（彈性擴縮、多服務）。
 - **去哪裡學：** 互動課 [Slurm cluster](https://vic4code.github.io/high-performance-computing/#/slurm-cluster/1)、[Cluster optimization](https://vic4code.github.io/high-performance-computing/#/cluster-optimization/1)；筆記 [GPU 叢集學習地圖 §4](GPU-Cluster-CUDA-Learning-Map.md)；labs/06（Slurm in Docker）。
 
@@ -156,7 +156,7 @@ flowchart TB
 ## 14. 產業地圖
 
 - **核心概念：** 晶片（NVIDIA、AMD、Intel、Google TPU、AWS Trainium、Groq LPU）、雲端與 neocloud、OEM、開源推論社群（vLLM、SGLang、llm-d），以及 FAE / SA 怎麼幫客戶解決問題。
-- **2026 最新：** Vera Rubin 與 MI455X / Helios 同季量產；推論專用晶片增加（Groq 3 LPX、Trainium3SR、TPU 8i）；Google 和 AWS 都推自家晶片並讓 vLLM / SGLang 支援 TPU（TorchTPU 外掛）；記憶體供應吃緊推高硬體價格（DGX Spark 從 $3,999 漲到 $6,950）。
+- **2026 最新：** Vera Rubin 與 AMD MI450 系列同在 2026 Q3 出貨；推論專用晶片增加（Groq 3 LPX、Trainium3SR、TPU 8i）；Google 和 AWS 都推自家晶片並讓 vLLM / SGLang 支援 TPU（TorchTPU 外掛）；記憶體供應吃緊推高硬體價格（DGX Spark 從 $3,999 漲到 $6,950）。
 - **去哪裡學：** 互動課 [Who builds what](https://vic4code.github.io/high-performance-computing/#/vendor-map/1)、[Customer problems](https://vic4code.github.io/high-performance-computing/#/customer-problems/1)；筆記 [GPU 底層原理 §6、§8](GPU-Foundations-Bottlenecks-Industry.md)、[AI Infra 面試題庫](AI-Infra-Interview-Prep.md)。
 
 ---
@@ -201,7 +201,7 @@ flowchart TB
 5. 8 張卡做 ring all-reduce，每張卡大約要送幾倍的資料量？
 6. 為什麼 2026 的「一台電腦」變成一整個機櫃？
 7. 什麼時候該從 `torch.compile` 往下寫 Triton？
-8. GPipe 有 4 段 pipeline、16 個 micro-batch，bubble 比例多少？
+8. GPipe 有 4 段 pipeline、16 個 micro-batch，閒置比例和「相對理想多花的比例」各是多少？
 9. P/D 分離解決什麼？增加什麼成本？
 10. GPU 利用率 100% 卻很慢，可能是什麼原因？
 11. 為什麼訓練常用 Slurm、推論常用 Kubernetes？

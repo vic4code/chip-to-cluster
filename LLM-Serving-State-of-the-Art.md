@@ -72,8 +72,12 @@ tokens/s 上限 ≈ 記憶體頻寬 ÷ 每個 token 要讀的 bytes（≈ 啟用
 ### 公式 3：batch 多大才從「卡頻寬」轉成「卡算力」
 
 ```
-臨界 batch ≈ 峰值算力 (FLOP/s) ÷ 頻寬 (B/s) ÷ 每參數每 token 的 FLOP/bytes 比
+每個 token 每個參數：要算 2 FLOP（一乘一加），要讀「每參數 bytes」（權重整批共用）
+batch = B 時，每讀 1 byte 權重能做 2B ÷ 每參數 bytes 的 FLOP
+臨界 batch B* ≈ (峰值算力 ÷ 頻寬) × 每參數 bytes ÷ 2
 ```
+
+**示意**：一張卡 dense FP8 約 5 PFLOP/s、頻寬 8 TB/s，峰值算力 ÷ 頻寬 ≈ 625 FLOP/byte。FP8 權重每參數 1 byte → B* ≈ 625 × 1 ÷ 2 ≈ 312。batch 小於約 300 時卡頻寬，大於才開始卡算力（忽略 KV cache 的讀取，實際臨界點會更高）。
 
 直覺版：一張卡的「算力 ÷ 頻寬」越大，就需要越大的 batch 才能把算力吃滿。Blackwell / Rubin 這類卡的比值很大，所以 serving 系統拼命做大 batch、做 prefix 共用、做 speculative decoding，目的都是**讓每次搬權重做更多事**。
 
@@ -112,7 +116,7 @@ flowchart LR
 ### 4.2 Paged KV cache（PagedAttention 的概念）
 
 - 像作業系統的虛擬記憶體：KV cache 切成固定大小的 block，不需要連續空間，碎片幾乎消失。
-- [官方] vLLM 0.34 把預設 block size 從 16 改成 **64**，並預設開啟 extensible KV cache、`gpu_memory_utilization` 預設 1.0。官方舉例：MiniMax-M3 在 H200 上可放的 token 從 433K 變 672K，但部分模型 TPOT 變慢 6–18% [官方自報]。
+- [官方] vLLM 0.34 把預設 block size 從 16 改成 **64**（ROCm 仍是 16），並預設開啟 extensible KV cache、`gpu_memory_utilization` 預設 1.0。官方舉例：MiniMax-M3 在 H200 上可放的 token 從 433K 變 672K，但部分模型 TPOT 變慢 6–18% [官方自報]。
 - 注意：vLLM 0.25 已移除「舊版 PagedAttention kernel」，概念還在，實作換成新的 attention backend。
 
 ### 4.3 Prefix caching（RadixAttention / 自動前綴快取）
@@ -133,8 +137,8 @@ flowchart LR
 ### 4.5 Wide Expert Parallelism（大規模 MoE 專家平行）
 
 - MoE 模型每個 token 只用少數專家。把幾百個專家分散到幾十張卡，每張卡只放少數專家，batch 可以做得非常大。
-- 關鍵元件：DeepEP（DeepSeek 的 all-to-all 通訊庫；V2.5 起改用 NCCL Gin 後端、移除 NVSHMEM）、EPLB（專家負載平衡）、Elastic EP（壞一張卡可以縮編繼續跑）。
-- [官方自報] vLLM 在一個 GB300 NVL72 機櫃上，用 P/D + Wide-EP 跑 DeepSeek-V4.1-Flash（AgentX 工作負載）報 954K tokens/s per GPU、每位使用者 P90 196 tok/s，並稱 decode 吞吐在 batch 8–256 都和 DeepSeek 自家引擎 DeepInfer 差距在 6% 以內。SGLang 也在 64 張 GB300 上報出與 DeepInfer 相當的結果。AgentX 的 token 計算方式和一般 chat benchmark 不同，不要直接跟其他數字比。
+- 關鍵元件：DeepEP（DeepSeek 的 all-to-all 通訊庫；V2 起用 NCCL Gin 後端，V2.5 移除 V1 與 NVSHMEM）、EPLB（專家負載平衡）、Elastic EP（壞一張卡可以縮編繼續跑）。
+- [官方自報] vLLM 在一個 GB300 NVL72 機櫃上，用 P/D + Wide-EP 跑 DeepSeek-V4.1-Flash（AgentX 工作負載）報 954K tokens/s per GPU、每位使用者 P90 196 tok/s，並稱 decode 吞吐在 batch 8–256 都和 DeepSeek 自家引擎 DeepInfer 差距在 6% 以內（這個比較是在 GB200 上量的）。SGLang 則報告在 DeepInfer 自己的 benchmark 上「持平或領先」：4 張 GB300 / B300 的 prefill 最多 1.04 倍、64 張 GB300 的 decode step 最多短 7.4% [官方自報]。AgentX 的 token 計算方式和一般 chat benchmark 不同，不要直接跟其他數字比。
 - vLLM 的 Elastic EP 把縮編停機時間從 100 秒降到 0.82 秒 [官方自報]。
 
 ### 4.6 Speculative decoding（推測解碼）
@@ -151,7 +155,7 @@ flowchart LR
 ### 4.7 低精度：FP8、NVFP4、MXFP4 與 4-bit KV cache
 
 - 權重：FP8 已是基本款；Blackwell 起 NVFP4 / MXFP4 是主流（格式差異見 [NVIDIA vs AMD 筆記 §6.1](NVIDIA-AMD-AI-Stack-Notes.md)）。
-- KV cache：FP8 KV 普及；2026 下半年 **NVFP4 KV** 進入 vLLM（0.32）和 TensorRT-LLM（1.3）[官方]。KV 變一半，同一張卡能放的對話長度和 batch 都變大。
+- KV cache：FP8 KV 普及；2026 下半年 **NVFP4 KV** 進入 vLLM（0.25 起，0.32 擴大到更多 GPU 世代）和 TensorRT-LLM（1.3）[官方]。KV 變一半，同一張卡能放的對話長度和 batch 都變大。
 - vLLM 的量化入口：LLM Compressor、NVIDIA ModelOpt、AMD Quark、GGUF。TorchAO 在 vLLM 文件中標為 deprecated [官方]。
 - **品質要驗**：低精度 KV 對長 context 和推理任務比較敏感，一定要跑黃金測資或 LLM-as-a-judge 回歸。
 
@@ -179,7 +183,7 @@ flowchart LR
 
 - `VLLM_USE_V2_MODEL_RUNNER=0` 在 0.34 會直接啟動失敗（V1 runner 已刪）。
 - 0.32 移除 cascade attention、`bench throughput --dataset`、sonnet dataset。
-- 0.33 移除 Medusa；lm-format-enforcer 標 deprecated，文件說 0.35 會移除。
+- 0.33（GitHub 上的 tag 是 `v0.33.0rc3`，PyPI 是 0.33.0）移除 Medusa；lm-format-enforcer 標 deprecated，文件說 0.35 會移除。
 - 0.34 移除 Marlin W4A8、`fp_quant`。
 - Rust 部分：`rust/` 目錄下的 **vllm-frontend-rs**，是相容 OpenAI API 的 Rust 前端（axum），用 ZMQ 跟 Python 的 EngineCore 溝通，用 `VLLM_USE_RUST_FRONTEND=1` 開啟，**還是實驗功能**。
 - Router：另外的 repo `vllm-project/router`（Rust，0.1.18），README 說它 fork 自 SGLang Model Gateway。
@@ -190,7 +194,7 @@ flowchart LR
 - 以前被默默忽略的錯誤設定，現在會被拒絕。
 - 管理用 API 需要 `--admin-api-key`。
 - 承諾：1.x 期間不會在沒有事先 deprecation 的情況下移除功能。
-- 原本的大型 gateway 由 **Shepherd Model Gateway（SMG）** 接手，是獨立的 repo、與引擎無關的 Rust gateway。
+- 原本的 `sgl-model-gateway` 已刪除，由精簡的 `sgl-router` 取代。需要完整 gateway 功能的話，另有獨立專案 **Shepherd Model Gateway（SMG）**：與引擎無關的 Rust gateway，不是 SGLang 的一部分。
 
 ---
 
@@ -201,7 +205,7 @@ flowchart LR
 | 專案 | 版本 | 是什麼 | 2026 下半年重點 |
 | --- | --- | --- | --- |
 | **NVIDIA Dynamo** | 1.7.1（2026-12-04） | 架在 vLLM / SGLang / TensorRT-LLM 之上的調度層。README 寫「Rust 負責效能、Python 負責擴充」；router、runtime、frontend 是 Rust，K8s operator 是 Go | KV-aware routing、SLA 導向的 Planner 自動擴縮、Global Router 跨多個池路由、依截止時間排序的佇列；**KVBM 在 1.5 標 deprecated、1.7 起不再發佈**，KV 下放改用各引擎原生功能 |
-| **llm-d** | 1.0.0（2026-10-20） | Kubernetes 原生的分散式推論（Red Hat、Google Cloud、IBM Research、CoreWeave、NVIDIA 發起，CNCF Sandbox） | prefix-cache 感知路由、P/D 分離 + Wide-EP、分層 KV 下放、多租戶 QoS、router 高可用；Gateway API Inference Extension 的完整 Endpoint Picker 移到 llm-d |
+| **llm-d** | 1.1.0（2026-12-07；1.0.0 是 2026-10-20） | Kubernetes 原生的分散式推論（Red Hat、Google Cloud、IBM Research、CoreWeave、NVIDIA 發起，CNCF Sandbox） | prefix-cache 感知路由、P/D 分離 + Wide-EP、分層 KV 下放、多租戶 QoS、router 高可用；1.1 加入更公平的流量控制與 cache-aware admission；Gateway API Inference Extension 的完整 Endpoint Picker 移到 llm-d |
 | **Mooncake** | 0.3.14 | Kimi（Moonshot AI）的 KV-cache 為中心架構，FAST'25 最佳論文 | Transfer Engine（RDMA、NVLink、NVMe-oF、CXL 等）、Mooncake Store、已整合進 vLLM、SGLang、TensorRT-LLM、LMDeploy、Dynamo |
 | **LMCache** | 0.5.9（2026-12-02） | 獨立的 KV cache 層，不跟引擎同生共死 | CPU RAM → 本機 SSD → 遠端（Redis、S3、Mooncake、NIXL）；可重用非前綴的 KV（CacheBlend） |
 | **NIXL** | 1.5.2 | NVIDIA 的推論資料搬運庫，P/D 分離時傳 KV 用 | 加入 NIXL EP（彈性專家平行通訊）與 NIXL Store |
@@ -230,7 +234,7 @@ flowchart LR
 | **Goodput** | 符合 SLO（例如 p99 TTFT ≤ 1.5 s）的請求每秒有幾個 | 真正能賣的容量 |
 | **$/百萬 token** | 成本 | 老闆、客戶 |
 
-- **MLPerf Inference**：最新一輪是 **v6.1（2026-09-17）**，30 個提交者、新增端到端 RAG 與 Agentic Edge 測試，Vera Rubin 首次出現在 Preview 類別 [官方]。v6.0 的 DeepSeek-R1 互動情境限制 p99 TTFT ≤ 1.5 s、TPOT ≤ 15 ms。
+- **MLPerf Inference**：最新一輪是 **v6.1（2026-09-17）**，30 個提交者、新增端到端 RAG 與 Agentic Edge 測試，Vera Rubin 首次出現在 Preview 類別 [官方]。DeepSeek-R1 互動情境的延遲限制是 TTFT 1.5 s、TPOT 15 ms（[MLPerf inference rules](https://github.com/mlcommons/inference_policies/blob/master/inference_rules.adoc)）。
 - **InferenceX**（SemiAnalysis，原名 InferenceMAX）：用公開的 GitHub Actions 持續跑各家硬體與引擎；2026-08 推出 **AgentX**（開放的多輪、超過 1M token 的 agent 工作負載）。
 - **工具**：`vllm bench serve`（0.34 支援 trace replay、BFCL、Responses API）、GuideLLM。
 - **讀 benchmark 的三個陷阱**：(1) 工作負載不同（chat、agent、長 context）數字不能比；(2) 吞吐和每人速度要一起看，只看吞吐可以靠把每人速度壓很低刷出來；(3) 廠商自己量的數字要找可重現的設定。
@@ -244,7 +248,7 @@ flowchart LR
 3. **SGLang 1.0**：以 API 穩定為優先，gateway 拆分、改名。
 4. **TensorRT-LLM 1.3 只剩 PyTorch 後端**：「先 build engine 再 serve」的流程結束。
 5. **Speculative decoding 成為標配**：DFlash、DSpark 等新 drafter 三大引擎都支援；MLPerf 正式允許；Medusa 被移除。
-6. **機櫃級 serving 成熟**：NVL72 上 P/D + Wide-EP、約 1 秒停機的 Elastic EP，開源引擎追上 DeepSeek 自家引擎。
+6. **機櫃級 serving 成熟**：NVL72 上 P/D + Wide-EP、約 1 秒停機的 Elastic EP，開源引擎自報追上 DeepSeek 自家引擎。
 7. **KV cache 多層化、可共享**：從 HBM 一路到 SSD 與物件儲存；4-bit KV 普及；Dynamo 退出自己做 KV 管理，交給引擎和 LMCache、Mooncake。
 8. **工作負載轉向 agent**：AgentX、MLPerf v6.1 的 RAG / agentic 測試、Dynamo 和 llm-d 的 session affinity。
 
@@ -303,14 +307,14 @@ flowchart TD
 **引擎**
 - vLLM releases：<https://github.com/vllm-project/vllm/releases> ・文件：<https://docs.vllm.ai/en/latest/> ・Rust frontend：<https://github.com/vllm-project/vllm/tree/main/rust> ・router：<https://github.com/vllm-project/router>
 - vLLM 部落格：Wide-EP on GB300 NVL72 <https://vllm.ai/blog/2026-10-23-deepseek-v41-flash-pd-wide-ep> ・Elastic EP <https://vllm.ai/blog/2026-10-19-elastic-ep-near-zero-downtime> ・Tiered KV offloading <https://vllm.ai/blog/2026-09-10-tiered-kv-offloading> ・Suffix decoding <https://vllm.ai/blog/2026-11-30-suffix-decoding-mrv2>
-- SGLang v1.0.0：<https://github.com/sgl-project/sglang/releases/tag/v1.0.0> ・Shepherd Model Gateway：<https://github.com/smg-project/smg>
+- SGLang v1.0.0：<https://github.com/sgl-project/sglang/releases/tag/v1.0.0> ・Shepherd Model Gateway：<https://github.com/smg-project/smg> ・SGLang 對比 DeepInfer：<https://lmsys.org/blog/2026-10-24-dsv41-deepinfer>
 - TensorRT-LLM releases：<https://github.com/NVIDIA/TensorRT-LLM/releases>
 - TGI（已封存）：<https://github.com/huggingface/text-generation-inference>
 - llama.cpp：<https://github.com/ggml-org/llama.cpp> ・Ollama：<https://github.com/ollama/ollama> ・mistral.rs：<https://github.com/EricLBuehler/mistral.rs>
 
 **叢集層**
 - NVIDIA Dynamo：<https://github.com/ai-dynamo/dynamo> ・NIXL：<https://github.com/ai-dynamo/nixl>
-- llm-d v1.0.0：<https://github.com/llm-d/llm-d/releases/tag/v1.0.0> ・Gateway API Inference Extension：<https://github.com/kubernetes-sigs/gateway-api-inference-extension>
+- llm-d releases：<https://github.com/llm-d/llm-d/releases> ・Gateway API Inference Extension：<https://github.com/kubernetes-sigs/gateway-api-inference-extension>
 - Mooncake：<https://github.com/kvcache-ai/Mooncake> ・論文（FAST'25）：<https://www.usenix.org/system/files/fast25-qin.pdf>
 - LMCache：<https://github.com/LMCache/LMCache>
 - NVIDIA CMX：<https://www.nvidia.com/en-us/data-center/ai-storage/cmx/>

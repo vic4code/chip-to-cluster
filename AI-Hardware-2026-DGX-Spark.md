@@ -53,7 +53,7 @@
 | 網路 | 10 GbE、**ConnectX-7（2 × QSFP，200 GbE）**、Wi-Fi 7 | ConnectX-7 用來串第二台（或更多台） |
 | 功耗 | 240 W 外接電源；GB10 SoC TDP 140 W | 一般插座就能用 |
 | 尺寸 | 150 × 150 × 50.5 mm、1.2 kg | |
-| 官方模型上限 | 單台約 200B 參數；兩台約 405B | 指的是 4-bit 量化後裝得下 |
+| 官方模型上限 | 單台約 200B 參數；兩台約 405B | 官方只寫「最多 200B 參數」；用 §3.1 心算，大約是 4-bit 量化才裝得下（推論） |
 
 **和資料中心 GPU 比一下（示意，數字見 §8）：**
 
@@ -77,7 +77,7 @@
 
 - 70B、FP8 → 70 GB：裝得下，還剩約 50 GB 給 KV cache 和系統。
 - 120B、FP4 → 約 60 GB：裝得下。
-- 200B、FP4 → 約 100 GB：剛好，KV cache 空間很少（官方的 200B 上限就是這樣來的）。
+- 200B、FP4 → 約 100 GB：剛好，KV cache 空間很少（官方的 200B 上限大概就是這樣算的，推論）。
 - 405B、FP4 → 約 200 GB：要兩台。
 
 ### 3.2 decode 速度上限（示意）
@@ -108,7 +108,7 @@ NVIDIA 開發者部落格（2025-10-24），設定：輸入 2048 token、輸出 
 
 讀法：
 
-- **Prefill 很快**（吃算力，1 PFLOP FP4 發揮得出來），**decode 慢**（吃頻寬）。這正好是互動課 [Prefill and decode](https://vic4code.github.io/high-performance-computing/#/prefill-decode/1) 講的差別。
+- **Prefill 快**（吃算力），**decode 慢**（吃頻寬）。但 prefill 也沒有吃滿峰值：Llama 8B 的 10,257 tok/s × 每 token 約 2 × 8B FLOP ≈ 164 TFLOP/s，只有 1 PFLOP（稀疏）的約 16%、dense 峰值（約 0.5 PFLOP）的約 33%（示意計算）。這正好是互動課 [Prefill and decode](https://vic4code.github.io/high-performance-computing/#/prefill-decode/1) 講的差別。
 - GPT-OSS-120B 的 decode（55.4）比 dense 的 Qwen3 14B（22.7）還快，對照 §3.2 的 MoE 結論。
 - 之後的軟體更新：NVIDIA 說 llama.cpp 平均再快約 35%（2026-01）、vLLM 用 NVFP4 + MTP 讓 Qwen3.6-35B 最多快 2.6 倍（2026-06）[官方自報]。產品頁寫的是「最多 1.9 倍」，兩個數字的測法不同。
 
@@ -175,7 +175,7 @@ NVIDIA 開發者部落格（2025-10-24），設定：輸入 2048 token、輸出 
 | **NVIDIA DGX Spark** | 128 GB（另有 64 GB 版） | 273 GB/s | CUDA 全套、FP4、可串最多 8 台 | 販售中 |
 | **NVIDIA DGX Station（GB300）** | GPU 252 GB HBM3e（7.1 TB/s）+ CPU 496 GB LPDDR5X（396 GB/s），共 748 GB 一致性記憶體 | 7.1 TB/s（GPU） | 1 顆 Blackwell Ultra + 72 核 Grace、最高 20 PF FP4、ConnectX-8 800 Gb/s | ASUS、GIGABYTE、MSI、Supermicro 已出貨（2026-05）；NVIDIA 未公布價格 |
 | **AMD Ryzen AI Max+ 395（Strix Halo）** | 最高 128 GB LPDDR5x-8000 | 256 GB/s | x86、ROCm；新的 PRO 495 最高 192 GB | 販售中 |
-| **Apple Mac Studio M5 Ultra** | 最高 512 GB 統一記憶體 | 1.2 TB/s | 頻寬是 Spark 的 4 倍多；MLX、llama.cpp；沒有 CUDA | 2026-09 出貨，US$5,499 起 |
+| **Apple Mac Studio M5 Ultra** | 最高 512 GB 統一記憶體 | 1.2 TB/s | 頻寬是 Spark 的 4 倍多；MLX、llama.cpp；沒有 CUDA | 2026-09-22 出貨（512 GB 選項 10 月底），US$5,499 起 |
 | **NVIDIA Jetson AGX Thor（T5000）** | 128 GB | 273 GB/s | 機器人與邊緣用，40–130 W，2,070 TFLOPS FP4（稀疏）[官方自報] | 販售中 |
 
 **怎麼選（推論）：**
@@ -194,7 +194,7 @@ NVIDIA 開發者部落格（2025-10-24），設定：輸入 2048 token、輸出 
 | 產品 | 狀態 | 重點規格（官方） |
 | --- | --- | --- |
 | **GB300 NVL72**（Blackwell Ultra） | 現貨供應 | 72 GPU + 36 Grace；20 TB HBM、最高 576 TB/s；NVLink 130 TB/s（每 GPU 約 1.8 TB/s）；FP4 1,440 PF（稀疏）/ 1,080 PF（dense） |
-| **Vera Rubin NVL72** | **已出貨並量產爬坡**（2026-11-17 財報）；CoreWeave、Google Cloud、Azure、OCI、Nebius 已上線 | 每 GPU：288 GB HBM4、22 TB/s、50 PF NVFP4（推論）；每櫃 20.7 TB HBM4、3,600 PF NVFP4；NVLink 6 每 GPU 3.6 TB/s、每櫃 260 TB/s（產品頁標「Preliminary」） |
+| **Vera Rubin NVL72** | **已出貨並量產爬坡**（2026-11-17 財報）；CoreWeave、Google Cloud、Azure、OCI、Nebius 已上線 | 每 GPU：288 GB HBM4、19.2 TB/s、NVFP4 推論 50 PF（**稀疏**）/ 訓練 35 PF（dense）；每櫃 20.7 TB HBM4、1,400 TB/s、NVFP4 推論 3,600 PF（稀疏）/ 訓練 2,520 PF（dense）；第 6 代 NVLink 每 GPU 3 TB/s、每櫃 216 TB/s |
 | Vera Rubin Ultra | 路線圖 | NVL72、NVL144（Kyber 機櫃）、NVL576 |
 | Feynman | 路線圖 | Kyber NVL1152 |
 | **Groq 3 LPX** | 全面量產（2026-08） | 專做 decode 的 LPU 機櫃，每櫃 256 顆 LPU；Nebius 第一家採用；Dynamo 1.6 起支援 |
@@ -207,8 +207,8 @@ NVIDIA 開發者部落格（2025-10-24），設定：輸入 2048 token、輸出 
 | 產品 | 狀態 | 重點規格（官方） |
 | --- | --- | --- |
 | **MI355X**（CDNA 4） | 供貨中 | 288 GB HBM3E、8 TB/s、10.1 PF MXFP4 |
-| **MI455X**（MI450 系列） | **2026 Q3 開始量產出貨** | 432 GB HBM4、23.3 TB/s、40.3 PF MXFP4、透過 UALoE 的 3.6 TB/s scale-up |
-| **Helios 機櫃** | 量產中；Anthropic、Meta、Microsoft、OpenAI、Oracle 已上線（AMD Q3 說明） | 72 GPU、2.9 EF dense FP4、31 TB HBM4 |
+| **MI455X**（MI450 系列） | **2026 Q3 上市**（AMD Q3 財報：資料中心營收成長來自 MI450 系列上市） | 432 GB HBM4、23.3 TB/s、40.3 PF MXFP4、透過 UALoE 的 3.6 TB/s scale-up |
+| **Helios 機櫃** | 2026-07 宣布量產；Q3 財報說 Q4 擴大 Helios 量產；2026-07 新聞稿列出 Anthropic、Meta、Microsoft、OpenAI、Oracle 選用 Helios | 72 GPU、2.9 EF dense FP4、31 TB HBM4（比 Vera Rubin NVL72 要用 dense 對 dense：2,520 PF） |
 | MI500 / MI600 | 2027 / 2028 | |
 
 ### 其他
@@ -244,12 +244,12 @@ NVIDIA 開發者部落格（2025-10-24），設定：輸入 2048 token、輸出 
 
 ## 10. 2026 下半年硬體大事
 
-1. Vera Rubin NVL72 在 Q3 開始量產出貨，OCI 在 2026-10-27 GA。
-2. AMD MI455X / Helios 在 Q3 開始量產出貨。
+1. Vera Rubin NVL72 在 Q3 開始量產出貨。
+2. AMD MI450 系列（MI455X）在 Q3 上市，Helios 在 Q4 擴大量產。
 3. Groq 3 LPX 全面量產（2026-08）。
 4. DGX Spark 64 GB 版以 $4,999 起上市（2026-10-23）；128 GB Founders Edition 官方商店現價 $6,950。
 5. DGX Spark 叢集擴到最多 8 台（2026-12-01）。
-6. Mac Studio M5 Ultra 出貨（2026-09），最高 512 GB、1.2 TB/s。
+6. Mac Studio M5 Ultra 出貨（2026-09-22；512 GB 選項 10 月底），最高 512 GB、1.2 TB/s。
 7. Google 新增 TPU 8tx 和 8i Max（2026-11），第 8 代仍標「即將推出」。
 8. AWS 發表 Trainium3SR（2026-12-01）。
 
@@ -294,7 +294,7 @@ NVIDIA 開發者部落格（2025-10-24），設定：輸入 2048 token、輸出 
 - NVIDIA Q3 FY27 財報（2026-11-17）<https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-third-quarter-fiscal-2027>
 - Vera Rubin POD 路線圖 <https://developer.nvidia.com/blog/nvidia-vera-rubin-pod-seven-chips-five-rack-scale-systems-one-ai-supercomputer/>
 - Groq 3 LPX（2026-08-24）<https://blogs.nvidia.com/blog/vera-rubin-lpx-spectrum-x-nvlink-fusion/>
-- AMD MI355X <https://www.amd.com/en/products/accelerators/instinct/mi350/mi355x.html> ・MI455X <https://www.amd.com/en/products/accelerators/instinct/mi400/mi455x.html> ・Helios <https://www.amd.com/en/blogs/2026/amd-launches-helios-the-highest-performing-rackscale-ai-infrastructure-solution.html> ・路線圖新聞稿（2026-07-23）<https://ir.amd.com/news-events/press-releases/detail/1294/>
+- AMD MI355X <https://www.amd.com/en/products/accelerators/instinct/mi350/mi355x.html> ・MI455X <https://www.amd.com/en/products/accelerators/instinct/mi400/mi455x.html> ・Helios <https://www.amd.com/en/blogs/2026/amd-launches-helios-the-highest-performing-rackscale-ai-infrastructure-solution.html> ・路線圖新聞稿（2026-07-23）<https://ir.amd.com/news-events/press-releases/detail/1294/> ・Q3 2026 財報 <https://ir.amd.com/news-events/press-releases/detail/1303/amd-reports-third-quarter-2026-financial-results>
 - Google Cloud TPU <https://cloud.google.com/tpu> ・Next '26（2026-04-22）<https://cloud.google.com/blog/products/compute/ai-infrastructure-at-next26> ・TPU 8i Max / 8tx（2026-11-09）<https://blog.google/innovation-and-ai/infrastructure-and-cloud/global-network/tpu-8i-max-and-8tx/>
 - AWS Trn3 <https://aws.amazon.com/ec2/instance-types/trn3/> ・Trainium3SR（2026-12-01）<https://www.aboutamazon.com/news/aws/aws-trainium3sr-ai-inference-chip>
 
