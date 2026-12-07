@@ -104,6 +104,389 @@
     return node;
   }
 
+  /* ---------- Sprite artwork ----------
+     Each kind is drawn from a few shaded solids, cylinders and flat detail paths inside its
+     footprint volume (local coordinates: u along x, v along y, t up). Faces use linear gradients
+     that the scene creates once per colour (Scene.paint), so twenty sprites share a handful of
+     paint servers. Details are merged into single paths to keep the node count low. */
+  const INK = "#2d2a3e";
+  const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const hexOf = (rgb) => "#" + rgb.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("");
+  const mix = (a, b, t) => { const A = rgbOf(a), B = rgbOf(b); return hexOf(A.map((v, i) => v + (B[i] - v) * t)); };
+  const greyOf = (c) => { const [r, g, b] = rgbOf(c); const l = 0.3 * r + 0.59 * g + 0.11 * b; return hexOf([l, l, l]); };
+  /* Palettes are [top, left, right] face colours. The tone palettes match block() in scenes.css;
+     the material palettes give each kind its natural look when no tone (or "base") is set. */
+  const PAL = {
+    base: ["#fffaf2", "#efe3d3", "#dfcdb8"],
+    active: ["#f6c7b1", "#cf6c4f", "#a84028"],
+    ink: ["#5a5258", "#3a3439", "#2b262a"],
+    weights: ["#f3b9a1", "#c4603f", "#a84028"],
+    kv: ["#bcd2e4", "#5d87aa", "#356283"],
+    work: ["#f1d9a6", "#cf9f45", "#a87a25"],
+    pass: ["#c7e3d3", "#5d9c7b", "#2e7556"],
+    stop: ["#f4c4c0", "#c8504a", "#9f2b26"],
+    ghost: ["#fbf7f0", "#f2ebe0", "#e7ddcf"],
+    glass: ["#ffffff", "#eef3f6", "#dce6ec"],
+    navy: ["#646a8a", "#444963", "#30344a"],
+    steel: ["#f3f2f7", "#d6d5e1", "#b5b3c7"],
+    silver: ["#e6e6ee", "#bfbfcf", "#9c9cb2"],
+    gold: ["#f3dfae", "#d8b56b", "#b28c43"],
+    pcb: ["#6cb985", "#3f8158", "#2f6a46"],
+    die: ["#7d7ba3", "#5a5880", "#47456b"],
+    concrete: ["#ece8e0", "#f1ede5", "#d6d0c4"],
+    sage: ["#b9dbb0", "#80b47b", "#5e935b"],
+    sky: ["#ffffff", "#e6f0f8", "#c8dbea"],
+    coolant: ["#e3ebf2", "#bccbd8", "#95a8ba"],
+    charcoal: ["#4b4d5c", "#33353f", "#25262e"],
+  };
+  const LED = { on: "#58e08c", warn: "#ffb547", hot: "#ff5f45", dim: "#5d6273", dark: "#3e3e44" };
+  const SKIN = "#f1c7a1", HAIR = "#3b2a26", TROUSERS = "#3b4060";
+  const SQ2 = Math.SQRT1_2;
+
+  /* The drawing context handed to each kind: projection, shaded solids and detail paths. */
+  function artContext(scene, root, box, main, accent, state) {
+    const { x, y, z, w, d, h } = box;
+    const fx = state === "off" ? (c) => mix(greyOf(c), "#ebe8e4", 0.35)
+      : state === "hot" ? (c) => mix(c, "#f2774a", 0.26) : (c) => c;
+    const a = { w, d, h, main, accent, state, g: root };
+    a.p = (u, v, t) => P(x + u, y + v, z + t);
+    a.fx = fx;
+    a.fill = (c, dir = "v") => scene.paint(fx(c), dir);
+    a.flat = (c) => fx(c);
+    a.xy = (q) => a.p(...q).map(round).join(" ");
+    a.pd = (polys, close = true) => polys.map((poly) => "M" + poly.map(a.xy).join("L") + (close ? "Z" : "")).join("");
+    a.poly = (pts, fill, cls = "sa-ink") => svg("polygon", { class: cls, points: points(pts.map((q) => a.p(...q))), fill }, root);
+    a.path = (d, attrs = {}) => svg("path", { d, ...attrs }, root);
+    a.shape = (polys, fill, cls = "sa-ink", close = true) => polys.length ? a.path(a.pd(polys, close), { class: cls, fill }) : null;
+    a.lines = (segs, cls = "sa-dt", attrs = {}) => segs.length ? a.path(a.pd(segs, false), { class: cls, fill: "none", ...attrs }) : null;
+    // Rectangles on the three visible planes, in absolute local coordinates.
+    a.rL = (u0, t0, u1, t1, v = d) => [[u0, v, t0], [u1, v, t0], [u1, v, t1], [u0, v, t1]];
+    a.rR = (v0, t0, v1, t1, u = w) => [[u, v0, t0], [u, v1, t0], [u, v1, t1], [u, v0, t1]];
+    a.rT = (u0, v0, u1, v1, t = h) => [[u0, v0, t], [u1, v0, t], [u1, v1, t], [u0, v1, t]];
+    // A shaded cuboid: front-left face (y = v + bd), front-right face (x = u + bw), top.
+    a.box = (u, v, t, bw, bd, bh, pal = main, faces = "lrt") => {
+      const A = [u, v, t + bh], B = [u + bw, v, t + bh], C = [u + bw, v + bd, t + bh], D = [u, v + bd, t + bh];
+      const Bb = [u + bw, v, t], Cb = [u + bw, v + bd, t], Db = [u, v + bd, t];
+      if (faces.includes("l")) a.poly([D, C, Cb, Db], a.fill(pal[1]));
+      if (faces.includes("r")) a.poly([C, B, Bb, Cb], a.fill(pal[2]));
+      if (faces.includes("t")) a.poly([A, B, C, D], a.fill(pal[0], "t"));
+    };
+    // A horizontal circle is an axis-aligned ellipse on screen.
+    a.ell = (u, v, t, r, fill, cls = "sa-ink") => {
+      const [cx, cy] = a.p(u, v, t);
+      return svg("ellipse", { class: cls, cx: round(cx), cy: round(cy), rx: round(r * 2 * COS * SQ2), ry: round(r * SQ2), fill }, root);
+    };
+    a.ellD = (u, v, t, r) => {
+      const [cx, cy] = a.p(u, v, t), rx = round(r * 2 * COS * SQ2), ry = round(r * SQ2);
+      return `M${round(cx - rx)} ${round(cy)}A${rx} ${ry} 0 1 0 ${round(cx + rx)} ${round(cy)}A${rx} ${ry} 0 1 0 ${round(cx - rx)} ${round(cy)}Z`;
+    };
+    // The front half of a horizontal circle (a band around a cylinder).
+    a.arcD = (u, v, t, r) => {
+      const [cx, cy] = a.p(u, v, t), rx = round(r * 2 * COS * SQ2), ry = round(r * SQ2);
+      return `M${round(cx - rx)} ${round(cy)}A${rx} ${ry} 0 0 0 ${round(cx + rx)} ${round(cy)}`;
+    };
+    // A vertical cylinder: side with a horizontal gradient, then the top disc.
+    a.cyl = (u, v, t, r, ht, pal = main, topFill) => {
+      const [cx, cy] = a.p(u, v, t + ht), rx = round(r * 2 * COS * SQ2), ry = round(r * SQ2);
+      const by = cy + ht;
+      a.path(`M${round(cx - rx)} ${round(cy)}V${round(by)}A${rx} ${ry} 0 0 0 ${round(cx + rx)} ${round(by)}V${round(cy)}Z`, { class: "sa-ink", fill: a.fill(pal[1], "h") });
+      return a.ell(u, v, t + ht, r, topFill ?? a.fill(pal[0], "t"));
+    };
+    // Status lights. Colour and how many are lit follow the state.
+    a.leds = (list, size = 3.2) => {
+      const on = [], alt = [], dim = [];
+      list.forEach((q, i) => {
+        if (state === "off") dim.push(q);
+        else if (state === "busy") (i % 5 === 3 ? alt : on).push(q);
+        else if (state === "idle") (i % 4 === 0 ? on : dim).push(q);
+        else if (state === "hot") (i % 2 ? alt : on).push(q);
+        else (i % 3 === 2 ? dim : on).push(q);
+      });
+      const dot = (pts) => pts.map((q) => "M" + a.xy(q) + "h0.01").join("");
+      const onC = state === "hot" ? LED.hot : LED.on, altC = state === "hot" ? LED.warn : LED.warn;
+      if (state === "busy" && on.length) a.path(dot(on), { class: "sa-led sa-led-glow", stroke: onC, "stroke-width": size * 2.6 });
+      if (on.length) a.path(dot(on), { class: "sa-led", stroke: onC, "stroke-width": size });
+      if (alt.length) a.path(dot(alt), { class: "sa-led", stroke: altC, "stroke-width": size });
+      if (dim.length) a.path(dot(dim), { class: "sa-led", stroke: state === "off" ? LED.dark : LED.dim, "stroke-width": size });
+    };
+    return a;
+  }
+
+  /* A standing figure in screen space: feet at (0, 0), about 56 units tall before scaling. */
+  function figure(parent, fx, shirt, { hat = false, vest = false } = {}) {
+    const ink = { class: "sa-ink" };
+    svg("path", { ...ink, fill: fx(TROUSERS), d: "M-6.5 -21H-0.8V-1.5Q-0.8 0 -2.3 0H-5Q-6.5 0 -6.5 -1.5Z M0.8 -21H6.5V-1.5Q6.5 0 5 0H2.3Q0.8 0 0.8 -1.5Z" }, parent);
+    svg("path", { ...ink, fill: fx(shirt), d: "M-12.6 -24.5L-10.4 -36.6Q-9.6 -40.5 -5.6 -40.5H5.6Q9.6 -40.5 10.4 -36.6L12.6 -24.5L9.4 -23.6L8.4 -30V-19.5H-8.4V-30L-9.4 -23.6Z" }, parent);
+    if (vest) svg("path", { class: "sa-dt-light", fill: "none", stroke: fx("#f4f06a"), "stroke-width": 2.2, d: "M-8.2 -27.5H8.2 M-4.6 -40V-20 M4.6 -40V-20" }, parent);
+    svg("path", { ...ink, fill: fx(SKIN), d: "M-13.4 -23.6a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0Z M9 -23.6a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0Z" }, parent);
+    svg("circle", { ...ink, fill: fx(SKIN), cx: 0, cy: -47.5, r: 7.4 }, parent);
+    if (hat) svg("path", { ...ink, fill: fx("#f2b33d"), d: "M-7.6 -49.5Q-7.6 -57.8 0 -57.8Q7.6 -57.8 7.6 -49.5H10V-47.6H-10V-49.5Z" }, parent);
+    else svg("path", { ...ink, fill: fx(HAIR), d: "M-7.5 -46.5Q-8.8 -55.6 -1 -55.6Q8.6 -55.8 7.5 -46.5Q6.4 -50.4 1.2 -50.6Q-4.2 -50.4 -7.5 -46.5Z" }, parent);
+    svg("path", { class: "sa-eyes", stroke: INK, "stroke-width": 1.9, "stroke-linecap": "round", d: "M-2.7 -46.6h0.01 M2.7 -46.6h0.01" }, parent);
+  }
+
+  /* Heat marks above an object (state "hot"). */
+  function heatMarks(a, top) {
+    const [hx, hy] = top;
+    let d = "";
+    for (const i of [-1, 0, 1]) {
+      const sx = hx + i * 10, sy = hy - 6 - (i === 0 ? 4 : 0);
+      d += `M${round(sx)} ${round(sy)}c3.5 -3 -3.5 -5 0 -8.5c3.5 -3 -3.5 -5 0 -8.5`;
+    }
+    a.path(d, { class: "sa-heat", fill: "none" });
+  }
+
+  /* Per-kind artwork. nat: natural palette when no tone is set; acc: natural accent colour;
+     lab: where the front-face label sits, as a fraction of the height (clamped to the face). */
+  const ART = {
+    person: { nat: "kv", lab: 0.2, lv: 0.6, draw: (a) => drawPerson(a, {}) },
+    engineer: { nat: "work", lab: 0.2, lv: 0.6, draw: (a) => drawPerson(a, { hat: true, vest: true }) },
+    server: {
+      nat: "navy", lab: 0.5,
+      // The front panel (drive bays, lights) faces right, so the label on the left side never hides it.
+      draw(a) {
+        const { w, d, h } = a;
+        a.box(0, 0, 0, w, d, h);
+        const units = Math.max(1, Math.round(h / 20)), uh = h / units;
+        const seams = [], bays = [], leds = [];
+        const nb = Math.max(2, Math.round(d * 0.62 / 12)), bw = d * 0.62 / nb;
+        for (let i = 0; i < units; i += 1) {
+          const t0 = i * uh;
+          if (i) seams.push([[w, d - 1.5, t0], [w, 1.5, t0]]);
+          for (let j = 0; j < nb; j += 1) bays.push(a.rR(d - 4 - j * bw - 0.9, t0 + uh * 0.22, d - 4 - (j + 1) * bw + 0.9, t0 + uh * 0.78));
+          leds.push([w, d * 0.22, t0 + uh / 2], [w, d * 0.13, t0 + uh / 2]);
+        }
+        a.shape(bays, a.flat(mix(a.main[2], "#000000", 0.42)), "sa-ink-thin");
+        a.lines(seams);
+        const vents = [];
+        for (let k = 0; k < 5; k += 1) vents.push([[6 + k * 3.2, d * 0.2, h], [6 + k * 3.2, d * 0.8, h]]);
+        for (let k = 0; k < 4; k += 1) vents.push([[w * 0.12 + k * 4, d, h * 0.28], [w * 0.12 + k * 4, d, h * 0.72]]);
+        a.lines(vents, "sa-dt-soft");
+        a.leds(leds);
+      },
+    },
+    rack: {
+      nat: "navy", lab: 0.5,
+      // Door with server units on the right face; side panel with vents on the left (label) face.
+      draw(a) {
+        const { w, d, h } = a;
+        a.box(0, 0, 0, w, d, h);
+        a.poly(a.rR(d - 4, 5, 4, h - 4), a.fill(mix(a.main[2], "#000000", 0.25)), "sa-ink-thin");
+        const n = Math.max(3, Math.floor((h - 12) / 15)), uh = (h - 12) / n;
+        const slots = [], bays = [], leds = [];
+        for (let i = 0; i < n; i += 1) {
+          const t0 = 7 + i * uh;
+          slots.push(a.rR(d - 7, t0 + 1, 7, t0 + uh - 1));
+          bays.push(a.rR(d - 10, t0 + uh * 0.3, d * 0.42, t0 + uh * 0.7));
+          leds.push([w, d * 0.3, t0 + uh / 2], [w, d * 0.22, t0 + uh / 2], [w, d * 0.14, t0 + uh / 2]);
+        }
+        a.shape(slots, a.flat(mix(a.main[2], "#ffffff", 0.12)), "sa-ink-thin");
+        a.shape(bays, a.flat(mix(a.main[2], "#000000", 0.5)), "sa-dt");
+        const side = [[[5, d, 6], [5, d, h - 6]], [[w - 5, d, 6], [w - 5, d, h - 6]]];
+        for (let k = 0; k < 6; k += 1) side.push([[w * 0.3, d, h - 12 - k * 4], [w * 0.7, d, h - 12 - k * 4]], [[w * 0.3, d, 10 + k * 4], [w * 0.7, d, 10 + k * 4]]);
+        a.lines(side, "sa-dt-soft");
+        a.poly(a.rT(8, d * 0.25, 20, d * 0.75), a.flat(mix(a.main[0], "#000000", 0.3)), "sa-ink-thin");
+        a.leds(leds, 2.8);
+      },
+    },
+    storage: {
+      nat: "steel", lab: 0.55,
+      // A storage array: a grid of drive bays with lights on the right face.
+      draw(a) {
+        const { w, d, h } = a;
+        a.box(0, 0, 0, w, d, h);
+        a.poly(a.rR(d - 4, 4, 4, h - 10), a.fill(mix(a.main[2], "#000000", 0.18)), "sa-ink-thin");
+        const rows = Math.max(2, Math.floor((h - 18) / 11)), rh = (h - 18) / rows, cols = 2, cw = (d - 12) / cols;
+        const bays = [], grips = [], leds = [];
+        for (let r = 0; r < rows; r += 1) for (let c = 0; c < cols; c += 1) {
+          const v1 = d - 6 - c * cw, t0 = 7 + r * rh;
+          bays.push(a.rR(v1 - 1, t0 + 1, v1 - cw + 1, t0 + rh - 1));
+          grips.push([[w, v1 - cw * 0.25, t0 + rh / 2], [w, v1 - cw * 0.7, t0 + rh / 2]]);
+          leds.push([w, v1 - cw * 0.85, t0 + rh / 2]);
+        }
+        a.shape(bays, a.flat(mix(a.main[1], "#ffffff", 0.25)), "sa-ink-thin");
+        a.lines(grips, "sa-dt");
+        a.poly(a.rR(d * 0.6, h - 7, d * 0.4, h - 4.5), a.flat(a.accent), "sa-ink-thin");
+        const side = [];
+        for (let k = 0; k < 4; k += 1) side.push([[w * 0.2, d, h - 10 - k * 4], [w * 0.8, d, h - 10 - k * 4]]);
+        a.lines(side, "sa-dt-soft");
+        a.leds(leds, 2.6);
+      },
+    },
+    "gpu-board": {
+      nat: "steel", lab: 0.5,
+      draw(a) {
+        const { w, d, h } = a;
+        const pcbH = Math.min(5, h * 0.2);
+        a.box(0, 0, 0, w, d, pcbH, PAL.pcb);
+        const cols = Math.max(1, Math.round((w - 16) / 36)), rows = 2;
+        const cw = (w - 16) / cols, rd = (d - 26) / rows;
+        const mods = [];
+        for (let j = 0; j < rows; j += 1) for (let i = 0; i < cols; i += 1) mods.push([8 + i * cw + 2.5, 8 + j * (rd + 10) + 1.5, cw - 5, rd - 3]);
+        // NVLink switch chips in the aisle between the two rows.
+        const aisle = 8 + rd + 1;
+        const chips = [];
+        for (let i = 0; i < cols; i += 1) chips.push(a.rT(8 + i * cw + cw * 0.28, aisle + 1, 8 + i * cw + cw * 0.72, aisle + 7, pcbH));
+        a.shape(chips, a.flat(PAL.charcoal[0]), "sa-ink-thin");
+        const fins = [];
+        mods.sort((m, n) => m[0] + m[1] - n[0] - n[1]).forEach(([u, v, mw, md]) => {
+          a.box(u, v, pcbH, mw, md, h - pcbH - 1);
+          const nf = Math.max(3, Math.floor(mw / 4));
+          for (let k = 1; k < nf; k += 1) fins.push([[u + k * mw / nf, v + 2, h - 1], [u + k * mw / nf, v + md - 2, h - 1]]);
+        });
+        a.lines(fins, "sa-dt-soft");
+        const gold = [];
+        for (let s = w * 0.3; s < w * 0.7; s += 3) gold.push([[s, d, 0.8], [s, d, pcbH - 0.8]]);
+        a.lines(gold, "sa-gold");
+        const leds = [];
+        for (let i = 0; i < 4; i += 1) leds.push([w - 6, d - 8 - i * 6, pcbH]);
+        a.leds(leds, 2.6);
+      },
+    },
+    chip: {
+      nat: "die", lab: 0.5,
+      draw(a) {
+        const { w, d, h } = a;
+        const m = Math.min(6, w * 0.08), sub = Math.min(9, h * 0.5), lift = sub * 0.6;
+        a.box(m, m, lift, w - 2 * m, d - 2 * m, sub - lift, PAL.pcb);
+        a.poly(a.rT(m + 4, m + 4, w - m - 4, d - m - 4, sub), a.fill(mix(PAL.pcb[0], "#ffffff", 0.12), "t"), "sa-ink-thin");
+        const n = Math.max(3, Math.round((w - 2 * m) / 10));
+        const pins = [];
+        for (let i = 0; i < n; i += 1) {
+          const s = m + (i + 0.5) * (w - 2 * m) / n;
+          pins.push([[s, d - m, lift + 1], [s, d - m * 0.35, lift + 1], [s, d - m * 0.35, 0]]);
+        }
+        const nr = Math.max(3, Math.round((d - 2 * m) / 10));
+        for (let i = 0; i < nr; i += 1) {
+          const s = m + (i + 0.5) * (d - 2 * m) / nr;
+          pins.push([[w - m, s, lift + 1], [w - m * 0.35, s, lift + 1], [w - m * 0.35, s, 0]]);
+        }
+        const pd = a.pd(pins, false);
+        a.path(pd, { class: "sa-pin-ink", fill: "none" });
+        a.path(pd, { class: "sa-pin", fill: "none", stroke: a.flat("#f2c14e") });
+        const dw = w * 0.5, dd = d * 0.5;
+        a.box((w - dw) / 2, (d - dd) / 2, sub, dw, dd, h - sub);
+        a.lines([[[(w - dw) / 2 + 3, (d - dd) / 2 + dd * 0.55, h], [(w - dw) / 2 + 3, (d - dd) / 2 + 3, h], [(w - dw) / 2 + dw * 0.45, (d - dd) / 2 + 3, h]]], "sa-shine");
+        if (a.state === "busy") {
+          const tr = [];
+          for (let i = 1; i < 4; i += 1) {
+            tr.push([[(w - dw) / 2 + dw * i / 4, (d + dd) / 2, sub], [(w - dw) / 2 + dw * i / 4, d - m - 2, sub]]);
+            tr.push([[(w + dw) / 2, (d - dd) / 2 + dd * i / 4, sub], [w - m - 2, (d - dd) / 2 + dd * i / 4, sub]]);
+          }
+          a.lines(tr, "sa-trace");
+        }
+      },
+    },
+    desktop: {
+      nat: "gold", lab: 0.5,
+      draw(a) {
+        const { w, d, h } = a;
+        const foot = Math.min(3, h * 0.1), m = Math.min(5, w * 0.06);
+        a.box(m + 2, m + 2, 0, w - 2 * m - 4, d - 2 * m - 4, foot, PAL.charcoal);
+        a.box(m, m, foot, w - 2 * m, d - 2 * m, h - foot);
+        const grilleL = [], grilleR = [];
+        const sx = 5, cols = Math.max(4, Math.floor((w - 2 * m - 14) / sx)), rows = Math.max(2, Math.floor((h - foot - 10) / 4.6));
+        for (let r = 0; r < rows; r += 1) for (let c = 0; c < cols; c += 1) {
+          const t = foot + 5 + r * 4.6 + 2;
+          grilleL.push([m + 7 + c * sx + (r % 2) * 2.5, d - m, t]);
+          if (c < Math.floor((d - 2 * m - 14) / sx)) grilleR.push([w - m, d - m - 7 - c * sx - (r % 2) * 2.5, t]);
+        }
+        const dots = (pts) => pts.map((q) => "M" + a.xy(q) + "h0.01").join("");
+        const hole = a.flat(mix(a.main[2], "#000000", 0.5));
+        a.path(dots(grilleL), { class: "sa-grille", stroke: hole });
+        a.path(dots(grilleR), { class: "sa-grille", stroke: hole });
+        a.poly(a.rT(m + 6, m + 6, w - m - 6, d - m - 6), a.fill(mix(a.main[0], "#ffffff", 0.22), "t"), "sa-ink-thin");
+        a.lines([[[w * 0.42, d * 0.5, h], [w * 0.58, d * 0.5, h]]], "sa-dt");
+        a.leds([[w - m - 5, d - m, h - 4]], 2.6);
+      },
+    },
+    router: {
+      nat: "base", lab: 0.5,
+      draw(a) {
+        const { w, d, h } = a;
+        // A hexagonal token whose front edge lies on the footprint's front plane (where the label goes).
+        const cu = w / 2, cv = d / 2, R = Math.min(w, d) / 2;
+        const V = [[w * 0.25, 0], [w * 0.75, 0], [w, cv], [w * 0.75, d], [w * 0.25, d], [0, cv]];
+        const side = (i, j, col) => a.poly([[...V[i], h], [...V[j], h], [...V[j], 0], [...V[i], 0]], a.fill(col));
+        side(1, 2, a.main[2]);
+        side(2, 3, mix(a.main[1], a.main[2], 0.5));
+        side(3, 4, a.main[1]);
+        a.poly(V.map((q) => [cu + (q[0] - cu) * 0.78, cv + (q[1] - cv) * 0.78, h]), "none", "sa-dt-soft");
+        // A gateway glyph on the top: a hub with four spokes and end nodes.
+        const r = R * 0.42, segs = [], ends = [];
+        for (const [du, dv] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          segs.push([[cu + du * r * 0.32, cv + dv * r * 0.32, h], [cu + du * r, cv + dv * r, h]]);
+          ends.push(a.ellD(cu + du * r * 1.15, cv + dv * r * 1.15, h, R * 0.07));
+        }
+        a.lines(segs, "sa-glyph");
+        a.path(a.ellD(cu, cv, h, r * 0.34) + ends.join(""), { class: "sa-ink-thin", fill: a.flat(a.accent) });
+        const leds = [];
+        for (let i = 0; i < 3; i += 1) {
+          const f = 0.35 + i * 0.15;
+          leds.push([V[2][0] + (V[3][0] - V[2][0]) * f, V[2][1] + (V[3][1] - V[2][1]) * f, h * 0.35]);
+        }
+        a.leds(leds, 3);
+      },
+    },
+    datahall: {
+      nat: "concrete", lab: 0.42,
+      draw(a) {
+        const { w, d, h } = a;
+        const hb = Math.max(h * 0.6, h - 16);
+        const walls = a.main;
+        a.box(0, 0, 0, w, d, hb, walls);
+        // Parapet lip around the roof.
+        a.poly([[0, 0, hb], [w, 0, hb], [w, d, hb], [0, d, hb], [0, 0, hb], [3, 3, hb], [3, d - 3, hb], [w - 3, d - 3, hb], [w - 3, 3, hb], [3, 3, hb]], a.flat(mix(walls[0], "#ffffff", 0.3)), "sa-ink-thin");
+        const acc = a.accent;
+        a.shape([a.rL(0, hb - 11, w, hb - 6), a.rR(0, hb - 11, d, hb - 6)], a.flat(acc), "sa-ink-thin");
+        // Loading door and a person door on the long front wall.
+        const door = a.rL(w * 0.64, 0, w * 0.84, hb * 0.48);
+        a.poly(door, a.fill(mix(walls[2], "#000000", 0.12)), "sa-ink-thin");
+        const slats = [];
+        for (let t = 4; t < hb * 0.48; t += 4) slats.push([[w * 0.64, d, t], [w * 0.84, d, t]]);
+        a.poly(a.rL(w * 0.88, 0, w * 0.94, hb * 0.36), a.fill(mix(acc, "#000000", 0.1)), "sa-ink-thin");
+        // Cooling fins along the side wall.
+        a.poly(a.rR(8, 6, d - 8, hb - 16), a.fill(mix(walls[2], "#000000", 0.1)), "sa-ink-thin");
+        const fins = [];
+        for (let s = 12; s < d - 8; s += 5) fins.push([[w, s, 7], [w, s, hb - 17]]);
+        a.lines([...slats, ...fins], "sa-dt-soft");
+        // Louvred air intakes along the front wall.
+        const louvres = [], vanes = [];
+        for (let s = w * 0.05; s + 18 < w * 0.6; s += 26) {
+          louvres.push(a.rL(s, hb * 0.38, s + 18, hb * 0.62));
+          for (let k = 1; k < 4; k += 1) vanes.push([[s + 1.5, d, hb * (0.38 + k * 0.06)], [s + 16.5, d, hb * (0.38 + k * 0.06)]]);
+        }
+        a.shape(louvres, a.flat(mix(walls[1], "#000000", 0.16)), "sa-ink-thin");
+        a.lines(vanes, "sa-dt");
+        // Rooftop chiller units with fans.
+        const n = Math.max(2, Math.round(w / 80)), uw = Math.min(40, w / n - 16), ud = Math.min(34, d * 0.32), uh = Math.min(11, h - hb);
+        const fans = [], blades = [];
+        for (let i = 0; i < n; i += 1) {
+          const u = w * (i + 0.5) / n - uw / 2, v = d * 0.42 - ud / 2;
+          a.box(u, v, hb, uw, ud, uh, PAL.steel);
+          const r = Math.min(uw, ud) * 0.36;
+          fans.push(a.ellD(u + uw / 2, v + ud / 2, hb + uh, r));
+          blades.push([[u + uw / 2 - r * 0.8, v + ud / 2, hb + uh], [u + uw / 2 + r * 0.8, v + ud / 2, hb + uh]], [[u + uw / 2, v + ud / 2 - r * 0.8, hb + uh], [u + uw / 2, v + ud / 2 + r * 0.8, hb + uh]]);
+        }
+        a.path(fans.join(""), { class: "sa-ink-thin", fill: a.flat("#4a4f63") });
+        a.lines(blades, "sa-blade");
+        const leds = [];
+        for (let i = 0; i < 3; i += 1) leds.push([w * 0.88 + i * 3.4, d, hb * 0.42]);
+        a.leds(leds, 2.4);
+      },
+    },
+  };
+  function drawPerson(a, opts) {
+    const { w, d } = a;
+    const r = Math.min(w, d) / 2 * 0.86, thick = 5;
+    const disc = [mix(a.main[0], a.main[1], 0.35), a.main[1], a.main[2]];
+    a.cyl(w / 2, d / 2, 0, r, thick, disc);
+    const [bx, by] = a.p(w / 2, d / 2, thick);
+    const k = Math.min(a.h - thick - 1, 60) / 58;
+    const f = svg("g", { transform: `translate(${round(bx)},${round(by + 1)}) scale(${round(k * 100) / 100})` }, a.g);
+    figure(f, a.fx, a.main[1], opts);
+  }
+
   /* Painter: drawing helpers bound to one render pass. */
   class Painter {
     constructor(group, scene) {
@@ -528,26 +911,75 @@
        change highlight via sig); kind picks the artwork, state is an optional artwork variant
        (e.g. "busy", "idle", "hot", "off"). Footprint and height default to SPRITES[kind]. */
     sprite(opts) {
-      const spec = SPRITES[opts.kind] ?? SPRITES.server;
-      const { kind, state, ...rest } = opts;
-      const w = opts.w ?? spec.w, d = opts.d ?? spec.d, h = opts.h ?? spec.h;
-      const sig = opts.sig ?? ["sprite", kind, state, opts.tone, opts.dim, opts.label, opts.top, h].join("|");
-      const g = this.block({ ...rest, w, d, h, icon: opts.icon ?? spec.icon, sig });
+      const kind = SPRITES[opts.kind] ? opts.kind : "server";
+      const spec = SPRITES[kind], art = ART[kind] ?? ART.server;
+      const { kind: _kind, state, ...rest } = opts;
+      const w = opts.w ?? spec.w, d = opts.d ?? spec.d, h0 = opts.h ?? spec.h, z = opts.z ?? 0;
+      const sig = opts.sig ?? ["sprite", opts.kind, state, opts.tone, opts.dim, opts.label, opts.top, h0].join("|");
+      // The base solid comes from block(): exact footprint, labels, link, dim and the change
+      // highlight. Its faces stay invisible (CSS) and act as the hit area; the artwork goes
+      // between those faces and the labels.
+      const g = this.block({ ...rest, w, d, h: h0, icon: opts.icon, sig });
       g.classList.add("sa-sprite");
-      g.dataset.kind = kind;
+      g.dataset.kind = opts.kind;
       if (state) g.dataset.state = state;
+      const left = g.querySelector(":scope > .sa-left");
+      const corners = left.getAttribute("points").split(" ").map((pair) => pair.split(",").map(Number));
+      const h = Math.max(h0, corners[3][1] - corners[0][1]); // block() may grow the height for a label
+      const [x, y] = this.mapBox(opts.x, opts.y, w, d);
+      const tone = opts.tone && opts.tone !== "base" && PAL[opts.tone] ? opts.tone : null;
+      const main = PAL[tone ?? art.nat];
+      const accent = tone ? PAL[tone][1] : art.acc ?? PAL.kv[1];
+      // Soft ground shadow under the object.
+      const [sx, sy] = P(x + w / 2, y + d / 2, z);
+      const shadow = svg("ellipse", { class: "sa-shadow", cx: round(sx + 5), cy: round(sy + 3), rx: round((w + d) * COS / 2 * 1.06), ry: round((w + d) / 4 * 1.06), fill: `url(#${this.scene.gid}-shadow)` });
+      g.prepend(shadow);
+      const root = svg("g", { class: "sa-art" });
+      g.querySelector(":scope > .sa-top").after(root);
+      const a = artContext(this.scene, root, { x, y, z, w, d, h }, main, accent, state);
+      art.draw(a);
+      if (state === "hot") heatMarks(a, P(x, y, z + h));
+      // Name plates behind the labels so they read on any artwork.
+      const label = g.querySelector(":scope > .sa-face-text:not(.on-top)");
+      if (label) {
+        const size = Number(label.getAttribute("font-size"));
+        const spans = [...label.children];
+        const longest = Math.max(...spans.map((s) => Number(s.getAttribute("textLength")) || s.textContent.length * size * 0.6));
+        const pw = Math.min(w * 0.98, longest + size * 0.9), ph = Math.min(h * 0.98, spans.length * size * 1.15 + size * 0.42);
+        const t = Math.max(ph / 2 + 0.5, Math.min(h - ph / 2 - 0.5, h * (art.lab ?? 0.5)));
+        // Round or hexagonal kinds pull the label plane inward so the plate sits on the object;
+        // the shift is capped so the label stays inside the base solid's front face.
+        const back = Math.max(0, Math.min(d * (1 - (art.lv ?? 1)), (w - pw) / 2 - 1));
+        const [cx, cy] = P(x + w / 2, y + d - back, z + t);
+        const transform = `matrix(${COS},0.5,0,1,${round(cx)},${round(cy)})`;
+        label.setAttribute("transform", transform);
+        label.before(svg("rect", { class: "sa-plate", transform, x: round(-pw / 2), y: round(-ph / 2), width: round(pw), height: round(ph), rx: round(Math.min(size * 0.45, ph / 2)) }));
+      }
+      const topLabel = g.querySelector(":scope > .sa-face-text.on-top");
+      if (topLabel) {
+        const ts = Number(topLabel.getAttribute("font-size"));
+        const pw = Math.min(w * 0.98, (Number(topLabel.getAttribute("textLength")) || topLabel.textContent.length * ts * 0.6) + ts * 0.9);
+        const ph = Math.min(d * 0.9, ts * 1.35);
+        topLabel.before(svg("rect", { class: "sa-plate", transform: topLabel.getAttribute("transform"), x: round(-pw / 2), y: round(-ph / 2), width: round(pw), height: round(ph), rx: round(ph / 2) }));
+      }
       return g;
     }
 
-    /* A small person standing on the floor (users of a service, an operator). */
+    /* A small person standing on the floor (users of a service, an operator): a figure on a
+       round coloured base, drawn with the same art as the person sprite. */
     person({ key, x, y, tone = "kv", sig }) {
       [x, y] = this.mapBox(x, y, 0, 0);
       const [px, py] = P(x, y, 0);
       const g = this.group(key, sig ?? "person" + tone);
       g.setAttribute("class", "sa-person");
       g.dataset.tone = tone;
-      svg("rect", { x: round(px - 7), y: round(py - 26), width: 14, height: 22, rx: 7 }, g);
-      svg("circle", { cx: round(px), cy: round(py - 33), r: 6.5 }, g);
+      const pal = PAL[tone] ?? PAL.kv;
+      const rx = 13, ry = 7.5, thick = 3.5;
+      svg("ellipse", { class: "sa-shadow", cx: round(px + 3), cy: round(py + 2), rx: rx + 4, ry: ry + 2.5, fill: `url(#${this.scene.gid}-shadow)` }, g);
+      svg("path", { class: "sa-ink", fill: pal[2], d: `M${round(px - rx)} ${round(py - thick)}V${round(py)}A${rx} ${ry} 0 0 0 ${round(px + rx)} ${round(py)}V${round(py - thick)}Z` }, g);
+      svg("ellipse", { class: "sa-ink", cx: round(px), cy: round(py - thick), rx, ry, fill: mix(pal[0], pal[1], 0.35) }, g);
+      const f = svg("g", { transform: `translate(${round(px)},${round(py - thick + 1)}) scale(0.72)` }, g);
+      figure(f, (c) => c, pal[1]);
       return g;
     }
   }
@@ -563,6 +995,13 @@
       svg("rect", { width: 9, height: 9, fill: "#c3523e" }, hatch);
       svg("path", { d: "M0 0V9", stroke: "#fff2df", "stroke-width": 3 }, hatch);
       this.svgEl.style.setProperty("--active-face", "url(#" + hatchId + ")");
+      // Shared paint servers for sprite artwork: one soft shadow, and face gradients created on
+      // first use (one per colour and direction), all unique to this scene.
+      this.defs = defs;
+      this.gid = "sa-s" + uid;
+      this.paints = new Map();
+      const shadow = svg("radialGradient", { id: this.gid + "-shadow" }, defs);
+      for (const [offset, opacity] of [[0, 0.3], [0.55, 0.17], [1, 0]]) svg("stop", { offset, "stop-color": INK, "stop-opacity": opacity }, shadow);
       this.layer = svg("g", {}, this.svgEl);
       this.motionLayer = svg("g", { class: "sa-motion", "aria-hidden": "true" }, this.svgEl);
       host.append(this.svgEl);
@@ -570,6 +1009,23 @@
       this.frames = new Set();
       this.timers = new Set();
       this.compact = false;
+    }
+    /* A face fill: a linear gradient for this colour ("v" vertical, "t" diagonal for tops,
+       "h" horizontal for cylinders), created once per scene and reused by every sprite. */
+    paint(color, dir = "v") {
+      const key = color + dir;
+      let id = this.paints.get(key);
+      if (!id) {
+        id = this.gid + "-p" + this.paints.size;
+        const across = dir === "h" || dir === "t", down = dir === "v" || dir === "t";
+        const grad = svg("linearGradient", { id, x1: 0, y1: 0, x2: across ? 1 : 0, y2: down ? 1 : 0 }, this.defs);
+        const stops = dir === "h" ? [[0, mix(color, "#ffffff", 0.24)], [0.45, color], [1, mix(color, "#000000", 0.16)]]
+          : dir === "t" ? [[0, mix(color, "#ffffff", 0.26)], [1, color]]
+          : [[0, mix(color, "#ffffff", 0.15)], [1, mix(color, "#000000", 0.1)]];
+        for (const [offset, c] of stops) svg("stop", { offset, "stop-color": c }, grad);
+        this.paints.set(key, id);
+      }
+      return `url(#${id})`;
     }
     cancel() {
       for (const frame of this.frames) cancelAnimationFrame(frame);
