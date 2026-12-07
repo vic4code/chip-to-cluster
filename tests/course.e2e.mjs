@@ -223,6 +223,8 @@ await check("A1 direct step URLs open the right step with matching text", async 
     const count = await (async () => { await open(page, id + "/1"); return page.$$eval(`#${id} .steps button`, (b) => b.length); })();
     for (let n = 1; n <= count; n += 1) {
       await open(page, `${id}/${n}`);
+      // A hash-only navigation renders the step on the next frame; wait for it instead of racing it.
+      await page.waitForFunction(([lesson, i]) => document.querySelectorAll(`#${lesson} .steps button`)[i]?.getAttribute("aria-pressed") === "true", [id, n - 1], { timeout: 3000 }).catch(() => {});
       assert(await pressedStep(page, id) === n - 1, `${id}/${n} pressed step`);
       const [label, count2, caption, title] = await page.$eval(`#${id}`, (s) => [
         s.querySelector(".steps [aria-pressed=true]").lastChild.textContent,
