@@ -419,7 +419,7 @@
   function dsGeo(p) {
     const n = p.narrow;
     return n ? {
-      user: put("person", -150, -340), router: put("router", 80, -280), mixed: put("rack", 0, -40),
+      user: put("person", -150, -340), router: put("router", 80, -280), mixed: put("rack", -20, 60),
       pre: put("rack", -110, -90), dec: put("rack", 110, 40), store: put("storage", -120, 250, { h: 80 }),
       pool: put("rack", -130, -320), sw: put("switch", 110, -250),
       chips: [[-140, -60], [100, 0], [-140, 120], [100, 180], [-140, 300]].map(([u, v]) => put("chip", u, v)),
