@@ -291,7 +291,7 @@
     }
     if (s === 2) {
       [kvFirst, T.wT + T.k - 1, 0].forEach((i, j) => p.flow({ path: [tileTop(i), coreTop], tone: i < T.wT ? "ink" : "kv", count: 2, period: 1100 + j * 150 }));
-      p.pill({ key: "p-read", at: coreTop, dx: p.narrow ? 0 : 40, dy: -110, text: ["Every step rereads", "weights + all KV"], tone: "kv", fs: 13, sig: sig("pread") });
+      p.pill({ key: "p-read", at: coreTop, dx: p.narrow ? 0 : 250, dy: p.narrow ? -110 : -10, text: ["Every step rereads", "weights + all KV"], tone: "kv", fs: 13, sig: sig("pread") });
     }
     if (s === 3) {
       const [bx, by] = G.bars, full = G.barW - 20;

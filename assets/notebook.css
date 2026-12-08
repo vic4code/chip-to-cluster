@@ -114,7 +114,7 @@ kbd { border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; font:
 #search-query { box-sizing:border-box; width:100%; padding:10px; border:1px solid var(--line); border-radius:6px; font:inherit; }
 #search-results { margin-top:8px; }
 #search-results a { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:40px; padding:5px 8px; color:var(--ink); text-decoration:none; border-radius:5px; }
-#search-results small { text-transform:capitalize; color:var(--quiet); }
+#search-results small { color:var(--quiet); }
 #search-results a:focus-visible, #search-results a:hover { background:var(--mint); }
 @media(min-width:881px) {
   .rail { height:calc(100svh - 64px); overflow:auto; }
@@ -224,7 +224,7 @@ button:not(:disabled):active { transform: translateY(2px); box-shadow: 0 0 0 var
 .what-changed li::before { content: attr(data-sign); display: grid; place-items: center; width: 16px; height: 16px; border-radius: 4px; font: 800 .7rem/1 var(--ui-mono); background: #d6ebc3; color: #2d5a17; }
 .what-changed li[data-sign="~"]::before { background: #f7e2a8; color: #7a5a10; }
 .key-hints { margin: 2px 0 0; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; justify-content: center; font-size: .7rem; color: var(--quiet); }
-.key-hints kbd { padding: 0 5px; font-size: .68rem; background: #fffdf8; }
+.key-hints kbd { padding: 0 5px; font-size: 11px; background: #fffdf8; }
 
 /* You'll learn checklist. */
 .learn-card { padding: 13px 16px 14px; }

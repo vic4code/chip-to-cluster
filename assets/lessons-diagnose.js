@@ -693,7 +693,7 @@
         const b = s.bite[c.workload];
         const up = ["storage", "cpu", "pcie", "hbm", "compute"].includes(stage);
         const side = stage === "scaleup" && !p.narrow;
-        p.gauge({ key: "bn-g", at: side ? T("gpu") : anchorFor[stage], dx: side ? -230 : stage === "power" ? 0 : 30, dy: side ? 90 : up || stage === "scaleout" ? -100 : 100, anchor: stage === "power" ? "start" : "middle", value: BITE_VALUE[b], text: b, label: s.name + " · " + WL[c.workload], tone: BITE_TONE[b], sig: stage + c.workload });
+        p.gauge({ key: "bn-g", at: side ? T("gpu") : anchorFor[stage], dx: side ? -230 : stage === "power" ? 0 : 30, dy: side ? 128 : up || stage === "scaleout" || (stage === "power" && !p.narrow) ? -100 : 100, anchor: stage === "power" ? "start" : "middle", value: BITE_VALUE[b], text: b, label: s.name + " · " + WL[c.workload], tone: BITE_TONE[b], sig: stage + c.workload });
       }
       const card = recap
         ? ["Bites for " + WL[c.workload], ["high", "medium", "low"].map((lvl) => [cap(lvl), BN_KEYS.filter((k) => BN[k].bite[c.workload] === lvl).map((k) => BN_SHORT[k]).join(", ") || "none", lvl === "high" ? "stop" : undefined])]

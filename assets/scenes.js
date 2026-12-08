@@ -1867,7 +1867,11 @@
       const name = `sa-quiz-${uid}-${qIndex}`;
       const out = html("output");
       out.setAttribute("aria-live", "polite");
-      item.options.forEach((option, index) => {
+      // Show the options in a fixed per-question order, so the right answer is not always the first one.
+      const shift = [...item.q].reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) % 9973, 7) % item.options.length;
+      const shown = item.options.map((option, index) => [option, index]);
+      shown.push(...shown.splice(0, shift));
+      shown.forEach(([option, index]) => {
         const label = html("label");
         const input = html("input");
         input.type = "radio";

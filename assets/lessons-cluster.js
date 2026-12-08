@@ -497,7 +497,7 @@
       if (c.step === 1) p.pill({ key: "o-p", at: [F.rails[0][0] + 80, F.rails[0][1], 22], dx: p.narrow ? 0 : 60, dy: p.narrow ? -70 : -170, anchor: "middle", text: ["GPU k → NIC k → leaf k", "one hop for collectives"], tone: "pass", fs: 12, sig: "rails" });
       if (c.step === 2) {
         p.travel({ path: [nicFront("n0", 0), railIn(0), nicFront("n1", 0)], tone: "kv", label: "bw", duration: 1100, keep: false, r: 12 });
-        p.pill({ key: "o-p", at: [F.rails[1][0] + 80, F.rails[1][1] + 40, 22], dx: 0, dy: 70, anchor: "middle", text: [v.test, "busbw vs link speed"], tone: "kv", fs: 12, sig: "test" + c.vendor });
+        p.pill({ key: "o-p", at: [F.rails[1][0] + 80, F.rails[1][1] + 40, 22], dx: p.narrow ? 0 : -190, dy: p.narrow ? 70 : 70, anchor: "middle", text: [v.test, "busbw vs link speed"], tone: "kv", fs: 12, sig: "test" + c.vendor });
       }
       if (c.step === 3) {
         const tx = p.narrow ? -260 : 40;

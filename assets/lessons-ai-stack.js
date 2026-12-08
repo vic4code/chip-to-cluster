@@ -621,7 +621,7 @@
       }
       if (c.step === 1) {
         p.travel({ path: [[180, -18, 140], [320, 20, 42]], tone: "active", label: "bin", duration: 950, keep: false, r: 12 });
-        p.pill({ key: "eng-p", at: [400, 20, 42], dx: 80, dy: -85, anchor: "start", text: [v.engine, "fused ops + GPU graphs"], tone: "active", fs: 12, sig: v.engine });
+        p.pill({ key: "eng-p", at: p.narrow ? [400, 20, 42] : [60, -18, 174], dx: p.narrow ? 80 : -20, dy: p.narrow ? -85 : -50, anchor: p.narrow ? "start" : "middle", text: [v.engine, "fused ops + GPU graphs"], tone: "active", fs: 12, sig: v.engine });
       }
       if (c.step === 2) {
         // Paged KV blocks held by the decode pool, floating just above its GPUs.
@@ -638,7 +638,7 @@
       if (c.step === 4) {
         p.travel({ path: [[60, 120, 18], [60, 300, 18], [240, 300, 20], [320, 300, 42]], tone: "pass", label: "hit", duration: 1000, keep: false, r: 12 });
         p.pill({ key: "rt-p", at: [60, 220, 18], dx: -24, dy: 40, anchor: "end", text: ["KV-aware route", "skips repeat prefill"], tone: "pass", fs: 12 });
-        p.pill({ key: "sp-p", at: [400, 300, 42], dx: 24, dy: 40, anchor: "start", text: [v.spec, "verify batch in 1 pass"], tone: "active", fs: 12, sig: v.spec });
+        p.pill({ key: "sp-p", at: p.narrow ? [400, 300, 42] : [320, 360, 0], dx: p.narrow ? 24 : 130, dy: p.narrow ? 40 : 60, anchor: "start", text: [v.spec, "verify batch in 1 pass"], tone: "active", fs: 12, sig: v.spec });
       }
     },
     readouts(c) {

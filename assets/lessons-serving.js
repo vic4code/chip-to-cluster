@@ -278,7 +278,8 @@
     }
 
     const [title, rows] = seSheet(c, m);
-    p.card({ key: "sheet", title, rows, corner: "tr", sig: sig("sheet") });
+    // Bottom left is the empty part of this floor; top right would cover the scheduler.
+    p.card({ key: "sheet", title, rows, corner: "bl", sig: sig("sheet") });
   }
 
   // Requests waiting for the scheduler, then prefill slices mixed with decode tokens.
