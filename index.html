@@ -1530,7 +1530,7 @@ try { stored = JSON.parse(localStorage.getItem(progressKey)); } catch {}
 const legacyIds = {"gpu-technologies":"memory-precision","cpu":"os-basics","context-switch":"os-basics"};
 const storedIds = Array.isArray(stored) ? stored.map((id) => legacyIds[id] ?? id) : [];
 const completed = new Set(lessons.filter((lesson) => lesson.getSteps && storedIds.includes(lesson.id)).map((lesson) => lesson.id));
-let activeLesson;
+let activeLesson; let routedHash = location.hash;
 
 function showProgress() {
   progress.value = completed.size;
@@ -1622,8 +1622,12 @@ function syncStep(lesson) {
     showStateRows(lesson.state.rows, pairs);
   }
   syncCoach(lesson, index);
-  if (lesson === activeLesson && location.hash !== lessonHash(lesson,index)) {
+  // A link may have changed the address already while its hashchange event is still queued;
+  // a redraw must not write the old address back over it. routedHash is the last address this
+  // page handled or wrote itself.
+  if (lesson === activeLesson && location.hash === routedHash && location.hash !== lessonHash(lesson,index)) {
     history.replaceState(null,"",lessonHash(lesson,index));
+    routedHash = location.hash;
   }
   if (lesson === activeLesson) { try { localStorage.setItem(lastKey, lessonHash(lesson,index)); } catch {} }
 }
@@ -1667,6 +1671,7 @@ function routeChapter() {
     history.replaceState(null,"","#/" + id + "/" + position);
     [target, step] = [id, String(position)];
   }
+  routedHash = location.hash;
   // No route at all (a first visit) opens the home page; an unknown route opens lesson 01.
   const lesson = lessons.find((item) => item.id === target) ?? (target ? lessons[0] : lessons.find((item) => item.id === "home"));
   const changed = activeLesson !== lesson;
