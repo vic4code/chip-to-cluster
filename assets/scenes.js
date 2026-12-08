@@ -2121,6 +2121,7 @@
     // Layout modes from the drawing's own width: a narrow drawing uses the portrait layout, and any
     // single-column phone layout (or a narrow drawing) uses numbered markers.
     const modes = () => {
+      if (def.plain) return { narrow: false, compact: false }; // a decorative drawing keeps its own layout
       const width = sceneHost.clientWidth || window.innerWidth;
       return { narrow: width < NARROW, compact: width < NARROW || phoneQuery.matches };
     };
