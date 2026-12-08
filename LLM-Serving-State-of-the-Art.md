@@ -203,11 +203,11 @@ flowchart LR
 
 | 工具 | 它是什麼 | 吃的模型檔 | 怎麼碰到晶片 | 記憶體不夠時 | 對外介面 | 最新版 / 授權 |
 | --- | --- | --- | --- | --- | --- | --- |
-| **llama.cpp** | 推論 runtime（C/C++，底層是 ggml） | GGUF（`convert_hf_to_gguf.py` 轉、`llama-quantize` 壓） | 編譯時選後端：CPU、Metal（macOS 預設開）、CUDA、HIP、Vulkan、SYCL | GGUF 量化；`--n-gpu-layers N` 只放 N 層到 VRAM，其餘留在 RAM | 內建 OpenAI 相容 server，`-np` 設 slot 數，continuous batching 預設開 | v1.1.1（2026-12-04）/ MIT |
+| **llama.cpp** | 推論 runtime（C/C++，底層是 ggml） | GGUF（`convert_hf_to_gguf.py` 轉、`llama-quantize` 壓） | 編譯時選後端：CPU、Metal（macOS 預設開）、CUDA、HIP、Vulkan、SYCL | GGUF 量化；`--n-gpu-layers N` 只放 N 層到 VRAM，其餘留在 RAM | 內建 OpenAI 相容 server（預設 port 9931），`-np` 設 slot 數，continuous batching 預設開 | v1.1.1（2026-12-04）/ MIT |
 | **CTranslate2** | 推論 runtime（C++ 加 Python），強項是翻譯、語音等 Transformer | 自己的轉換格式（Transformers、OpenNMT、Fairseq、Marian、OPUS-MT 有轉換器） | GPU 需要 CUDA 12.x，卷積模型另需 cuDNN；CPU 預設用 Intel MKL | `compute_type`：int8、int8_float16、float16 等 | 函式庫，沒有內建 server；`translate_batch`、`inter_threads` | v4.9.2（2026-12-04）/ MIT |
 | **vLLM** | 推論 server（Python，跑在 PyTorch 上） | 直接讀 Hugging Face 模型 | 內含預先編好的 C++ 與 CUDA binary，綁定特定 CUDA 與 PyTorch 版本，官方建議裝在全新環境 | 量化（FP8、INT4、AWQ、GPTQ 等）；`--tensor-parallel-size` 拆到多張 GPU；`gpu_memory_utilization` | `vllm serve`，OpenAI 相容 | v0.35.0（2026-12-08）/ Apache-2.0 |
 | **DeepSpeed** | 主要是訓練函式庫（ZeRO 等），推論是附帶功能 | 已載入的 PyTorch / Hugging Face 模型，不用匯出 | 疊在 PyTorch 上，`replace_with_kernel_inject=True` 換成自家 kernel | ZeRO-Inference：權重分散在 GPU、CPU、NVMe | DeepSpeed-MII（gRPC，最後一版 v0.3.3，2025-03-25） | v0.20.2（2026-11-28）/ Apache-2.0 |
-| **LLaMA-Factory** | 微調工具（LoRA、QLoRA、全參數等） | Hugging Face 模型加 LoRA adapter | 訓練走 PyTorch；推論交給 vLLM 或 SGLang worker | QLoRA：README 估 7B 模型全參數 120 GB、LoRA 16 GB、4-bit QLoRA 6 GB | `llamafactory-cli api`（OpenAI 風格，背後是 vLLM / SGLang） | v0.9.5（2026-05-30）/ Apache-2.0 |
+| **LLaMA-Factory** | 微調工具（LoRA、QLoRA、全參數等） | Hugging Face 模型加 LoRA adapter | 訓練走 PyTorch；推論預設用 Hugging Face Transformers，也可交給 vLLM 或 SGLang worker（`infer_backend`） | QLoRA：README 估 7B 模型全參數 120 GB、LoRA 16 GB、4-bit QLoRA 6 GB | `llamafactory-cli api`（OpenAI 風格，背後預設是 Transformers，可換 vLLM / SGLang） | v0.9.5（2026-05-30）/ Apache-2.0 |
 
 **CUDA 在這裡的角色**：工具決定「算什麼、先算誰」，CUDA（編譯器、runtime、cuBLAS、cuDNN 等函式庫）負責讓這些運算真的在 NVIDIA GPU 上跑。路徑是：工具 → 數學層（PyTorch 或自家 kernel）→ 裝置函式庫（CUDA / Metal / CPU 數學庫）→ driver → 晶片。裝不起來的問題，多半是這條鏈上有一層版本對不上。
 

@@ -53,7 +53,7 @@
       batch: ["Server slots", "-np sets the number of slots; continuous batching is on by default.", "pass"],
       serve: ["Built-in server", "llama-server speaks the OpenAI API, so existing apps can point at it.", "pass"],
       status: "v1.1.1 (2026-12-04), MIT",
-      trace: ["llama-server -hf <user>/<model>:<tag>", "# llama.cpp: inference only, C/C++, MIT", "python convert_hf_to_gguf.py model_dir  # → model.gguf", "cmake -B build -DGGML_CUDA=ON  # or Metal (default on macOS), Vulkan, HIP", "# one binary per backend: pick it at build time", "llama-quantize model-f16.gguf model-Q4_K_M.gguf Q4_K_M; llama-server -ngl 20", "llama-server -m model.gguf -np 4  # 4 slots, continuous batching on", "curl localhost:8080/v1/chat/completions", "# small machine or a Mac → llama.cpp"],
+      trace: ["llama-server -hf <user>/<model>:<tag>", "# llama.cpp: inference only, C/C++, MIT", "python convert_hf_to_gguf.py model_dir  # → model.gguf", "cmake -B build -DGGML_CUDA=ON  # or Metal (default on macOS), Vulkan, HIP", "# one binary per backend: pick it at build time", "llama-quantize model-f16.gguf model-Q4_K_M.gguf Q4_K_M; llama-server -m model-Q4_K_M.gguf -ngl 20", "llama-server -m model.gguf -np 4  # 4 slots, continuous batching on", "curl localhost:9931/v1/chat/completions  # default port", "# small machine or a Mac → llama.cpp"],
     },
     ct2: {
       name: "CTranslate2", kind: "Inference runtime", kindTone: "pass",
@@ -110,26 +110,26 @@
       batch: ["DeepSpeed-MII", "MII lists continuous batching, Dynamic SplitFuse and blocked KV caching. Its last release is v0.3.3 (2025-03-25).", "work"],
       serve: ["DeepSpeed-MII (gRPC)", "mii.serve starts a lightweight gRPC server; a REST endpoint is optional.", "work"],
       status: "v0.20.2 (2026-11-28), Apache-2.0",
-      trace: ["import deepspeed", "# DeepSpeed: mainly a training library, Python, Apache-2.0", "model = AutoModelForCausalLM.from_pretrained(name)  # no export", "ds = deepspeed.init_inference(model, dtype=torch.half, replace_with_kernel_inject=True)", "# follows the CUDA build of your PyTorch", "# ZeRO-Inference: weights live on GPU + CPU + NVMe", "client = mii.serve(model, tensor_parallel=2)", "client.generate(prompts)  # gRPC under the hood", "# training at scale → DeepSpeed; serving → a serving engine"],
+      trace: ["import deepspeed", "# DeepSpeed: mainly a training library, Python, Apache-2.0", "model = AutoModelForCausalLM.from_pretrained(name)  # no export", "ds = deepspeed.init_inference(model, dtype=torch.half, replace_with_kernel_inject=True)", "# follows the CUDA build of your PyTorch", "# ZeRO-Inference: weights live on GPU + CPU + NVMe", "client = mii.serve(\"<hf_model>\", tensor_parallel=2)", "client.generate(prompts)  # gRPC under the hood", "# training at scale → DeepSpeed; serving → a serving engine"],
     },
     lf: {
       name: "LLaMA-Factory", kind: "Fine-tuning toolkit", kindTone: "work",
-      job: "fine-tune a model without writing code, then hand it to a serving engine",
+      job: "fine-tune a model without writing code, then run or export the result",
       cook: "a cooking school: it teaches the chef a new cuisine, then sends them to a real kitchen",
       file: "Model + LoRA adapter", fileNote: "LLaMA-Factory starts from a Hugging Face model and produces a small adapter (LoRA). Export merges the adapter back into the model.",
-      backend: "PyTorch, then vLLM or SGLang", backendNote: "Training runs on PyTorch. For inference it starts a vLLM or SGLang worker (infer_backend).",
+      backend: "PyTorch (Transformers)", backendNote: "Training runs on PyTorch. For inference it uses Hugging Face Transformers by default, or hands the model to a vLLM or SGLang worker (infer_backend).",
       path: {
         nvidia: ["CUDA", "pass", "The README documents NVIDIA CUDA, AMD ROCm and Huawei Ascend NPU."],
         apple: ["Not in the README", "stop", "The README does not document Apple Silicon."],
         cpu: ["Not in the README", "stop", "The README does not document CPU-only use."],
       },
-      versions: "It installs on top of PyTorch, and its inference worker brings the vLLM or SGLang requirements with it.",
+      versions: "It installs on top of PyTorch, so it follows the CUDA version PyTorch was built for; choosing the vLLM or SGLang worker adds that engine's own requirements.",
       fit: ["QLoRA", "7B model: 120 GB full tuning → 16 GB LoRA → 6 GB 4-bit QLoRA (README estimate)", "QLoRA trains a small adapter on top of a model stored in 2 to 8 bits, which is why fine-tuning can fit on one consumer GPU."],
       offload: false,
-      batch: ["Handed to vLLM / SGLang", "infer_backend=vllm lets vLLM batch concurrent requests.", "work"],
-      serve: ["API via a worker", "llamafactory-cli api starts an OpenAI-style API backed by a vLLM or SGLang worker.", "work"],
+      batch: ["Optional vLLM / SGLang worker", "The default backend is Hugging Face Transformers; infer_backend=vllm hands requests to a vLLM worker instead.", "work"],
+      serve: ["OpenAI-style API", "llamafactory-cli api starts an OpenAI-style API; behind it runs Transformers by default, or a vLLM or SGLang worker.", "work"],
       status: "v0.9.5 (2026-05-30), Apache-2.0",
-      trace: ["llamafactory-cli webui", "# LLaMA-Factory: fine-tuning toolkit, Python, Apache-2.0", "llamafactory-cli train examples/train_lora/qwen3_lora_sft.yaml", "# trains on PyTorch + CUDA (ROCm and Ascend also documented)", "# follows the CUDA build of your PyTorch", "quantization_bit: 4  # QLoRA", "llamafactory-cli api examples/inference/qwen3.yaml infer_backend=vllm", "llamafactory-cli export examples/merge_lora/qwen3_lora_sft.yaml", "# fine-tune here, then serve with vLLM, SGLang or llama.cpp"],
+      trace: ["llamafactory-cli webui", "# LLaMA-Factory: fine-tuning toolkit, Python, Apache-2.0", "llamafactory-cli train examples/train_lora/qwen3_lora_sft.yaml", "# trains on PyTorch + CUDA (ROCm and Ascend also documented)", "# follows the CUDA build of your PyTorch", "quantization_bit: 4  # QLoRA", "llamafactory-cli api examples/inference/qwen3.yaml infer_backend=vllm", "llamafactory-cli export examples/merge_lora/qwen3_lora_sft.yaml", "# fine-tune here, then serve the merged model with a serving engine"],
     },
   };
   const DEVICES = {
@@ -139,7 +139,7 @@
   };
   /* Short forms for the labels painted on the two slabs; the card keeps the full name. */
   const SHORT = {
-    "PyTorch + kernels": "PyTorch", "PyTorch + injected kernels": "PyTorch", "PyTorch, then vLLM or SGLang": "PyTorch",
+    "PyTorch + kernels": "PyTorch", "PyTorch + injected kernels": "PyTorch", "PyTorch (Transformers)": "PyTorch",
     "CUDA binaries": "CUDA", "CUDA backend": "CUDA", "CUDA 12.x": "CUDA", "Hardware plugin": "Plugin", "MPS (experimental)": "MPS",
     "Intel MKL / OpenBLAS": "MKL", "CPU build": "CPU", "Test badge only": "No path", "Not in the README": "No path", "Intel Xeon (contributed)": "CPU",
   };
@@ -188,7 +188,7 @@
       case 2: return ["Model file", [["Loads", t.file, "kv"], ["Tool", t.name]]];
       case 3: return ["Path to the chip", [["1 · Tool", t.name], ["2 · Math layer", t.backend], ["3 · Device library", m.lib, m.tone], ["4 · Driver + chip", d.name]]];
       case 4: return ["What must match", [["Driver", "installed first"], ["Device library", m.lib, m.tone], ["Tool build", "made for that library"], [t.name + " on " + d.short, m.ok ? (m.tone === "work" ? "limited" : "documented") : "not documented", m.tone]]];
-      case 5: return ["Fit in memory", [["Lever", t.fit[0], "kv"], ["Spill outside the GPU", t.offload ? "yes" : "no", t.offload ? "pass" : null]]];
+      case 5: return ["Fit in memory", [["Lever", t.fit[0], "kv"], ["Spill outside the GPU", c.device !== "nvidia" ? "no separate GPU memory" : t.offload ? "yes" : "no", t.offload && c.device === "nvidia" ? "pass" : null]]];
       case 6: return ["Many users at once", [["How", t.batch[0], t.batch[2]], ["Slots or batch", "set by you"]]];
       case 7: return ["How apps talk to it", [["Interface", t.serve[0], t.serve[2]], ["Tool", t.name]]];
       default: return [t.name + " in one card", [["Kind", t.kind, t.kindTone], ["Model file", t.file], ["Reaches " + d.short + " via", m.lib, m.tone], ["Serve", t.serve[0]]]];
@@ -205,18 +205,18 @@
     {
       name: "What it is", tag: "Kind",
       title: (c) => `${TOOLS[c.tool].name} is ${/^[AEIOU]/.test(TOOLS[c.tool].kind) ? "an" : "a"} ${TOOLS[c.tool].kind.toLowerCase()}`,
-      copy: (c) => { const t = TOOLS[c.tool]; return `${t.name} is built to ${t.job}. Three of the five run a finished model (inference): llama.cpp, CTranslate2 and vLLM. DeepSpeed is mainly for training: its README headline is about training speed and scale, and its inference pieces live in a tutorial and a separate project, DeepSpeed-MII. LLaMA-Factory is for fine-tuning: it changes a model, then starts another engine to run it. So the first question is not “which is fastest” but “which job do I have”.`; },
+      copy: (c) => { const t = TOOLS[c.tool]; return `${t.name} is built to ${t.job}. Three of the five run a finished model (inference): llama.cpp, CTranslate2 and vLLM. DeepSpeed is mainly for training: its README headline is about training speed and scale, and its inference pieces live in a tutorial and a separate project, DeepSpeed-MII. LLaMA-Factory is for fine-tuning: it changes a model, and can hand the result to a serving engine such as vLLM. (llama.cpp also ships a small server; vLLM is built around serving.) So the first question is not “which is fastest” but “which job do I have”.`; },
       note: ["Do not compare across jobs", "Asking whether LLaMA-Factory is faster than llama.cpp is like asking whether a cooking school is faster than a food truck."],
     },
     {
       name: "Model file", tag: "Format",
-      title: (c) => `${TOOLS[c.tool].name} loads: ${TOOLS[c.tool].file.toLowerCase()}`,
+      title: (c) => `${TOOLS[c.tool].name} loads: ${TOOLS[c.tool].file}`,
       copy: (c) => { const t = TOOLS[c.tool]; return `A model is a big file of numbers (weights), and each tool wants it packed its own way, like a recipe book printed in a format its kitchen can read. ${t.fileNote} A file packed for one tool does not load in another, so the format is often the first thing that decides your choice.`; },
       note: ["Formats in one line", "llama.cpp: GGUF. CTranslate2: its own converted format. vLLM, DeepSpeed, LLaMA-Factory: Hugging Face / PyTorch models."],
     },
     {
       name: "To the chip", tag: "CUDA's role",
-      title: (c) => { const m = rtModel(c); return m.ok ? `${m.t.name} reaches the ${m.d.short} through ${m.lib}` : `${m.t.name} on ${m.d.name}: not documented`; },
+      title: (c) => { const m = rtModel(c); return m.ok ? `${m.t.name} on ${m.d.name}: ${m.lib}` : `${m.t.name} on ${m.d.name}: not documented`; },
       copy: (c) => { const m = rtModel(c); return `No tool talks to the chip directly. The request passes down a chain: the tool decides what to compute, a math layer turns that into matrix operations, a device library turns those into programs the chip can run, and the driver hands them to the hardware. On NVIDIA that device library is CUDA: the compiler, runtime and ready-made libraries such as cuBLAS (matrix math) and cuDNN (neural network layers). On a Mac the same role is played by Metal, and on a plain CPU by a math library. ${m.t.backendNote} ${m.note}`; },
       note: ["CUDA in one sentence", "CUDA is the layer that lets ordinary programs run work on an NVIDIA GPU; the tools above it decide which work to run and in what order."],
     },
@@ -229,25 +229,25 @@
     {
       name: "Fit in memory", tag: "Memory",
       title: (c) => `${TOOLS[c.tool].name}: ${TOOLS[c.tool].fit[0]} makes the model fit`,
-      copy: (c) => { const m = rtModel(c), t = m.t; return `The chip's memory is a hard limit: weights plus the working notes for each user (the KV cache) must fit, or the tool stops with an out-of-memory error. Each tool has its own lever. ${t.fit[2]} Official example: ${t.fit[1]}.${t.offload ? " Here part of the model sits outside the GPU, shown as the RAM stick: it works, but every trip to slower memory costs time." : ""}`; },
+      copy: (c) => { const m = rtModel(c), t = m.t; return `The chip's memory is a hard limit: weights plus the working notes for each user (the KV cache) must fit, or the tool stops with an out-of-memory error. Each tool has its own lever. ${t.fit[2]} Official example: ${t.fit[1]}.${t.offload && c.device === "nvidia" ? " Here part of the model sits outside the GPU, shown as the RAM stick: it works, but every trip to slower memory costs time." : ""}`; },
       note: ["Sizes are the projects' own", "The sizes come from each project's README or docs for the model named there; they are examples, not a ranking."],
     },
     {
       name: "Many users", tag: "Batching",
-      title: (c) => `Many requests at once: ${TOOLS[c.tool].batch[0].toLowerCase()}`,
-      copy: (c) => { const t = TOOLS[c.tool]; return `One user at a time wastes most of a GPU. Serving many means putting several requests through the chip in the same step, like cooking several orders in one pan. ${t.batch[1]} vLLM is designed around this, with a paged KV cache so requests of different lengths share memory. llama.cpp offers a fixed number of slots, which suits a few users. CTranslate2 batches what you hand it and runs batches on worker threads; its docs do not describe request-by-request (continuous) batching.`; },
+      title: (c) => `Many requests at once: ${TOOLS[c.tool].batch[0]}`,
+      copy: (c) => { const t = TOOLS[c.tool]; return `One user at a time wastes most of a GPU. Serving many means putting several requests through the chip in the same step, like cooking several orders in one pan. ${t.batch[1]} vLLM is designed around this, with a paged KV cache so requests of different lengths share memory. llama.cpp serves a set number of slots. CTranslate2 batches what you hand it and runs batches on worker threads; its docs do not describe request-by-request (continuous) batching.`; },
       note: ["Where to go deeper", "The lesson “Inside a serving engine” shows continuous batching, chunked prefill and prefix caching step by step."],
     },
     {
       name: "Serve", tag: "Interface",
-      title: (c) => `${TOOLS[c.tool].name}: ${TOOLS[c.tool].serve[0].toLowerCase()}`,
+      title: (c) => `How apps reach ${TOOLS[c.tool].name}: ${TOOLS[c.tool].serve[0]}`,
       copy: (c) => { const t = TOOLS[c.tool]; return `Finally, how does an app reach the model? ${t.serve[1]} Many tools copy the OpenAI web API on purpose: an app written for one can be pointed at another by changing only the address. A library with no server is not worse; it means you (or a wrapper project) write the small web layer around it.`; },
       note: ["Status check, 2026-12", "Hugging Face TGI, a once-common server, is in maintenance mode and its README recommends vLLM, SGLang, llama.cpp or MLX instead."],
     },
     {
       name: "Recap", tag: "Recap",
-      title: (c) => { const m = rtModel(c); return `${m.t.name}: ${m.t.kind.toLowerCase()}, ${m.t.file.toLowerCase()}, ${m.ok ? m.lib : "no documented path"} on ${m.d.short}`; },
-      copy: (c) => { const t = TOOLS[c.tool]; return `Pick by job first. One user or a small machine, including a Mac: llama.cpp. Translation, speech or CPU serving: CTranslate2. Many users on data-center GPUs: vLLM (or SGLang, TensorRT-LLM). Training huge models: DeepSpeed. Fine-tuning: LLaMA-Factory, then one of the engines to serve the result. Underneath, all of them go tool → math layer → device library (CUDA, Metal or a CPU library) → driver → chip. You picked ${t.name}: built to ${t.job}. Click any object to revisit its step.`; },
+      title: (c) => { const m = rtModel(c); return `${m.t.name}: ${m.t.kind.toLowerCase()}; on ${m.d.name}: ${m.ok ? m.lib : "no documented path"}`; },
+      copy: (c) => { const t = TOOLS[c.tool]; return `Pick by job first. One user or a small machine, including a Mac: llama.cpp. Translation, speech or CPU serving: CTranslate2. Many users on data-center GPUs: vLLM (or SGLang, TensorRT-LLM). Training huge models: DeepSpeed. Fine-tuning: LLaMA-Factory, then a serving engine for the result. Underneath, all of them go tool → math layer → device library (CUDA, Metal or a CPU library) → driver → chip. You picked ${t.name}: built to ${t.job}. Click any object to revisit its step.`; },
       note: ["Interview line", "They are not five competitors: three run models at different scales, one trains them and one fine-tunes them; CUDA sits under all of them on NVIDIA."],
     },
   ];
@@ -258,7 +258,7 @@
     const link = (n) => (recap ? n : undefined);
     const chain = s >= 3, live = m.ok;
     const toolTop = topOf(G.tool, 4), fileTop = topOf(G.file, 2), backTop = topOf(G.backend, 6), libTop = topOf(G.lib, 6), devTop = topOf(G.device, 4), ramTop = topOf(G.ram, 2), userTop = topOf(G.user, -24);
-    const spill = s === 5 && t.offload || recap && t.offload;
+    const spill = (s === 5 || recap) && t.offload && c.device === "nvidia";
     const answer = s >= 6 && live;
 
     quiet(p.wire({ key: "w-req", path: [userTop, toolTop], state: s === 0 || s === 7 ? "flow" : "idle", sig: "wreq" + s }));
@@ -268,10 +268,9 @@
     quiet(p.wire({ key: "w-d", path: [libTop, devTop], state: chain && live ? "flow" : "idle", sig: "wd" + live + s }));
     if (spill) quiet(p.wire({ key: "w-ram", path: [devTop, ramTop], state: "kv", sig: "wram" + s }));
 
-    const fileKind = c.tool === "llama" ? "nvme" : "database";
     const items = [
       { ...G.user, draw: () => p.sprite({ key: "user", ...G.user, kind: "person", tone: s === 0 || s === 7 ? "active" : "base", label: s >= 6 ? "Users" : "You", fs: 13, link: link(8), sig: sig("user") }) },
-      { ...G.file, draw: () => p.sprite({ key: "file", ...G.file, kind: "database", tone: s === 2 ? "kv" : "base", label: t.file, fs: 12, link: link(3), sig: sig("file" + fileKind) }) },
+      { ...G.file, draw: () => p.sprite({ key: "file", ...G.file, kind: "database", tone: s === 2 ? "kv" : "base", label: t.file, fs: 12, link: link(3), sig: sig("file") }) },
       { ...G.tool, draw: () => p.sprite({ key: "tool", ...G.tool, kind: "server", tone: s <= 1 ? "active" : recap ? "pass" : "base", state: "busy", label: t.name, fs: 13, link: link(2), sig: sig("tool") }) },
     ];
     {
@@ -342,9 +341,9 @@
     quiz: [
       {
         q: "A teammate asks: “Is LLaMA-Factory or vLLM faster for serving our chatbot?” What is the best answer?",
-        options: ["LLaMA-Factory, because it supports more models", "They do different jobs: LLaMA-Factory fine-tunes a model and can start vLLM to serve it", "vLLM, because it is written in C++"],
+        options: ["LLaMA-Factory, because it supports more models", "They do different jobs: LLaMA-Factory fine-tunes a model and can hand it to a vLLM worker", "vLLM, because it is written in C++"],
         answer: 1,
-        why: "LLaMA-Factory is a fine-tuning toolkit; for inference it starts a vLLM or SGLang worker. vLLM is the serving engine. (vLLM is mostly Python on PyTorch, with compiled C++ and CUDA parts.)",
+        why: "LLaMA-Factory is a fine-tuning toolkit; for inference it uses Transformers by default or a vLLM or SGLang worker. vLLM is the serving engine. (vLLM is mostly Python on PyTorch, with compiled C++ and CUDA parts.)",
       },
       {
         q: "On an NVIDIA GPU, what does CUDA do for a tool such as vLLM or llama.cpp?",
