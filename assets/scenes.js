@@ -54,6 +54,10 @@
     dimm: { w: 80, d: 40, h: 36, icon: "memory" },
     nvme: { w: 40, d: 40, h: 14, icon: "disk" },
     "gpu-card": { w: 120, d: 40, h: 24, icon: "chip" },
+    mainboard: { w: 600, d: 440, h: 12, icon: "chip" },
+    socket: { w: 120, d: 120, h: 4, icon: "chip" },
+    u2: { w: 40, d: 80, h: 12, icon: "disk" },
+    nic: { w: 120, d: 60, h: 18, icon: "switch" },
     "gpu-board": { w: 160, d: 120, h: 30, icon: "matrix" },
     server: { w: 80, d: 80, h: 40, icon: "server" },
     rack: { w: 80, d: 80, h: 160, icon: "rack" },
@@ -138,6 +142,7 @@
     sky: ["#ffffff", "#e6f0f8", "#c8dbea"],
     coolant: ["#e3ebf2", "#bccbd8", "#95a8ba"],
     charcoal: ["#4b4d5c", "#33353f", "#25262e"],
+    board: ["#dfe8d4", "#a9c4a0", "#8dac88"],
   };
   const LED = { on: "#58e08c", warn: "#ffb547", hot: "#ff5f45", dim: "#5d6273", dark: "#3e3e44" };
   const SKIN = "#f1c7a1", HAIR = "#3b2a26", TROUSERS = "#3b4060";
@@ -148,7 +153,7 @@
     const { x, y, z, w, d, h } = box;
     const fx = state === "off" ? (c) => mix(greyOf(c), "#ebe8e4", 0.35)
       : state === "hot" ? (c) => mix(c, "#f2774a", 0.26) : (c) => c;
-    const a = { w, d, h, main, accent, state, g: root };
+    const a = { w, d, h, main, accent, state, g: root, at: box.at ?? [0, 0] };
     a.p = (u, v, t) => P(x + u, y + v, z + t);
     a.fx = fx;
     a.fill = (c, dir = "v") => scene.paint(fx(c), dir);
@@ -564,17 +569,38 @@
       nat: "pcb", lab: 0.55, lv: 0.6,
       draw(a) {
         const { w, d, h } = a;
-        a.box(0, d * 0.36, 0, w, d * 0.28, 5, PAL.charcoal);
+        if (h <= 10 && d >= 30) {
+          // A laptop SO-DIMM: the module lies flat, its gold edge pushed into a slot along the
+          // back, held down by two spring clips.
+          const pt = 2.5, lift = Math.max(1, h - pt - 2.5), top = lift + pt;
+          a.box(0, 0, 0, w, 9, h, PAL.charcoal);
+          a.box(5, 7, lift, w - 10, d - 11, pt);
+          const gold = [];
+          for (let s = 9; s < w - 8; s += 2.6) gold.push([[s, 9.6, top], [s, 12.4, top]]);
+          a.lines(gold, "sa-gold");
+          const n = Math.max(2, Math.round((w - 20) / 36)), cw = (w - 24) / n;
+          for (let i = 0; i < n; i += 1) a.box(12 + i * cw + 3, 17, top, cw - 6, d - 27, 2.2, PAL.charcoal);
+          a.poly(a.rT(12 + 3 + 3, 20, 12 + cw - 6, d - 13, top + 2.2), a.flat("#f4efe6"), "sa-ink-thin");
+          a.box(0, 10, 0, 4.5, d * 0.5, h, PAL.silver);
+          a.box(w - 4.5, 10, 0, 4.5, d * 0.5, h, PAL.silver);
+          a.leds([[w - 9, d - 6, top]], 2.2);
+          return;
+        }
+        // An upright DIMM in its slot, with a locking latch at each end.
+        const lh = Math.min(h * 0.5, 16), v0 = d * 0.36, sd = d * 0.28;
+        a.box(0, v0, 0, w, sd, 5, PAL.charcoal);
+        a.box(0, v0 - 0.6, 0, 3.6, sd + 1.2, lh, PAL.steel);
         const v1 = d / 2 + 1.5;
-        a.box(3, d / 2 - 1.5, 5, w - 6, 3, h - 5);
-        const n = Math.max(2, Math.round((w - 10) / 17)), cw = (w - 12) / n;
+        a.box(4, d / 2 - 1.5, 5, w - 8, 3, h - 5);
+        const n = Math.max(2, Math.round((w - 10) / 17)), cw = (w - 14) / n;
         const chips = [];
-        for (let i = 0; i < n; i += 1) chips.push(a.rL(6 + i * cw + 1.5, h * 0.4, 6 + (i + 1) * cw - 1.5, h * 0.8, v1));
+        for (let i = 0; i < n; i += 1) chips.push(a.rL(7 + i * cw + 1.5, h * 0.4, 7 + (i + 1) * cw - 1.5, h * 0.8, v1));
         a.shape(chips, a.fill(PAL.charcoal[1]), "sa-ink-thin");
         const gold = [];
-        for (let s = 6; s < w - 6; s += 2.4) gold.push([[s, v1, 5.6], [s, v1, 9]]);
+        for (let s = 7; s < w - 7; s += 2.4) gold.push([[s, v1, 5.6], [s, v1, 9]]);
         a.lines(gold, "sa-gold");
-        a.leds([[w - 6, v1, h - 4]], 2.2);
+        a.box(w - 3.6, v0 - 0.6, 0, 3.6, sd + 1.2, lh, PAL.steel);
+        a.leds([[w - 8, v1, h - 4]], 2.2);
       },
     },
     nvme: {
@@ -591,8 +617,91 @@
         const gold = [];
         for (let v = v0 + 2; v < v0 + sd - 1; v += 2.2) gold.push([[w - 5, v, pt], [w - 1.6, v, pt]]);
         a.lines(gold, "sa-gold");
-        a.path(a.ellD(2.8, v0 + sd / 2, pt, 1.6), { class: "sa-ink-thin", fill: a.flat("#e9dfd2") });
+        // Pushed into its M.2 slot at the contact end, held by one screw at the other.
+        a.box(w - 6, v0 - 2, 0, 6, sd + 4, pt + 3.5, PAL.charcoal);
+        a.ell(3.4, v0 + sd / 2, pt, 2.7, a.fill(PAL.silver[0], "t"), "sa-ink-thin");
+        a.lines([[[2, v0 + sd / 2, pt], [4.8, v0 + sd / 2, pt]], [[3.4, v0 + sd / 2 - 1.4, pt], [3.4, v0 + sd / 2 + 1.4, pt]]], "sa-dt");
         a.leds([[w * 0.15, v0 + sd * 0.85, pt]], 2.2);
+      },
+    },
+    mainboard: {
+      nat: "board", shadow: false,
+      // A bare circuit board: layered edge, copper keep-out line, trace bundles, mounting holes.
+      // Traces follow the scene's own coordinates (a.at), so they stay put when the board grows.
+      draw(a) {
+        const { w, d, h } = a, [ox, oy] = a.at, e = 7;
+        a.box(0, 0, 0, w, d, h);
+        a.lines([[[0, d, h * 0.5], [w, d, h * 0.5], [w, 0, h * 0.5]]], "sa-dt-soft");
+        if (w < 60 || d < 60) return;
+        a.lines([[[e, e, h], [w - e, e, h], [w - e, d - e, h], [e, d - e, h], [e, e, h]]], "sa-pcb-line");
+        const tr = [];
+        for (let gx = Math.ceil((ox + e + 8) / 120) * 120 - 30; gx < ox + w - e - 26; gx += 120) {
+          if (gx - ox < e + 6) continue;
+          for (let k = 0; k < 3; k += 1) {
+            const u = gx - ox + k * 5, v0 = e + 5, v1 = d - e - 5, jog = Math.min(d * 0.5, Math.max(v0 + 10, Math.ceil((oy + d * 0.45) / 40) * 40 - oy)) + k * 5;
+            if (jog + 12 < v1) tr.push([[u, v0, h], [u, jog, h], [u + 12, jog + 12, h], [u + 12, v1, h]]);
+            else tr.push([[u, v0, h], [u, v1, h]]);
+          }
+        }
+        for (let gy = Math.ceil((oy + e + 8) / 160) * 160 - 20; gy < oy + d - e - 12; gy += 160) {
+          if (gy - oy < e + 6) continue;
+          for (let k = 0; k < 2; k += 1) tr.push([[e + 5, gy - oy + k * 5, h], [w - e - 5, gy - oy + k * 5, h]]);
+        }
+        a.lines(tr, "sa-pcb-trace");
+        const holes = w >= 200 && d >= 200 ? [[16, 16], [w - 16, 16], [w - 16, d - 16], [16, d - 16]] : [[14, 14], [w - 14, d - 14]];
+        for (const [u, v] of holes) {
+          a.ell(u, v, h, 5.2, a.fill(PAL.silver[0], "t"), "sa-ink-thin");
+          a.ell(u, v, h, 2.3, a.flat("#3a3c48"), "sa-none");
+        }
+      },
+    },
+    socket: {
+      nat: "charcoal",
+      // A CPU socket: a raised frame around the chip, a contact bed inside, a locking lever.
+      draw(a) {
+        const { w, d, h } = a, f = 7;
+        a.box(0, 0, 0, w, f, h);
+        a.poly(a.rT(f, f, w - f, d - f, 1), a.flat(mix(PAL.charcoal[0], "#ffffff", 0.3)), "sa-ink-thin");
+        a.box(0, f, 0, f, d - 2 * f, h);
+        a.box(w - f, f, 0, f, d - 2 * f, h);
+        a.box(0, d - f, 0, w, f, h);
+        a.box(w - f + 2, f + 5, h, 2.6, d - 2 * f - 14, 1.8, PAL.silver);
+        a.box(w - f + 0.6, d - f - 9, h, 5.4, 4, 2.6, PAL.silver);
+        for (const [u, v] of [[3.5, 3.5], [w - 3.5, 3.5], [3.5, d - 3.5], [w - 3.5, d - 3.5]]) a.ell(u, v, h, 1.7, a.flat(PAL.silver[0]), "sa-ink-thin");
+      },
+    },
+    u2: {
+      nat: "silver", lab: 0.5,
+      // A 2.5-inch U.2 drive: metal case, a label, a status light on the front.
+      draw(a) {
+        const { w, d, h } = a;
+        a.box(1, 1, 0, w - 2, d - 2, h);
+        a.lines([[[1, d - 1, h * 0.35], [w - 1, d - 1, h * 0.35], [w - 1, 1, h * 0.35]]], "sa-dt-soft");
+        a.poly(a.rT(5, d * 0.22, w - 5, d * 0.68, h), a.flat("#f4efe6"), "sa-ink-thin");
+        a.lines([[[9, d * 0.34, h], [w - 9, d * 0.34, h]], [[9, d * 0.46, h], [w - 13, d * 0.46, h]], [[9, d * 0.58, h], [w - 17, d * 0.58, h]]], "sa-dt");
+        for (const [u, v] of [[4.5, 5], [w - 4.5, 5], [4.5, d - 5], [w - 4.5, d - 5]]) a.ell(u, v, h, 1.3, a.flat("#8a8aa0"), "sa-none");
+        a.leds([[w * 0.3, d - 1, h * 0.6]], 2.2);
+      },
+    },
+    nic: {
+      nat: "pcb", lab: 0.5, at: (w, d) => [w * 0.72, d - 2],
+      // A network card: a metal port cage at the cable end, the controller under a heatsink,
+      // gold contacts on the edge that plugs into the board.
+      draw(a) {
+        const { w, d, h } = a, pt = 3;
+        a.box(0, 2, 0, w, d - 4, pt);
+        const gold = [];
+        for (let v = d * 0.2; v < d * 0.5; v += 2.5) gold.push([[w - 6, v, pt], [w - 1.5, v, pt]]);
+        a.lines(gold, "sa-gold");
+        const cu = 6, cw = w * 0.36, cv = d * 0.42;
+        a.box(cu, cv, pt, cw, d - 2 - cv, h - pt, PAL.silver);
+        a.shape([a.rL(cu + 3, pt + 3, cu + cw * 0.46, h - 3, d - 2), a.rL(cu + cw * 0.54, pt + 3, cu + cw - 3, h - 3, d - 2)], a.flat("#262836"), "sa-ink-thin");
+        const hu = w * 0.48, hw = w * 0.47, hv = d * 0.3;
+        a.box(hu, hv, pt, hw, d - 2 - hv, h - pt, PAL.charcoal);
+        const fins = [];
+        for (let u = hu + 5; u < hu + hw - 2; u += 5) fins.push([[u, hv + 2, h], [u, d - 4, h]]);
+        a.lines(fins, "sa-dt-soft", { stroke: "#c9c9d6" });
+        a.leds([[cu + cw + 5, d - 6, pt], [cu + cw + 10, d - 6, pt]], 2.2);
       },
     },
     "gpu-card": {
@@ -1222,10 +1331,10 @@
       // Soft ground shadow under the object.
       const [sx, sy] = P(x + w / 2, y + d / 2, z);
       const shadow = svg("ellipse", { class: "sa-shadow", cx: round(sx + 5), cy: round(sy + 3), rx: round((w + d) * COS / 2 * 1.06), ry: round((w + d) / 4 * 1.06), fill: `url(#${this.scene.gid}-shadow)` });
-      g.prepend(shadow);
+      if (art.shadow !== false) g.prepend(shadow);
       const root = svg("g", { class: "sa-art" });
       g.querySelector(":scope > .sa-top").after(root);
-      const a = artContext(this.scene, root, { x, y, z, w, d, h }, main, accent, state);
+      const a = artContext(this.scene, root, { x, y, z, w, d, h, at: [opts.x, opts.y] }, main, accent, state);
       art.draw(a);
       if (state === "hot") heatMarks(a, P(x, y, z + h));
       if (pill) {
