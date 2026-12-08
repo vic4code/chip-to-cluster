@@ -290,7 +290,7 @@
         title: (c) => c.view === "coop" ? "Rivals share a licence, and NVIDIA's DGX servers use Intel Xeon" : "Xeon and EPYC fight for x86 sockets; NVIDIA brings Arm",
         copy: (c) => c.view === "coop"
           ? "The same rivals depend on each other. The 2009 settlement ended all disputes between AMD and Intel: Intel paid AMD $1.25 billion and both signed a patent cross-license, which AMD's FY2025 10-K still lists. And NVIDIA's own DGX servers use Intel Xeon as the host CPU: DGX H100 has 2× Xeon 8480C and DGX B200 has 2× Xeon Platinum 8570."
-          : "Intel and AMD are the two x86 server-CPU makers: Intel controls the x86 instruction set, and AMD builds x86 chips under the patent cross-license signed in 2009. In practice that means Xeon 6 against 5th Gen EPYC (up to 192 Zen 5 cores) in server deals. NVIDIA does not make x86; its Grace (72 Arm Neoverse V2 cores per chip, 144 in the two-chip Grace CPU Superchip) and Vera (Arm-compatible Olympus cores) CPUs sit next to its GPUs in superchips such as GB200.",
+          : "Intel and AMD are the two x86 server-CPU makers: Intel controls the x86 instruction set, and AMD builds x86 chips under the patent cross-license signed in 2009. In practice that means Xeon 6 against 5th Gen EPYC (up to 192 cores) in server deals. NVIDIA does not make x86; its Grace (72 Arm Neoverse V2 cores per chip, 144 in the two-chip Grace CPU Superchip) and Vera (Arm-compatible Olympus cores) CPUs sit next to its GPUs in superchips such as GB200.",
         note: ["Why the CPU matters in AI", "In a GPU server the host CPU feeds data, runs the framework's Python and handles I/O, so the CPU choice (Xeon, EPYC or Grace) is part of every AI system design."],
       },
       {
@@ -844,7 +844,7 @@
     },
   ];
   // Meters on the problem: [label, value 0..100, text]. Teaching numbers, marked illustrative in the card.
-  const CP_METER = [null, ["HBM need", 100, "> 100%"], ["GPUs busy", 25, "2 of 8"], ["Within SLA", 70, "70%"], ["Scaling", 70, "70%"], ["Goodput", 82, "82%"], ["busbw / link", 56, "56%"], null, null];
+  const CP_METER = [null, ["HBM need", 100, "> 100%"], ["GPUs busy", 25, "2 of 8"], ["Within SLA (illus.)", 70, "70%"], ["Scaling", 70, "70%"], ["Goodput", 82, "82%"], ["busbw / link", 56, "56%"], null, null];
   const CP_KEY = [
     (v) => (v === "amd" ? "HIPIFY + parity test" : "0 lines to port"),
     () => "140 GB + 33 GB KV (illus.)",
@@ -853,7 +853,7 @@
     () => "70% scaling eff. (illus.)",
     () => "82% goodput (illus.)",
     () => "busbw 56% of link (illus.)",
-    (v) => (v === "amd" ? "8 logical GPUs (CPX)" : "MIG instances per GPU"),
+    (v) => (v === "amd" ? "8 logical GPUs (CPX)" : "up to 7 MIG instances per GPU"),
     () => "5-step loop",
   ];
   // Worksheets: what the FAE writes down for each case. "(illus.)" marks teaching numbers.

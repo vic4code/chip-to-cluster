@@ -427,7 +427,7 @@
         title: (c) => c.bind === "bad" ? "An unbound rank crosses sockets" : "Bind each rank near its GPU and NIC",
         copy: (c) => c.bind === "bad"
           ? "Without binding, a rank for GPU 0 may run on socket 1 and send through socket 1's NIC, so every transfer crosses the link between sockets."
-          : "Bind each rank to CPU cores on its GPU's NUMA node, for example srun --cpu-bind=map_ldom:0*4,1*4 on a whole node (--exclusive) where NUMA node 0 holds GPUs 0–3. NCCL or RCCL then uses the NIC under the same PCIe switch, so data stays local.",
+          : "Bind each rank to CPU cores on its GPU's NUMA node, for example srun --cpu-bind=map_ldom:0*4,1*4 on a whole node (--exclusive) where NUMA node 0 holds GPUs 0–3 (the drawing shows two GPUs per socket to stay readable). NCCL or RCCL then uses the NIC under the same PCIe switch, so data stays local.",
       },
       {
         name: "Rails",

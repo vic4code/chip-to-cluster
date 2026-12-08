@@ -640,7 +640,7 @@
       p.sprite({ key: "dec", kind: "rack", ...dec, h: 130, tone: v.decode ? "kv" : "ghost", dim: !v.decode, label: v.decode ?? "Same GPUs", fs: 13, link: 6, sig: sig("recdec") });
       quiet(p.wire({ key: "w-pd", path: [t, topOf(dec, 130)], state: v.decode ? "kv" : "soft", sig: sig("rwpd") }));
       p.flow({ path: [t, topOf(dec, 130)], tone: "kv", count: 2, period: 1800 });
-      const st = box(p.narrow ? [-150, 300] : [-430, 220], 80, 120);
+      const st = box(p.narrow ? [-150, 340] : [-390, 220], 80, 120);
       p.sprite({ key: "station", kind: "workstation", ...st, h: 110, tone: "pass", label: "Desk tier", fs: 13, link: 8, sig: "recst" });
     }
 

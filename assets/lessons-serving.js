@@ -440,7 +440,7 @@
       case 1: return ["Two pools", [["Prefill pool", "big matrix math"], ["Decode pool", "big batches"], ["Scale", "each on its own", "pass"], ["New cost", "move the KV", "work"]]];
       case 2: return ["KV hand-off · 64 layers", [["2 × 64 × 8 heads", "× 128 × 1 B (FP8)"], ["Per token", "= 128 KiB"], ["× " + int(t.context) + " tokens", "= " + gib(m.kvFull), "kv"], ["At 50 GB/s", "≈ " + msText(m.reloadMs)]]];
       case 3: return ["Where to send it", [["Random of " + REPLICAS, pct(m.hitRandom) + " hit", "stop"], ["KV-aware", pct(m.hitAware) + " hit", "pass"], ["KV to move now", gib(m.moved), "kv"], ["Router", m.st.router]]];
-      case 4: return ["Wide EP · DeepSeek-V4.1-Flash", [["Routed experts", "384, top-6"], ["Decode GPUs", "32 (DEP32)"], ["Experts per GPU", "384 ÷ 32 = 12", "kv"], ["EPLB balance", "0.35 → 0.94", "pass"], ["Global KV", "890 B per token"]]];
+      case 4: return ["Wide EP · DeepSeek-V4.1-Flash", [["Routed experts", "384, top-6"], ["Decode GPUs", "32 (DEP32)"], ["Experts per GPU", "384 ÷ 32 = 12", "kv"], ["EPLB balance", "0.35 → 0.94", "pass"]]];
       case 5: return ["Reload or recompute?", [["Session KV", gib(m.kvFull)], ["Reload at 50 GB/s", "≈ " + msText(m.reloadMs), "pass"], ["Recompute at 20K tok/s", "≈ " + msText(m.recomputeMs), "stop"], ["Keep it if", "reload < recompute"]]];
       case 6: return ["Elastic EP · 16 → 20 GB200", [["Restart vLLM", "197 s down", "stop"], ["First Elastic EP", "100 s down"], ["Now, scale up", "0.82 s down", "pass"], ["Now, scale down", "1.96 s down"]]];
       default: return ["Rack-scale recipe · " + t.name, [["Pools", "prefill + decode"], ["KV moved", gib(m.moved), "kv"], ["Prefix hit", pct(m.hitAware), "pass"], ["Decode", "Wide EP, 12 experts/GPU"], ["Idle KV", "G2 → G4, not deleted"]]];
@@ -555,7 +555,7 @@
       chips.forEach((ch, i) => quiet(p.wire({ key: "w-c" + i, path: [topOf(ch, 4), swTop], state: elastic && i === 4 ? "soft" : "flow", sig: "wc" + i + elastic })));
       const items = [
         { ...G.pool, draw: () => p.sprite({ key: "pool", kind: "rack", ...G.pool, tone: "kv", state: "busy", label: "Decode NVL72", fs: 13, sig: sig("pool") }) },
-        { ...G.sw, draw: () => p.sprite({ key: "sw", kind: "switch", ...G.sw, tone: "work", label: "NVLink", fs: 13, sig: sig("sw") }) },
+        { ...G.sw, draw: () => p.sprite({ key: "sw", kind: "switch", ...G.sw, tone: "work", label: "Fabric", fs: 13, sig: sig("sw") }) },
       ];
       chips.forEach((ch, i) => items.push({ ...ch, draw: () => {
         const joining = elastic && i === 4;
