@@ -486,8 +486,8 @@
         ["Active strategy", ["Single-GPU OOM", "3D Parallelism (TP + PP + DP/FSDP)", "5D Scaling (+ CP + MoE EP)", c.prec === "lowp" ? "FP8 / FP4 scaled GEMMs" : "BF16 mixed precision", "End-to-end suite & RL"][c.step], c.step === 0 ? "stop" : c.step >= 3 ? "pass" : "log"],
         ["Intra-node link", v.intra],
         ["Inter-node fabric", v.inter],
-        ["Collective backend", v.comm + (c.step === 2 ? " + " + v.moe : "")],
-        ["Master weights", c.step === 3 ? "FP32 kept for stable updates" : "Sharded across DP ranks (FSDP / ZeRO)"],
+        ["Collective backend", c.step === 0 ? "Not used yet · one GPU" : v.comm + (c.step === 2 ? " + " + v.moe : "")],
+        ["Master weights", c.step === 0 ? "Do not fit on one GPU" : c.step === 3 ? "FP32 kept for stable updates" : "Sharded across DP ranks (FSDP / ZeRO)"],
       ];
     },
     quiz: [
@@ -570,7 +570,7 @@
         name: "Fused engine",
         tag: "Runtime kernels",
         title: "Compiled graphs and fused kernels remove launch overhead",
-        copy: (c) => `${inferVendor[c.vendor].engine} fuses RMSNorm, RoPE, FlashAttention/MLA, and MoE GEMMs, then captures decode loops in CUDA/HIP graphs so the CPU does not bottleneck fast tokens.`,
+        copy: (c) => `${inferVendor[c.vendor].engine} fuses RMSNorm, RoPE, FlashAttention/MLA, and MoE GEMMs, then captures decode loops in ${c.vendor === "amd" ? "HIP graphs" : "CUDA graphs"} so the CPU does not bottleneck fast tokens.`,
       },
       {
         name: "Batch & KV",
@@ -626,7 +626,7 @@
       if (c.step === 2) {
         // Paged KV blocks held by the decode pool, floating just above its GPUs.
         for (let i = 0; i < 4; i += 1) {
-          p.block({ key: "kvb" + i, x: 248 + i * 38, y: 284, z: 58, w: 34, d: 34, h: 18, tone: i < 2 ? "pass" : "kv", top: i < 2 ? "pre" : "p" + (i + 1), fs: 11, sig: "k" + i + c.vendor });
+          p.block({ key: "kvb" + i, x: 248 + i * 38, y: 284, z: 58, w: 34, d: 34, h: 18, tone: i < 2 ? "pass" : "kv", sig: "k" + i + c.vendor });
         }
         p.pill({ key: "kv-p", at: [240, 360, 0], dx: -8, dy: 104, anchor: "end", text: [v.cache, "shared prefix reused"], tone: "kv", fs: 12, sig: v.cache });
       }

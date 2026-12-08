@@ -254,7 +254,7 @@ button:not(:disabled):active { transform: translateY(2px); box-shadow: 0 0 0 var
 /* Generated scenes: metric cards sit in the diagram's top band, left of Replay and Pause. */
 .sa-canvas > .metric-strip { order: -1; margin: 0 226px 8px 10px; }
 .sa-canvas:not(.sa-compact) > .metric-strip .metric { flex: 1 1 120px; max-width: 280px; }
-.sa-canvas:not(.sa-compact) > .metric-strip .metric dd { -webkit-line-clamp: 2; font-size: 12px; }
+.sa-canvas:not(.sa-compact) > .metric-strip .metric dd { -webkit-line-clamp: 3; font-size: 12px; }
 .sa-canvas:not(.sa-compact) { padding-top: 10px !important; }
 .sa-canvas.sa-compact > .metric-strip { margin: 10px 8px 4px; }
 @media (max-width: 680px) {

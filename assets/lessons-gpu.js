@@ -500,11 +500,11 @@
         copy: "Each GPU adds what it received to its own value. Both now hold 5 in their own memory: all-reduce leaves an identical result on every GPU." },
       { name: "Speed-up?", tag: "Scaling", title: "Two GPUs are not automatically twice as fast",
         copy: (c) => c.path === "fast"
-          ? "Splitting the work halves the compute time in this example, but the exchange adds time and every GPU waits for the slowest. 100 ms becomes 58 ms: 1.7×, not 2×."
+          ? "Splitting the work halves the compute time in this example, but the exchange adds time and every GPU waits for the slowest. 100 ms becomes 58 ms: 1.72×, not 2×."
           : "Over a slower path the same exchange takes longer: 100 ms becomes 80 ms, only 1.25×. Measure scaling on your own system.",
         note: ["Illustrative timings", "These millisecond values are a teaching example. Real results depend on the model split, link, topology and software."] },
     ],
-    status: (c) => ["GPU 0 = 2 · GPU 1 = 3", "Local reads · link idle", "all-reduce(sum) called", "Link carrying 2 and 3", "GPU 0 = 5 · GPU 1 = 5", c.path === "fast" ? "58 ms · 1.7×" : "80 ms · 1.25×"][c.step],
+    status: (c) => ["GPU 0 = 2 · GPU 1 = 3", "Local reads · link idle", "all-reduce(sum) called", "Link carrying 2 and 3", "GPU 0 = 5 · GPU 1 = 5", c.path === "fast" ? "58 ms · 1.72×" : "80 ms · 1.25×"][c.step],
     draw(p, c) {
       const n = linkNames[c.vendor];
       const after = c.step >= 4;
@@ -564,7 +564,7 @@
         ["Local memory paths", c.step === 1 ? "Busy · each GPU reads its own HBM" : "Separate from the link"],
         ["GPU-to-GPU path", pathName(c) + " · " + (c.step === 3 ? "carrying 2 → GPU 1 and 3 → GPU 0" : c.step === 5 ? "exchange " + (c.path === "fast" ? 8 : 30) + " ms (illustrative)" : "idle"), c.step === 3 ? "log" : null],
         ["Collective library", n.lib + " · software, not a wire"],
-        ["Speed-up", c.step === 5 ? (c.path === "fast" ? "1.7× (58 ms vs 100 ms, illustrative)" : "1.25× (80 ms vs 100 ms, illustrative)") : "Not guaranteed · measure"],
+        ["Speed-up", c.step === 5 ? (c.path === "fast" ? "1.72× (58 ms vs 100 ms, illustrative)" : "1.25× (80 ms vs 100 ms, illustrative)") : "Not guaranteed · measure"],
       ];
     },
     quiz: [

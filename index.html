@@ -1706,16 +1706,18 @@ function starLink(label, cls) {
 }
 // The hero drawing uses the lesson engine itself: one prompt travels from you to a rack and back.
 let homeScene;
+// The six-stop drawing needs about 1000 px; below that the rack label would not fit.
+const heroSmall = () => window.innerWidth <= 1000;
 function homeHeroArt() {
   const host = make("div", "home-scene");
   const S = window.SystemsAnatomyScenes;
   if (!S) return host;
   homeScene ??= S.mount({
     id: "home-scene", title: "One prompt travels from a laptop through a CPU and a GPU to a server and a rack", goal: "", plain: true,
-    viewBox: () => (narrow.matches ? "-270 -170 680 395" : "-560 -190 1160 340"),
+    viewBox: () => (heroSmall() ? "-270 -170 680 395" : "-560 -190 1160 340"),
     steps: [{ name: "Overview", tag: "", title: "", copy: "" }], toggles: [],
     draw(p) {
-      const small = narrow.matches;
+      const small = heroSmall();
       const fs = small ? 17 : 13;
       const stops = [];
       const put = (opts, stop) => { p.sprite({ fs, ...opts }); stops.push(stop); };
@@ -1730,7 +1732,7 @@ function homeHeroArt() {
         put({ key: "cpu", kind: "chip", x: -80, y: 40, w: 120, d: 120, h: 18, tone: "ink", state: "busy", label: "CPU" }, [-20, 100, 24]);
         put({ key: "gpu", kind: "gpu-board", x: 0, y: -80, tone: "active", state: "busy", label: "GPU" }, [80, -20, 40]);
         put({ key: "server", kind: "server", x: 160, y: -200, w: 120, d: 120, h: 88, tone: "ink", state: "busy", label: "8-GPU server" }, [220, -140, 96]);
-        put({ key: "rack", kind: "rack", x: 280, y: -280, tone: "kv", state: "busy", label: "72-GPU rack" }, [320, -240, 120]);
+        put({ key: "rack", kind: "rack", x: 280, y: -280, tone: "kv", state: "busy", label: "72 GPUs" }, [320, -240, 120]);
       }
       p.wire({ key: "route", path: stops, state: "flow" });
       p.flow({ path: stops, tone: "active", count: small ? 3 : 5, period: 6000 });
@@ -1757,7 +1759,7 @@ function renderHome() {
   const headline = make("h2");
   headline.append("See how AI runs on ", make("em", null, "real hardware"), ".");
   hero.append(make("p", "home-kicker", "Free · no sign-up · " + stepLessons.length + " interactive lessons"), headline,
-    make("p", null, "Follow one prompt from a CPU core to a 72-GPU rack. Step through small living machines, flip between NVIDIA and AMD, and check every number against its source."));
+    make("p", null, "Follow one prompt from a CPU core to a 72-GPU rack. Step through small living machines, flip between NVIDIA and AMD, and follow each spec to its official source."));
   const actions = make("div", "home-actions");
   const go = make("a", "primary", resume ? "Continue lesson " + lessonNumber(resume) + (lastStep ? " · step " + lastStep : "") + " →" : completed.size ? "Next: lesson " + lessonNumber(next) + " →" : "Start lesson 01 →");
   go.href = resume ? last : lessonHash(next);

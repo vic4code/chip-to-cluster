@@ -448,7 +448,7 @@
     ][c.step],
     legend: [["Weights", "#a84028"], ["KV cache / scales", "#356283"], ["Native / safe", "#2e7556"], ["Activations", "#a87a25"]],
     toggles: [
-      { id: "fmt", label: "Format", options: [["fp16", "FP16 baseline"], ["fp8", "FP8"], ["int4", "INT4 weight-only"], ["fp4", "FP4"]] },
+      { id: "fmt", label: "Format", options: [["fp8", "FP8"], ["fp16", "FP16 baseline"], ["int4", "INT4 weight-only"], ["fp4", "FP4"]] },
       { id: "vendor", label: "GPU vendor", options: [["nvidia", "NVIDIA"], ["amd", "AMD"]] },
       { id: "fix", label: "Outlier fix", steps: [4], options: [["none", "None"], ["smooth", "SmoothQuant"], ["awq", "AWQ"], ["gptq", "GPTQ"]] },
     ],

@@ -754,7 +754,7 @@ await check("Lesson 10: selecting a model changes the capacity diagram numerical
   assert(v100[2].endsWith(": 5") && b300[2].endsWith(": 1"), "GPUs needed " + v100[2] + " / " + b300[2]);
 });
 
-for (const width of [320, 390, 768, 1440, 1920]) {
+for (const width of [320, 390, 768, 881, 1024, 1440, 1920]) {
   await check(`Home landing page: headline, Start and Star buttons, labelled hero drawing, no overflow · ${width}px`, async (page) => {
     await open(page, "home");
     await page.waitForSelector("#home .home-scene svg text");

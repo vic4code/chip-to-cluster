@@ -511,7 +511,7 @@
       why: { training: "low unless optimizer state is offloaded to CPU", prefill: "low: prompts are small", decode: "low unless the KV cache spills to CPU memory" },
     },
     hbm: {
-      name: "HBM", limit: "3.35 / 5.3 / 8 TB/s",
+      name: "HBM", limit: "H100 3.35 · MI300X 5.3 · MI355X 8 TB/s",
       symptom: "memory throughput near peak, matrix cores mostly idle", tool: "ncu · rocprof-compute (memory roofline)",
       bite: { training: "medium", prefill: "low", decode: "high" },
       why: { training: "big GEMMs reuse weights; norms and attention still stream", prefill: "each weight is reused across all prompt tokens", decode: "every token rereads all weights and the KV cache" },
