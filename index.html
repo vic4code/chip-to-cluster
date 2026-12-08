@@ -494,7 +494,7 @@ footer { margin-top: 17px; }
 <div class="panel"><p class="eyebrow">Illustrative timing</p><h3 id="request-title">Send prompt</h3><p id="request-copy">The local app packages the request. The cloud model may request a tool, which adds another round trip.</p><p id="request-state"></p></div>
 </div>
 <div class="steps" id="flow-steps" style="--columns:7" aria-label="OpenBot request milestones"></div>
-<div class="card module"><label for="scrub"><strong>Time since send</strong> · drag to inspect · <output id="time">t = 0 ms since send</output></label><input id="scrub" type="range" min="0" max="1200" value="0"><div id="timeline" class="timeline"></div></div>
+<div class="card module"><label for="scrub"><strong>Time since send</strong> · drag to inspect · <output id="time">t = 0 ms</output></label><input id="scrub" type="range" min="0" max="1200" value="0"><div id="timeline" class="timeline"></div></div>
 <div class="grid subsection">
 <div class="card module"><h3>Elapsed time</h3><p>Time from the user action to the reply. It includes network waits, cloud inference, tool work, and other delays.</p></div>
 <div class="card module"><h3>Local CPU time</h3><p>Add up the intervals when the selected local threads actually ran. A runtime can let a task wait and reuse its worker. Later the task may resume on a different worker.</p></div>
@@ -649,7 +649,7 @@ function showTime(time) {
   const [x,y] = trace.control[station];
   carriage.style.transform = "translate("+x+"px,"+y+"px)";
   flowArt.querySelectorAll("[data-station]").forEach((node)=>node.classList.toggle("current",node.dataset.station===station));
-  $("time").textContent = "t = " + time.toLocaleString("en-US") + " ms since send";
+  $("time").textContent = "t = " + time.toLocaleString("en-US") + " ms";
   $("request-title").textContent = title;
   $("request-copy").textContent = copy;
   $("request-state").textContent = "Local logical CPU: " + (runners[runner] ?? "idle or doing other work");
@@ -1437,8 +1437,9 @@ function findLessons() {
   for (const [group, members] of groups) {
     for (const lesson of members) {
       const has = (...parts) => parts.join(" ").toLowerCase().includes(query);
-      const rank = has(lesson.title) ? 0 : has(lesson.id.replaceAll("-", " "), lesson.id) ? 1 : has(lesson.goal ?? "", trackOf(lesson), group) ? 2
-        : query.length >= 2 && has(JSON.stringify(lessonMeta[lesson.id] ?? "")) ? 3 : -1;
+      const meta = lessonMeta[lesson.id] ?? {};
+      const rank = has(lesson.title) ? 0 : has(lesson.id.replaceAll("-", " "), lesson.id) ? 1 : has(lesson.goal ?? "", trackName[trackOf(lesson)] ?? "", group) ? 2
+        : query.length >= 2 && has(...(meta.learn ?? []).map(([text]) => text), ...(meta.ideas ?? [])) ? 3 : -1;
       if (rank >= 0) found.push([rank, lesson]);
     }
   }
@@ -1451,7 +1452,7 @@ function findLessons() {
   }
   // Glossary terms too (data from assets/glossary.js): a result opens the glossary at that term.
   if (query.length >= 2) {
-    const named = (t) => [t.term, ...(t.aliases ?? [])].some((n) => n.toLowerCase().startsWith(query)) ? 0 : 1;
+    const named = (t) => t.term.toLowerCase().startsWith(query) ? 0 : (t.aliases ?? []).some((n) => n.toLowerCase().startsWith(query)) ? 1 : 2;
     const terms = (window.HPCGlossary ?? []).filter((t) => [t.term, ...(t.aliases ?? []), t.short].join(" ").toLowerCase().includes(query)).sort((a, b) => named(a) - named(b)).slice(0, 6);
     for (const term of terms) {
       const result = make("a");

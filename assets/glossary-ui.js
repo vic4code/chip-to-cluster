@@ -205,6 +205,9 @@ button.gl-term:focus-visible { outline: 2px solid #5279b2 !important; outline-of
       button.disabled = !groups.has(letter);
       button.addEventListener("click", () => {
         const target = groups.get(letter);
+        // The sticky tool bar wraps to more rows on narrower screens: leave room for its real height.
+        const bar = button.closest(".gl-tools");
+        if (target && bar && getComputedStyle(bar).position === "sticky") target.group.style.scrollMarginTop = Math.ceil(bar.getBoundingClientRect().height) + 18 + "px";
         if (target) target.group.scrollIntoView({ block: "start", behavior: reduceMotion.matches ? "auto" : "smooth" });
       });
       letterButtons.set(letter, button);
@@ -512,7 +515,8 @@ button.gl-term:focus-visible { outline: 2px solid #5279b2 !important; outline-of
       if (event.key !== "Tab") return;
       const stops = [...node.querySelectorAll("a[href],button")];
       const edge = event.shiftKey ? stops[0] : stops[stops.length - 1];
-      if (stops.length && document.activeElement !== edge && document.activeElement !== node) return;
+      if (document.activeElement === node && stops.length) { event.preventDefault(); (event.shiftKey ? stops[stops.length - 1] : stops[0]).focus(); return; }
+      if (stops.length && document.activeElement !== edge) return;
       event.preventDefault();
       closePopover(true);
     });

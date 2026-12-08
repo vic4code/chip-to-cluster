@@ -146,7 +146,7 @@
       case 2: return ["Frontend", [["Chat template", "applied"], ["Text → tokens", int(w.prompt)], ["Grammar mask", "if JSON asked"], ["TTFT so far", "≈ " + (ROUTE + TOKENIZE) + " ms", "work"]]];
       case 3: return ["Wait for a GPU slot", [["Static batch", "≈ " + Q_STATIC + " ms", "stop"], ["Continuous", "≤ 1 step ≈ " + Q_CONT + " ms", "pass"], ["GPU busy", "40 % → 85 %"], ["TTFT so far", "≈ " + (ROUTE + TOKENIZE + Q_CONT) + " ms", "work"]]];
       case 4: return ["Chunked prefill", [["Prompt", int(w.prompt) + " tokens"], ["Chunk budget", "2,048 tokens/step"], ["Chunks", int(m.chunks)], ["Prefill at 20K tok/s", "≈ " + msText(m.prefillCold)], ["TTFT", "≈ " + msText(m.ttftCold), "work"]]];
-      case 5: return ["KV bytes · Llama 3.1 8B", [["2 × 32 layers × 8 heads", "× 128 × 2 B"], ["Per token", "= 131,072 B (128 KiB)"], ["× 64 tokens", "= 8 MiB per block"], ["⌈" + int(w.prompt) + " ÷ 64⌉", "= " + int(m.blocks) + " blocks", "kv"], ["KV for this prompt", gib(m.blocks * BLOCK * KV_TOKEN)]]];
+      case 5: return ["KV bytes · Llama 3.1 8B", [["2 × 32 layers", "× 8 heads"], ["× 128 dim × 2 B", "= 128 KiB"], ["× 64 tokens", "= 8 MiB/block"], ["⌈" + int(w.prompt) + " ÷ 64⌉", "= " + int(m.blocks) + " blocks", "kv"], ["KV for this prompt", gib(m.blocks * BLOCK * KV_TOKEN)]]];
       case 6: return ["Prefix cache hit", [["Shared opening", int(w.shared) + " tokens"], ["Full blocks", "⌊" + int(w.shared) + " ÷ 64⌋ = " + int(m.sharedBlocks)], ["Reused", int(m.reused) + " tokens", "pass"], ["Hit rate", Math.round(m.hit * 100) + " %", "pass"], ["TTFT", msText(m.ttftCold) + " → " + msText(m.ttftWarm), "work"]]];
       case 7: return ["Decode and stream", [["First token", "≈ " + msText(m.ttftWarm)], ["Then every", "≈ " + TPOT + " ms (TPOT)"], ["Answer", int(w.out) + " tokens"], ["Last token", "≈ " + msText(m.ttftWarm + w.out * TPOT), "kv"], ["KV now", int(m.finalBlocks) + " blocks"]]];
       default: return ["Before → after · " + w.name, [["GPU busy", "40 % → 90 %", "pass"], ["Wait for a slot", Q_STATIC + " → " + Q_CONT + " ms"], ["Prefix hit", "0 → " + Math.round(m.hit * 100) + " %", "pass"], ["TTFT", msText(m.ttftNaive) + " → " + msText(m.ttftWarm), "work"]]];
@@ -273,7 +273,7 @@
       const [obj, text, t] = callout;
       // Desktop offsets per object keep callouts out of the worksheet corner (top right).
       const off = nar ? (obj === G.kv ? [0, 90] : [0, -80])
-        : obj === G.kv ? [-230, -50] : obj === G.queue ? [170, -30] : obj === G.gpu ? [0, -110] : obj === G.user ? [30, -100] : [0, -100];
+        : obj === G.kv ? [-230, -125] : obj === G.queue ? [170, -30] : obj === G.gpu ? [0, -110] : obj === G.user ? [30, -100] : [0, -100];
       p.pill({ key: "p-step", at: topOf(obj, 4), dx: off[0], dy: off[1], text, tone: t, fs: 13, sig: sig("pill") });
     }
 
