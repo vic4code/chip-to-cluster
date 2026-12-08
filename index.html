@@ -1699,6 +1699,7 @@ function starIcon() {
 function starLink(label, cls) {
   const link = make("a", cls ?? null);
   link.href = repoUrl;
+  link.target = "_blank"; // keep the course open in its own tab
   link.rel = "noopener";
   link.append(starIcon(), label);
   return link;
@@ -1722,7 +1723,7 @@ function homeHeroArt() {
         // Phones: three stops, closer together, so the artwork stays large.
         put({ key: "laptop", kind: "laptop", x: -80, y: 120, w: 160, d: 80, h: 56, tone: "kv", state: "busy", label: "prompt" }, [0, 160, 24]);
         put({ key: "gpu", kind: "gpu-board", x: 40, y: -40, tone: "active", state: "busy", label: "GPU" }, [120, 20, 40]);
-        put({ key: "rack", kind: "rack", x: 200, y: -160, tone: "kv", state: "busy", label: "72-GPU rack" }, [240, -120, 120]);
+        put({ key: "rack", kind: "rack", x: 200, y: -160, tone: "kv", state: "busy", label: "72 GPUs" }, [240, -120, 120]);
       } else {
         put({ key: "you", kind: "person", x: -240, y: 280, tone: "work", label: "you" }, [-220, 300, 50]);
         put({ key: "laptop", kind: "laptop", x: -200, y: 160, w: 160, d: 80, h: 56, tone: "kv", state: "busy", label: "prompt" }, [-120, 200, 24]);

@@ -754,6 +754,35 @@ await check("Lesson 10: selecting a model changes the capacity diagram numerical
   assert(v100[2].endsWith(": 5") && b300[2].endsWith(": 1"), "GPUs needed " + v100[2] + " / " + b300[2]);
 });
 
+for (const width of [320, 390, 768, 1440, 1920]) {
+  await check(`Home landing page: headline, Start and Star buttons, labelled hero drawing, no overflow · ${width}px`, async (page) => {
+    await open(page, "home");
+    await page.waitForSelector("#home .home-scene svg text");
+    const info = await page.evaluate(() => {
+      const home = document.querySelector("#home");
+      const svgEl = home.querySelector(".home-scene svg");
+      const fonts = [...svgEl.querySelectorAll("text")].filter((t) => t.textContent.trim() && !t.closest("g[aria-hidden]")).map((t) => t.getBoundingClientRect().height);
+      const stars = [...home.querySelectorAll("a")].filter((a) => /\bStar\b/.test(a.textContent));
+      const box = svgEl.getBoundingClientRect();
+      const pills = [...svgEl.querySelectorAll(".sa-namepill")].map((g) => g.getBoundingClientRect());
+      return {
+        headline: home.querySelector(".home-hero h2")?.textContent, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        stars: stars.map((a) => [a.href, a.target, a.rel]), markers: svgEl.querySelectorAll(".sa-marker").length, pills: pills.length,
+        clipped: pills.filter((r) => r.left < box.left - 1 || r.right > box.right + 1 || r.bottom > box.bottom + 1).length,
+        minFont: Math.min(...fonts), cards: home.querySelectorAll(".home-ladder a, .home-asks a").length,
+      };
+    });
+    assert(info.headline === "See how AI runs on real hardware.", "headline " + info.headline);
+    assert(info.overflow <= 0, "horizontal overflow " + info.overflow);
+    assert(info.stars.length === 2 && info.stars.every(([href, target, rel]) => href === "https://github.com/vic4code/high-performance-computing" && target === "_blank" && /noopener/.test(rel)), "star links " + JSON.stringify(info.stars));
+    assert(info.markers === 0 && info.pills >= 3 && info.clipped === 0, `hero labels: ${info.pills} pills, ${info.markers} markers, ${info.clipped} clipped`);
+    assert(info.minFont >= 11, "hero label " + info.minFont.toFixed(1) + " px");
+    assert(info.cards >= 12, "cards " + info.cards);
+    await page.locator("#home .home-actions a", { hasText: "Start lesson 01" }).click();
+    await page.waitForFunction(() => location.hash === "#/machine/1");
+  }, { viewport: { width, height: 900 } });
+}
+
 if (server) {
   await check("Test server: malformed URL returns 400", async () => {
     const res = await fetch(base + "%E0%A4%A");
