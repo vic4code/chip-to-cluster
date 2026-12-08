@@ -400,7 +400,7 @@
       // Shared standards and frameworks sit on the company tiles: UALink, NVLink Fusion, PyTorch.
       const slab = (key, from, to, tone, label, short) => p.block({ key, x: G.X(from) + 8, y: -76, z: 30, w: G.X(to) + G.w - G.X(from) - 16, d: 32, h: 24, tone, label: [p.compact ? short : label], fs: 12.5, sig: key + tone, link: 6 });
       if (s.torch) slab("vm-torch", "amd", "nvidia", s.torch, "PyTorch · torch.cuda on CUDA and ROCm", "PyTorch");
-      if (s.ualink) slab("vm-ualink", "intel", "amd", s.ualink, "UALink · AMD, Intel + others", "UALink");
+      if (s.ualink) slab("vm-ualink", "intel", "amd", s.ualink, "UALink · open standard", "UALink");
       if (s.fusion) slab("vm-fusion", "nvidia", "nvidia", s.fusion, "NVLink Fusion", "NVLink F.");
       // Live meter: Intel's own host-CPU claim (a vendor claim, labelled as such).
       if (c.step === 0 && view === "compete") p.gauge({ key: "vm-g", at: G.top("intel.cpu"), dx: -330 - P(...G.top("intel.cpu"))[0], dy: -90 - P(...G.top("intel.cpu"))[1], value: 73, text: "73%", label: "Xeon hosts (Intel claim)", tone: "kv", sig: "g73" });
@@ -680,7 +680,7 @@
       if (chart) {
         p.block({ key: "bm-axis", x: 18, y: 18, z: 16, w: 4, d: 4, h: 160, tone: "ink", sig: "axis" });
         p.caption({ key: "bm-metric", at: [20, 20, 214], text: chart.axis, tone: "strong", fs: 13, anchor: "end", sig: "m" + c.step + lens });
-        p.caption({ key: "bm-scale", at: [20, 20, 192], text: chart.scale, tone: chart.scale.startsWith("to scale") ? "pass" : "strong", fs: 12.5, anchor: "end", sig: "s" + c.step + lens });
+        p.caption({ key: "bm-scale", at: p.compact ? [34, 20, 168] : [20, 20, 192], text: chart.scale, tone: chart.scale.startsWith("to scale") ? "pass" : "strong", fs: 12.5, anchor: p.compact ? "start" : "end", sig: "s" + c.step + lens });
         chart.bars.forEach(([label, frac, tone], i) => {
           const x = 100 + i * 95; // four bars still end inside the 480-wide board
           p.block({ key: "bm-bar" + i, x, y: 60, z: 16, w: 64, d: 64, h: Math.max(3, frac * 100), tone, sig: "bar" + c.step + lens + i });
