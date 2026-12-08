@@ -196,6 +196,25 @@ flowchart LR
 - 承諾：1.x 期間不會在沒有事先 deprecation 的情況下移除功能。
 - 原本的 `sgl-model-gateway` 已刪除，由精簡的 `sgl-router` 取代。需要完整 gateway 功能的話，另有獨立專案 **Shepherd Model Gateway（SMG）**：與引擎無關的 Rust gateway，不是 SGLang 的一部分。
 
+
+### 五個常被拿來比的工具，其實做不同的事（查看日期 2026-12-09）
+
+互動版在課程第 34 課：<https://vic4code.github.io/high-performance-computing/#/inference-runtimes/1>。這裡不排速度名次，因為沒有任何一個專案公布「同一台機器、同一個模型」的最新對照。
+
+| 工具 | 它是什麼 | 吃的模型檔 | 怎麼碰到晶片 | 記憶體不夠時 | 對外介面 | 最新版 / 授權 |
+| --- | --- | --- | --- | --- | --- | --- |
+| **llama.cpp** | 推論 runtime（C/C++，底層是 ggml） | GGUF（`convert_hf_to_gguf.py` 轉、`llama-quantize` 壓） | 編譯時選後端：CPU、Metal（macOS 預設開）、CUDA、HIP、Vulkan、SYCL | GGUF 量化；`--n-gpu-layers N` 只放 N 層到 VRAM，其餘留在 RAM | 內建 OpenAI 相容 server，`-np` 設 slot 數，continuous batching 預設開 | v1.1.1（2026-12-04）/ MIT |
+| **CTranslate2** | 推論 runtime（C++ 加 Python），強項是翻譯、語音等 Transformer | 自己的轉換格式（Transformers、OpenNMT、Fairseq、Marian、OPUS-MT 有轉換器） | GPU 需要 CUDA 12.x，卷積模型另需 cuDNN；CPU 預設用 Intel MKL | `compute_type`：int8、int8_float16、float16 等 | 函式庫，沒有內建 server；`translate_batch`、`inter_threads` | v4.9.2（2026-12-04）/ MIT |
+| **vLLM** | 推論 server（Python，跑在 PyTorch 上） | 直接讀 Hugging Face 模型 | 內含預先編好的 C++ 與 CUDA binary，綁定特定 CUDA 與 PyTorch 版本，官方建議裝在全新環境 | 量化（FP8、INT4、AWQ、GPTQ 等）；`--tensor-parallel-size` 拆到多張 GPU；`gpu_memory_utilization` | `vllm serve`，OpenAI 相容 | v0.35.0（2026-12-08）/ Apache-2.0 |
+| **DeepSpeed** | 主要是訓練函式庫（ZeRO 等），推論是附帶功能 | 已載入的 PyTorch / Hugging Face 模型，不用匯出 | 疊在 PyTorch 上，`replace_with_kernel_inject=True` 換成自家 kernel | ZeRO-Inference：權重分散在 GPU、CPU、NVMe | DeepSpeed-MII（gRPC，最後一版 v0.3.3，2025-03-25） | v0.20.2（2026-11-28）/ Apache-2.0 |
+| **LLaMA-Factory** | 微調工具（LoRA、QLoRA、全參數等） | Hugging Face 模型加 LoRA adapter | 訓練走 PyTorch；推論交給 vLLM 或 SGLang worker | QLoRA：README 估 7B 模型全參數 120 GB、LoRA 16 GB、4-bit QLoRA 6 GB | `llamafactory-cli api`（OpenAI 風格，背後是 vLLM / SGLang） | v0.9.5（2026-05-30）/ Apache-2.0 |
+
+**CUDA 在這裡的角色**：工具決定「算什麼、先算誰」，CUDA（編譯器、runtime、cuBLAS、cuDNN 等函式庫）負責讓這些運算真的在 NVIDIA GPU 上跑。路徑是：工具 → 數學層（PyTorch 或自家 kernel）→ 裝置函式庫（CUDA / Metal / CPU 數學庫）→ driver → 晶片。裝不起來的問題，多半是這條鏈上有一層版本對不上。
+
+**一句話選法**：單人、小機器、Mac 用 llama.cpp；翻譯、語音、CPU 服務用 CTranslate2；很多人同時用、資料中心 GPU 用 vLLM；訓練超大模型用 DeepSpeed；微調用 LLaMA-Factory，調完再交給前面的引擎上線。
+
+來源（各專案官方 README 與文件）：[llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/README.md)、[llama.cpp build](https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md)、[llama.cpp server](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md)、[CTranslate2](https://github.com/OpenNMT/CTranslate2/blob/master/README.md)、[CTranslate2 installation](https://github.com/OpenNMT/CTranslate2/blob/master/docs/installation.md)、[vLLM](https://github.com/vllm-project/vllm/blob/main/README.md)、[vLLM GPU 安裝](https://github.com/vllm-project/vllm/blob/main/docs/getting_started/installation/gpu.cuda.inc.md)、[DeepSpeed](https://github.com/deepspeedai/DeepSpeed/blob/master/README.md)、[ZeRO-Inference](https://github.com/deepspeedai/DeepSpeedExamples/blob/master/inference/huggingface/zero_inference/README.md)、[DeepSpeed-MII](https://github.com/deepspeedai/DeepSpeed-MII/blob/main/README.md)、[LLaMA-Factory](https://github.com/hiyouga/LlamaFactory/blob/main/README.md)。
+
 ---
 
 ## 6. 叢集層：Dynamo、llm-d、Mooncake、LMCache

@@ -5,7 +5,7 @@ A free interactive course that follows one prompt from a CPU core to a 72-GPU ra
 
 <p align="center">
   <a href="https://vic4code.github.io/high-performance-computing/"><b>Open the course →</b></a>
-  &nbsp;·&nbsp; 36 lessons &nbsp;·&nbsp; 10 chapters &nbsp;·&nbsp; NVIDIA + AMD side by side &nbsp;·&nbsp; no sign-up, no build step
+  &nbsp;·&nbsp; 37 lessons &nbsp;·&nbsp; 10 chapters &nbsp;·&nbsp; NVIDIA + AMD side by side &nbsp;·&nbsp; no sign-up, no build step
 </p>
 
 <p align="center">
@@ -37,7 +37,7 @@ If it helps you, a ⭐ helps the next person find it.
 
 Keys inside a lesson: ← → step · R replay · Space pause. Works on a phone. To study offline, open `index.html` in a browser and keep the `assets` folder next to it.
 
-## All 36 lessons in 10 chapters
+## All 37 lessons in 10 chapters
 
 ### Chapter 1 · Foundations: inside the machine
 
@@ -101,9 +101,10 @@ Keys inside a lesson: ← → step · R replay · Space pause. Works on a phone.
 31. [Inside a serving engine: vLLM, SGLang, TensorRT-LLM](https://vic4code.github.io/high-performance-computing/#/serving-engines/1)
 32. [Serving at rack scale: P/D split, wide EP and KV tiers](https://vic4code.github.io/high-performance-computing/#/disaggregated-serving/1)
 33. [Speculative decoding: guess cheaply, verify in one pass](https://vic4code.github.io/high-performance-computing/#/speculative-decoding/1)
-34. [Rust in the serving path: routers, tokenizers and frontends](https://vic4code.github.io/high-performance-computing/#/rust-serving/1)
-35. [DGX Spark: a data center on your desk](https://vic4code.github.io/high-performance-computing/#/dgx-spark/1)
-36. [AI hardware in 2026: racks, HBM4 and inference chips](https://vic4code.github.io/high-performance-computing/#/ai-hardware-2026/1)
+34. [Choosing an inference tool: llama.cpp, vLLM and three look-alikes](https://vic4code.github.io/high-performance-computing/#/inference-runtimes/1)
+35. [Rust in the serving path: routers, tokenizers and frontends](https://vic4code.github.io/high-performance-computing/#/rust-serving/1)
+36. [DGX Spark: a data center on your desk](https://vic4code.github.io/high-performance-computing/#/dgx-spark/1)
+37. [AI hardware in 2026: racks, HBM4 and inference chips](https://vic4code.github.io/high-performance-computing/#/ai-hardware-2026/1)
 
 Older links keep working: the former lesson 07 address (`#/gpu-technologies/n`) opens the matching step of lessons 12, 13 and 19, the retired hand-drawn CPU lessons (`#/cpu`, `#/context-switch`) open lesson 03 "What the operating system does", links to the retired Security lessons open lesson 01, and saved progress carries over.
 
