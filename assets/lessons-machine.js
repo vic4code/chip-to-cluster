@@ -134,11 +134,12 @@
     // The board grows with the parts: a full board under a close-up camera would run off the
     // canvas and under the legend and cards.
     const bd = NARROW_BOARD[c.step]; // the board grows with the parts at every width
-    p.block({ key: "board", x: bd[0], y: bd[1], z: 0, w: bd[2], d: bd[3], h: Z, tone: "base", sig: "board" + c.machine + bd.join(",") });
+    p.sprite({ key: "board", kind: "mainboard", x: bd[0], y: bd[1], z: 0, w: bd[2], d: bd[3], h: Z, sig: "board" + c.machine + bd.join(",") });
 
     // CPU: one chip per socket. Its own step opens the lid: four cores (schematic) and a cache strip.
     const open = focus === "cpu";
     cb.list.forEach((b, i) => {
+      p.sprite({ key: "sock" + i, kind: "socket", x: b.x - 8, y: b.y - 8, z: Z, w: b.w + 16, d: b.d + 16, h: 4, sig: "sock" + c.machine });
       p.sprite({ key: "cpu" + i, kind: "chip", x: b.x, y: b.y, z: Z, w: b.w, d: b.d, h: CPU_H, tone: "ink", state: open || focus === "os" || all ? "busy" : "idle", top: open ? undefined : "CPU", fs: 13, link: open ? undefined : 2, sig: "cpu" + c.machine + i + open });
       if (!open) return;
       const cw = (b.w - 24) / 2, cd = (b.d - 44) / 2;
@@ -165,7 +166,7 @@
     if (show.ssd) {
       const hot = focus === "ssd";
       if (m.server) {
-        for (let i = 0; i < 4; i += 1) p.sprite({ key: "ssd" + i, kind: "nvme", x: 196 + i * 44, y: 320, z: Z, w: 36, d: 90, h: 12, tone: "work", state: hot ? "busy" : "idle", link: linkTo(4), sig: "ssd" + c.machine + hot });
+        for (let i = 0; i < 4; i += 1) p.sprite({ key: "ssd" + i, kind: "u2", x: 196 + i * 44, y: 320, z: Z, w: 36, d: 90, h: 12, tone: "work", state: hot ? "busy" : "idle", link: linkTo(4), sig: "ssd" + c.machine + hot });
       } else {
         p.sprite({ key: "ssd0", kind: "nvme", x: 210, y: 340, z: Z, w: 140, d: 36, h: 8, tone: "work", state: hot ? "busy" : "idle", top: p.compact ? undefined : "NVMe SSD", fs: 12, link: linkTo(4), sig: "m2" + hot });
       }
@@ -177,7 +178,7 @@
     if (show.gpu) {
       const hot = focus === "gpu" || focus === "bottle" || all;
       if (m.server) {
-        p.block({ key: "gpus", x: 404, y: 8, z: Z, w: 192, d: 288, h: 6, tone: "base", sig: "gpus" + c.machine });
+        p.sprite({ key: "gpus", kind: "mainboard", x: 404, y: 8, z: Z, w: 192, d: 288, h: 6, sig: "gpus" + c.machine });
         for (let r = 0; r < 4; r += 1) for (let k = 0; k < 2; k += 1) {
           const x = 412 + k * 94, y = 16 + r * 70, n = r * 2 + k;
           const lit = hot && (focus !== "gpu" || n === 4);
@@ -196,7 +197,7 @@
 
     // NIC and the network outside the box.
     if (show.nic) {
-      p.block({ key: "nic", x: NIC.x, y: NIC.y, z: Z, w: NIC.w, d: NIC.d, h: 18, tone: "pass", icon: "net", label: "NIC", fs: 12, link: linkTo(6), sig: "nic" + c.machine + (focus === "nic") });
+      p.sprite({ key: "nic", kind: "nic", labelAt: "face", x: NIC.x, y: NIC.y, z: Z, w: NIC.w, d: NIC.d, h: 18, label: "NIC", fs: 12, link: linkTo(6), sig: "nic" + c.machine + (focus === "nic") });
       p.wire({ key: "pcie-nic", path: [[NIC.x + NIC.w, NIC_MID, Z + 2], [cb.x0, NIC_MID, Z + 2]], state: focus === "nic" || focus === "os" || all ? "flow" : "idle", sig: "pnic" + focus });
     }
     if (show.cloud) {

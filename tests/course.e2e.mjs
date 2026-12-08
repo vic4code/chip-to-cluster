@@ -38,7 +38,13 @@ async function check(name, fn, options = {}) {
   await context.close();
 }
 function assert(condition, message) { if (!condition) throw new Error(message); }
-const open = async (page, hash) => { await page.goto(base + "#/" + hash); await page.waitForFunction(() => document.querySelector(".course-progress")); };
+// A hash-only goto resolves before the page's hashchange handler runs; the extra task lets the
+// router show the new lesson before any check reads it.
+const open = async (page, hash) => {
+  await page.goto(base + "#/" + hash);
+  await page.waitForFunction(() => document.querySelector(".course-progress"));
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 0)));
+};
 const readout = (page, lesson) => page.$$eval(`#${lesson} .state-rows > div`, (rows) => Object.fromEntries(rows.map((r) => [r.querySelector("dt").textContent, r.querySelector("dd").textContent])));
 const toggle = (page, lesson, text) => page.locator(`#${lesson} .sa-toggle button`, { hasText: text }).first().click();
 const pressedStep = (page, lesson) => page.$eval(`#${lesson} .steps`, (el) => [...el.querySelectorAll("button")].findIndex((b) => b.getAttribute("aria-pressed") === "true"));
