@@ -15,6 +15,7 @@
 - **Step change highlights:** Every step `n >= 2` in a scene lesson must change at least one keyed element's `sig` so `.sa-changed` fires and `sceneHash` differs between consecutive steps.
 - **Labs:** keep scripts runnable on a laptop CPU where possible; `labs/06-slurm-docker/out/` is git-ignored; shut down the Docker cluster (`./cluster.sh down`) after testing.
 - **Default motion:** every scene step moves on its own. If a step defines no `p.flow`, `assets/scenes.js` loops each `travel` path and every live wire (`state: "flow"`/`"kv"`) with ambient packets and arrival rings, and gauges slide between steps; reduced motion turns all of it off.
+- **Loading cover and asset versions:** an inline script in `<head>` adds `booting` to `<html>`, which hides `.layout` and shows "Loading the course…" until the last inline script removes it; a failed asset script shows a reload note (`boot-failed`). Without JavaScript the static lessons stay visible. Every `assets/*.js` and `assets/*.css` tag in `index.html` carries the same `?v=…`; change it in every tag whenever an asset changes, so a phone never mixes old and new files (GitHub Pages caches for 10 minutes).
 - **Course structure:** 36 lessons in 10 chapters (`groups` in `index.html`); the old hand-drawn `cpu` / `context-switch` routes redirect to `os-basics`.
 - **No unverified claims:** Clearly label illustrative timings/sizes; link primary official documentation verified HTTP 200.
 
