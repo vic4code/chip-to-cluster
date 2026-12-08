@@ -300,10 +300,11 @@
     ],
   };
   // Worksheet: the slots decoded so far (one row per step, the current one highlighted).
+  // Each value names the example product it was read from, because the examples change between steps.
   const DECODE = {
-    nvidia: [["Line", "data center"], ["Architecture", "H = Hopper"], ["Variant", "SXM module"], ["Memory", "5 × 16 GB = 80 GB"], ["CPU", "G = Grace"], ["System", "NVL72"], ["Compiler", "CC 9.0"]],
-    amd: [["Line", "Instinct (CDNA)"], ["Architecture", "MI300 = CDNA 3"], ["Variant", "X = GPU"], ["Memory", "8 × 24 GB = 192 GB"], ["CPU", "A = APU"], ["System", "Helios"], ["Compiler", "gfx942"]],
-    intel: [["Line", "Gaudi"], ["Architecture", "Gaudi 3"], ["Variant", "P- or E-cores"], ["Memory", "8 × 16 GB = 128 GB"], ["CPU", "Xeon host"], ["System", "24 × 200GbE"], ["Compiler", "hpu"]],
+    nvidia: [["Line", "data center GPU"], ["Architecture", "H100 → Hopper"], ["Variant", "H100 SXM → module"], ["Memory", "H100 → 80 GB"], ["CPU", "GB200 → Grace"], ["System", "GB200 NVL72"], ["Compiler", "H100 → CC 9.0"]],
+    amd: [["Line", "Instinct (CDNA)"], ["Architecture", "MI300 → CDNA 3"], ["Variant", "MI355X → X = GPU"], ["Memory", "MI300X → 192 GB"], ["CPU", "MI300A → APU"], ["System", "Helios rack"], ["Compiler", "MI300X → gfx942"]],
+    intel: [["Line", "Gaudi"], ["Architecture", "Gaudi 3 → 3rd gen"], ["Variant", "Xeon 6 → P or E"], ["Memory", "Gaudi 3 → 128 GB"], ["CPU", "Xeon host"], ["System", "24 × 200GbE"], ["Compiler", "Gaudi 3 → hpu"]],
   };
   const CAPACITY = { nvidia: 80, amd: 192, intel: 128 };
   const POWER = { nvidia: [700, "700 W · H100 SXM"], amd: [1400, "1400 W · MI355X"] };

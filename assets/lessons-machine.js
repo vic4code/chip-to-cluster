@@ -131,9 +131,9 @@
   function drawMachine(p, c, show, focus) {
     const m = mOf(c), cb = cpuBox(c), all = focus === "all";
     const linkTo = (n) => (all || focus === "bottle" ? n : undefined);
-    // Phones grow the board with the parts (the drawing always fits everything on a phone, so a
-    // full board would hide the close-up); wider screens keep the full board and move the camera.
-    const bd = p.narrow ? NARROW_BOARD[c.step] : [0, 0, 600, 440];
+    // The board grows with the parts: a full board under a close-up camera would run off the
+    // canvas and under the legend and cards.
+    const bd = NARROW_BOARD[c.step]; // the board grows with the parts at every width
     p.block({ key: "board", x: bd[0], y: bd[1], z: 0, w: bd[2], d: bd[3], h: Z, tone: "base", sig: "board" + c.machine + bd.join(",") });
 
     // CPU: one chip per socket. Its own step opens the lid: four cores (schematic) and a cache strip.
@@ -283,7 +283,7 @@
     const [gx, gy] = gpuHot(c);
     // Phones list the worksheet under the drawing; its number sits past the board's front corner,
     // clear of the Replay and Pause buttons at the top of the canvas.
-    const bd = p.narrow ? NARROW_BOARD[c.step] : [0, 0, 600, 440];
+    const bd = NARROW_BOARD[c.step]; // the board grows with the parts at every width
     const card = (o) => p.card({ ...o, at: p.compact ? [bd[0] + bd[2] + 20, bd[1] + bd[3] + 20, 0] : undefined });
 
     if (c.step === 1) {

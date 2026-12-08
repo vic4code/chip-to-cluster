@@ -295,8 +295,8 @@
             : `If every thread in the ${v.warp} takes the same side of an if, it issues a single stream of instructions and all ${v.ws} threads stay busy. Branches are fine on a GPU as long as threads in the same ${v.warp} agree; different ${v.warps} may take different paths freely.`;
         },
         note: (c) => (c.vendor === "amd"
-          ? ["Official wording", "“ALUs still process the full warp, but the result for divergent threads is masked out.” (HIP docs) The 50% figure is an illustrative example."]
-          : ["Official wording", "“The warp executes each branch path taken, disabling threads that are not on that path.” (CUDA) The 50% figure is an illustrative example."]),
+          ? ["Official wording", "“ALUs still process the full warp, but the result for divergent threads is masked out.” (HIP docs) The odd/even split (half the lanes per pass) is an illustrative example."]
+          : ["Official wording", "“The warp executes each branch path taken, disabling threads that are not on that path.” (CUDA) The odd/even split (half the lanes per pass) is an illustrative example."]),
       },
       {
         name: "Matrix units",
