@@ -105,11 +105,11 @@
     const band = p.narrow ? BAND.tall : BAND.wide;
 
     // Mode bands first, so everything else is drawn above them.
-    p.caption({ key: "lbl-user", at: [band.u1 + 8, band.user], text: "User mode", anchor: "start", fs: 14, tone: "strong" });
+    p.caption({ key: "lbl-user", at: [band.u1 + 8, p.narrow ? band.v1 - 14 : band.user], text: "User mode", anchor: "start", fs: 14, tone: "strong" });
     if (showKernel) {
-      p.area({ key: "kband", u1: band.u1, v1: band.v1, u2: band.u2, v2: band.v2, label: "Kernel mode", sig: "kband" });
+      p.area({ key: "kband", u1: band.u1, v1: band.v1, u2: band.u2, v2: band.v2, label: "Kernel mode", labelEnd: !p.narrow, sig: "kband" });
       p.line([...S.iso(band.u1, band.v1), 0], [...S.iso(band.u2, band.v1), 0], { key: "kline", sig: "kline" + (step === 1) });
-      p.caption({ key: "lbl-hw", at: [band.u1 + 8, p.narrow ? band.v2 + 22 : 255], text: "Hardware", anchor: "start", fs: 14, tone: "strong" });
+      p.caption({ key: "lbl-hw", at: p.narrow ? [band.u2 - 8, 250] : [band.u1 + 8, 255], text: "Hardware", anchor: p.narrow ? "end" : "start", fs: 14, tone: "strong" });
     }
 
     drawProcesses(p, c, F, s);
@@ -217,7 +217,7 @@
       route("w-walk", walk, "kv", "kv", 3, 2200, "walk" + proc);
       p.travel({ path: [stackOf(F, s.run), at.tlb], tone: TONE[s.run], label: "VA", duration: 1000, keep: false, r: 12 });
       p.card({ key: "card", corner: "tr", title: "Translate 0x403123", rows: [["Page size", "4 KiB = 4096 = 0x1000"], ["Page number", "0x403123 >> 12 = 0x403"], ["Offset", "0x123 (low 12 bits)"], ["TLB miss", "walk the page table", "work"], [proc ? "C (worker)" : "A and B", proc ? "own page table" : "share one page table", proc ? "stop" : true]], sig: "vm" + proc });
-      p.pill({ key: "pl-fault", at: at.s3, dx: -40, dy: 90, anchor: "end", text: ["Not mapped yet", "page fault → kernel"], tone: "stop", fs: 13 });
+      p.pill({ key: "pl-fault", at: at.s3, dx: -170, dy: 70, anchor: "end", text: ["Not mapped yet", "page fault → kernel"], tone: "stop", fs: 13 });
     }
 
     if (step === 7) {
@@ -228,7 +228,7 @@
       route("w-dma", dma, "flow", "pass", 3, 1800);
       route("w-launch", launch, "flow", "work", 3, 1600);
       p.card({ key: "card", corner: "tr", title: "One training step", rows: [["Worker C", "read() → waits on SSD", "stop"], ["Main thread A", "launches GPU work"], ["Pinned buffer", "stays in RAM, DMA-ready", true], ["GPU driver", "a kernel module"], ["num_workers=4", "example value"]] });
-      p.gauge({ key: "g-gpu", at: [F.gpu.x + F.gpu.w, F.gpu.y + F.gpu.d * 0.5, F.gpu.h], dx: 10, dy: 70, anchor: "end", value: 90, label: "GPU busy", tone: "pass" });
+      p.gauge({ key: "g-gpu", at: [F.gpu.x + F.gpu.w, F.gpu.y + F.gpu.d * 0.5, F.gpu.h], dx: p.narrow ? 10 : 20, dy: p.narrow ? 70 : 120, anchor: "end", value: 90, label: "GPU busy", tone: "pass" });
     }
 
     if (recap) {
@@ -274,14 +274,14 @@
       p.block({ key: "ram", x: F.ram.x, y: F.ram.y, z: 0, w: F.ram.w, d: F.ram.d, h: F.ram.h, tone: "kv", label: "RAM", fs: 14, sig: "ram", link: recap ? 7 : undefined });
       let s1 = null, s2 = null, s3 = ["Page cache", "base"];
       if (step === 4) { s1 = ["Saved A", "work"]; s2 = ["Saved " + s.next, TONE[s.next]]; if (proc) s3 = ["Page tables", "ink"]; }
-      if (step === 6) { s1 = ["PT train", proc ? "ghost" : "work"]; s2 = ["PT worker", proc ? "pass" : "ghost"]; s3 = ["Data pages", "base"]; }
+      if (step === 6) { s1 = ["PT A+B", proc ? "ghost" : "work"]; s2 = ["PT C", proc ? "pass" : "ghost"]; s3 = ["Pages", "base"]; }
       if (step === 7) s3 = ["Pinned buffer", "active"];
-      if (recap) { s1 = ["Saved A", "work"]; s2 = ["PT worker", "pass"]; s3 = ["Pinned buffer", "active"]; }
+      if (recap) { s1 = ["Saved A", "work"]; s2 = ["PT C", "pass"]; s3 = ["Pinned buffer", "active"]; }
       for (const [k, v] of [["s1", s1], ["s2", s2], ["s3", s3]]) {
         if (!v) continue;
         const [x, y, w, d] = SUB[k](F.ram);
-        const short = { "Page cache": "Cache", "Page tables": "PTs", "Data pages": "Data", "Pinned buffer": "Pinned" };
-        const name = p.compact ? (short[v[0]] ?? v[0].replace("Saved ", "Reg ").replace("PT train", "PT tr").replace("PT worker", "PT wk")) : v[0];
+        const short = { "Page cache": "Cache", "Page tables": "PTs", "Pinned buffer": "Pinned" };
+        const name = p.compact ? (short[v[0]] ?? v[0].replace("Saved ", "Reg ")) : v[0];
         p.block({ key: "ram-" + k, x, y, z: F.ram.h, w, d, h: k === "s3" ? 10 : 12, tone: v[1], top: name, fs: 12 });
       }
     }
@@ -295,9 +295,10 @@
       const [tx, ty, tw, td] = SUB.tlb(F.cpu);
       p.block({ key: "tlb", x: tx, y: ty, z: F.cpu.h, w: tw, d: td, h: 12, tone: "kv", top: "TLB", fs: 12, sig: "tlb" + (step === 6) });
     }
-    p.block({ key: "ssd", x: F.ssd.x, y: F.ssd.y, z: 0, w: F.ssd.w, d: F.ssd.d, h: F.ssd.h, tone: "base", top: "SSD", fs: 13, icon: "disk", sig: "ssd" + (step === 0 || step === 3 || step === 5), link: recap ? 6 : undefined });
+    // Hardware you can hold is drawn as sprites with a name pill; the NIC, RAM and logical CPU stay schematic.
+    p.sprite({ key: "ssd", kind: "nvme", x: F.ssd.x, y: F.ssd.y, z: 0, w: F.ssd.w, d: F.ssd.d, h: F.ssd.h, tone: "base", state: step === 0 || step === 3 || step === 5 ? "busy" : "idle", label: "SSD", fs: 13, sig: "ssd" + (step === 0 || step === 3 || step === 5), link: recap ? 6 : undefined });
     if (step >= 5) p.block({ key: "nic", x: F.nic.x, y: F.nic.y, z: 0, w: F.nic.w, d: F.nic.d, h: F.nic.h, tone: "base", top: "NIC", fs: 13, icon: "net", sig: "nic" });
-    if (step >= 7) p.block({ key: "gpu", x: F.gpu.x, y: F.gpu.y, z: 0, w: F.gpu.w, d: F.gpu.d, h: F.gpu.h, tone: "base", top: "GPU", fs: 13, icon: "chip", sig: "gpu" + recap, link: recap ? 8 : undefined });
+    if (step >= 7) p.sprite({ key: "gpu", kind: "gpu-board", x: F.gpu.x, y: F.gpu.y, z: 0, w: F.gpu.w, d: F.gpu.d, h: F.gpu.h, tone: "base", state: "busy", label: "GPU", fs: 13, sig: "gpu" + recap, link: recap ? 8 : undefined });
   }
 
   // Thread tiles: the kernel's view of each thread (running on the CPU, in the run queue, or waiting).
@@ -353,7 +354,7 @@
         name: "Processes",
         tag: "Problem",
         title: "One CPU, three threads: something has to share the desk",
-        copy: "A program is just a file, here train.py on the SSD; running it makes the OS create a process: a private address space (code, heap, data) plus one or more threads. A thread is one stream of instructions with its own program counter, registers and stack, and all threads of a process share its address space: A and B in train.py see the same memory, while thread C in the DataLoader worker process has its own. Picture one desk (a logical CPU) and three students with workbooks: only one can write at a time, so something must decide who sits down and remember where everyone stopped. That something is the operating system kernel.",
+        copy: "Picture one desk (a logical CPU) and three students who all want to write: only one can sit at a time, so something must decide who sits down and remember where everyone stopped. That something is the operating system kernel. The students are threads, streams of instructions. Running the file train.py makes the OS create a process: a private address space (the memory it may use) plus one or more threads. Threads A and B belong to train.py and see the same memory; thread C lives in a separate DataLoader worker process with its own.",
         note: ["Interview detail", "On Linux, threads and processes are both tasks made by clone(): with CLONE_VM the new task runs “in the same memory space” (a thread); without it, it gets its own (a process). pthreads(7): threads “share the same global memory (data and heap segments), but each thread has its own stack”."],
       },
       {
@@ -380,7 +381,7 @@
         title: (c) => (c.load === "cpu" ? `A used up its slice, so the scheduler gives the CPU to ${state(c).next}` : `A waits for the SSD, so the scheduler gives the CPU to ${state(c).next}`),
         copy: (c) => (c.load === "cpu"
           ? `A never waits for anything, so it would hold the desk forever. When its time slice runs out, the timer interrupt brings the CPU into the kernel, which puts A at the back of the run queue (A is still ready, not waiting) and runs ${nextWord(c)}. Preemption is what keeps one busy loop from freezing everything else on the machine.`
-          : `This is the one-desk lesson. A calls read() for a part of the file that is not in RAM, so the driver asks the SSD and A has nothing to do until the data arrives. Sitting at the desk doing nothing would waste the CPU, so the kernel marks A as waiting, parks it on the device's wait queue and runs ${nextWord(c)}. Waiting is not computing: an SSD read takes far longer than a switch, so it pays to give the desk away.`),
+          : `One desk again. A calls read() for a part of the file that is not in RAM, so the driver asks the SSD and A has nothing to do until the data arrives. Sitting at the desk doing nothing would waste the CPU, so the kernel marks A as waiting, parks it on the device's wait queue and runs ${nextWord(c)}. Waiting is not computing: an SSD read takes far longer than a switch, so it pays to give the desk away.`),
         note: (c) => (c.load === "cpu"
           ? ["Interview detail", "A preempted thread stays runnable; a blocked thread is not runnable until an event (an interrupt, a lock release, a timer) wakes it. Only runnable threads compete for the CPU."]
           : ["Illustrative numbers", "SSD read ≈ 100 µs and context switch ≈ 2 µs are teaching numbers; real values vary widely by device, CPU and kernel. The point is the ratio: the wait is much longer than the switch."]),

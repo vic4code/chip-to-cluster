@@ -15,8 +15,8 @@ if (!base) {
   base = `http://127.0.0.1:${server.address().port}/`;
 }
 
-const NEW = ["machine", "cpu-core", "os-basics", "gpu-cores", "gpu-sm", "gpu-memory", "stack", "product-names", "memory-precision", "gpu-links", "gpu-packages", "ai-software-stack", "model-parallelism", "pipeline-bubbles", "training-optimization", "prefill-decode", "inference-optimization", "kv-cache", "quantization", "bottlenecks", "optimization-playbook", "datacenter", "slurm-cluster", "cluster-optimization", "vendor-map", "benchmarks", "customer-problems"];
-const ALL = ["machine", "cpu-core", "os-basics", "gpu-cores", "gpu-sm", "gpu-memory", "openbot", "gpu", "stack", "products", "product-names", "memory-precision", "gpu-links", "gpu-packages", "ai-software-stack", "model-parallelism", "pipeline-bubbles", "training-optimization", "prefill-decode", "inference-optimization", "kv-cache", "quantization", "bottlenecks", "optimization-playbook", "datacenter", "slurm-cluster", "cluster-optimization", "vendor-map", "benchmarks", "customer-problems"];
+const NEW = ["machine", "cpu-core", "os-basics", "gpu-cores", "gpu-sm", "gpu-memory", "stack", "product-names", "memory-precision", "gpu-links", "gpu-packages", "ai-software-stack", "model-parallelism", "pipeline-bubbles", "training-optimization", "prefill-decode", "inference-optimization", "kv-cache", "quantization", "bottlenecks", "optimization-playbook", "datacenter", "slurm-cluster", "cluster-optimization", "vendor-map", "benchmarks", "customer-problems", "serving-engines", "disaggregated-serving", "speculative-decoding", "rust-serving", "dgx-spark", "ai-hardware-2026"];
+const ALL = ["machine", "cpu-core", "os-basics", "gpu-cores", "gpu-sm", "gpu-memory", "openbot", "gpu", "stack", "products", "product-names", "memory-precision", "gpu-links", "gpu-packages", "ai-software-stack", "model-parallelism", "pipeline-bubbles", "training-optimization", "prefill-decode", "inference-optimization", "kv-cache", "quantization", "bottlenecks", "optimization-playbook", "datacenter", "slurm-cluster", "cluster-optimization", "vendor-map", "benchmarks", "customer-problems", "serving-engines", "disaggregated-serving", "speculative-decoding", "rust-serving", "dgx-spark", "ai-hardware-2026"];
 const results = [];
 const engine = process.env.COURSE_BROWSER === "webkit" ? webkit : chromium;
 const browser = await engine.launch();
@@ -112,7 +112,7 @@ await check("Coach layer: chips, metric cards, key idea, what changed, checklist
   await page.keyboard.press(" ");
   assert(await page.locator("#prefill-decode .sa-pause").getAttribute("aria-pressed") === "false", "Space resumes");
   await page.waitForTimeout(1800);
-  const running = () => page.$eval("#prefill-decode svg", (svg) => svg.getAnimations({ subtree: true }).filter((a) => a.playState === "running" && !a.effect?.target?.classList?.contains("sa-ring")).length); // arrival rings of the default traffic keep going
+  const running = () => page.$eval("#prefill-decode svg", (svg) => svg.getAnimations({ subtree: true }).filter((a) => a.playState === "running" && !a.effect?.target?.classList?.contains("sa-ring") && !a.effect?.target?.classList?.contains("sa-led-glow")).length); // arrival rings and busy-LED glow are ambient and keep going (pause and reduced motion stop them)
   assert(await running() === 0, "step animation has finished before replay");
   await page.locator("#prefill-decode .controls button", { hasText: "Back" }).focus();
   await page.keyboard.press("r");
@@ -206,16 +206,16 @@ await check("Notebook pseudocode follows deep links, models, and vendor toggles"
 });
 
 // A · Engineering
-await check("A1 lesson count: 30 lessons in 9 chapters, numbered, Cookbook stays in Reference", async (page) => {
+await check("A1 lesson count: 36 lessons in 10 chapters, numbered, Cookbook stays in Reference", async (page) => {
   await open(page, "machine/1");
   const meta = await page.$$eval("[data-lesson] .lesson-meta", (els) => els.map((e) => e.textContent));
-  assert(meta.filter((m) => /Lesson \d\d \/ 30/.test(m)).length === 30, "expected 30 numbered lessons, got " + meta.join(";"));
-  const groups = await page.$$eval(".course-group", (gs) => gs.map((g) => g.querySelector("summary").textContent + ":" + g.querySelectorAll("a").length));
-  const want = ["Start here:2", "Foundations: inside the machine:3", "GPU fundamentals:3", "From a prompt to the GPU:3", "Reading GPU hardware:5", "AI software & training at scale:4", "LLM inference engineering:4", "Find & fix bottlenecks:2", "Clusters & data centers:3", "Industry, benchmarks & customers:3", "Study paths:3", "Reference:10"];
-  // Summaries also show "0/3" progress counters; strip them before comparing.
-  const got = groups.map((g) => g.replace(/\d+\/\d+:/, ":"));
+  assert(meta.filter((m) => /Lesson \d\d \/ 36/.test(m)).length === 36, "expected 36 numbered lessons, got " + meta.join(";"));
+  // Read only the group name (the summary also holds a "0/3" progress counter).
+  const groups = await page.$$eval(".course-group", (gs) => gs.map((g) => g.querySelector("summary > span").textContent + ":" + g.querySelectorAll("a").length));
+  const want = ["Start here:2", "Foundations: inside the machine:3", "GPU fundamentals:3", "From a prompt to the GPU:3", "Reading GPU hardware:5", "AI software & training at scale:4", "LLM inference engineering:4", "Find & fix bottlenecks:2", "Clusters & data centers:3", "Industry, benchmarks & customers:3", "Serving & hardware in 2026:6", "Study paths:3", "Reference:10"];
+  const got = groups;
   assert(JSON.stringify(got) === JSON.stringify(want), "groups " + got.join(" | "));
-  assert((await page.textContent(".course-progress")).includes("0 / 30"), "progress total");
+  assert((await page.textContent(".course-progress")).includes("0 / 36"), "progress total");
 });
 
 await check("A1 direct step URLs open the right step with matching text", async (page) => {
@@ -223,6 +223,8 @@ await check("A1 direct step URLs open the right step with matching text", async 
     const count = await (async () => { await open(page, id + "/1"); return page.$$eval(`#${id} .steps button`, (b) => b.length); })();
     for (let n = 1; n <= count; n += 1) {
       await open(page, `${id}/${n}`);
+      // A hash-only navigation renders the step on the next frame; wait for it instead of racing it.
+      await page.waitForFunction(([lesson, i]) => document.querySelectorAll(`#${lesson} .steps button`)[i]?.getAttribute("aria-pressed") === "true", [id, n - 1], { timeout: 3000 }).catch(() => {});
       assert(await pressedStep(page, id) === n - 1, `${id}/${n} pressed step`);
       const [label, count2, caption, title] = await page.$eval(`#${id}`, (s) => [
         s.querySelector(".steps [aria-pressed=true]").lastChild.textContent,
@@ -285,10 +287,10 @@ await check("A4 saved completion survives and new lessons count", async (page) =
   await page.goto(base + "#/inference-optimization/1");
   await page.reload();
   await page.waitForFunction(() => document.querySelector(".course-progress"));
-  assert((await page.textContent(".course-progress")).includes("3 / 30"), "carried progress: " + await page.textContent(".course-progress"));
+  assert((await page.textContent(".course-progress")).includes("3 / 36"), "carried progress: " + await page.textContent(".course-progress"));
   assert(await page.$eval('a[href="#/memory-precision/1"]', (a) => a.dataset.complete) === "true", "legacy id mapped");
   await page.locator(".complete-button").click();
-  assert((await page.textContent(".course-progress")).includes("4 / 30"), "new lesson counts");
+  assert((await page.textContent(".course-progress")).includes("4 / 36"), "new lesson counts");
   await open(page, "cookbook");
   assert(await page.$eval(".complete-button", (b) => b.hidden), "cookbook not counted");
 });
@@ -528,6 +530,8 @@ const sweepSteps = (page, id, all) => page.evaluate(async ([id, sel, all, fn]) =
   for (const i of all ? buttons.keys() : [current]) {
     if (all) { buttons[i].click(); await frames(); }
     await frames();
+    // Measure the settled drawing: a block that is still sliding in (sa-enter moves it 10 px) is not where it will rest.
+    for (const anim of document.getAnimations()) if (anim.animationName === "sa-enter") anim.finish();
     const m = measure(id);
     out.push({ step: i + 1, min: m.min, text: m.minText, markers: m.overlaps.filter((o) => o.startsWith("markers ") || o.includes(" runs into ")), spills: m.spills });
   }
@@ -564,7 +568,7 @@ await check("Sweep: every label ≥ 11 px, no stacked markers, no label running 
 }, { viewport: { width: 900, height: 844 } });
 
 for (const viewport of [[1024, 768], [1100, 800], [1200, 800], [1280, 800], [1366, 768], [1440, 900], [1680, 1050], [1920, 1080]].map(([width, height]) => ({ width, height }))) {
-  await check(`Desktop ${viewport.width}×${viewport.height}: every label ≥ 11 px and on its block, every step of lessons 01–30`, async (page) => {
+  await check(`Desktop ${viewport.width}×${viewport.height}: every label ≥ 11 px and on its block, every step of lessons 01–36`, async (page) => {
     const bad = [];
     for (const id of ALL) {
       await open(page, id + "/1");
@@ -715,7 +719,7 @@ await check("Labels stay at 11 px after widening, a step change, then shrinking 
 }, { viewport: { width: 332, height: 844 } });
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 667, height: 375 }, { width: 844, height: 390 }]) {
-  await check(`Phone ${viewport.width}×${viewport.height}: after Next and after Back, ≥ 80% of the diagram is visible above the sticky bar in all 30 lessons`, async (page) => {
+  await check(`Phone ${viewport.width}×${viewport.height}: after Next and after Back, ≥ 80% of the diagram is visible above the sticky bar in all 36 lessons`, async (page) => {
     const hidden = [];
     const share = (id) => page.$eval(`#${id} .visual-cell`, (cell) => {
       const box = (cell.querySelector("svg") ?? cell).getBoundingClientRect();
@@ -751,6 +755,35 @@ await check("Lesson 10: selecting a model changes the capacity diagram numerical
   assert(v100[1].startsWith("Weights do not fit · 108 GB short") && b300[1].startsWith("Weights fit · 148 GB left"), v100[1] + " / " + b300[1]);
   assert(v100[2].endsWith(": 5") && b300[2].endsWith(": 1"), "GPUs needed " + v100[2] + " / " + b300[2]);
 });
+
+for (const width of [320, 390, 768, 881, 1024, 1440, 1920]) {
+  await check(`Home landing page: headline, Start and Star buttons, labelled hero drawing, no overflow · ${width}px`, async (page) => {
+    await open(page, "home");
+    await page.waitForSelector("#home .home-scene svg text");
+    const info = await page.evaluate(() => {
+      const home = document.querySelector("#home");
+      const svgEl = home.querySelector(".home-scene svg");
+      const fonts = [...svgEl.querySelectorAll("text")].filter((t) => t.textContent.trim() && !t.closest("g[aria-hidden]")).map((t) => t.getBoundingClientRect().height);
+      const stars = [...home.querySelectorAll("a")].filter((a) => /\bStar\b/.test(a.textContent));
+      const box = svgEl.getBoundingClientRect();
+      const pills = [...svgEl.querySelectorAll(".sa-namepill")].map((g) => g.getBoundingClientRect());
+      return {
+        headline: home.querySelector(".home-hero h2")?.textContent, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        stars: stars.map((a) => [a.href, a.target, a.rel]), markers: svgEl.querySelectorAll(".sa-marker").length, pills: pills.length,
+        clipped: pills.filter((r) => r.left < box.left - 1 || r.right > box.right + 1 || r.bottom > box.bottom + 1).length,
+        minFont: Math.min(...fonts), cards: home.querySelectorAll(".home-ladder a, .home-asks a").length,
+      };
+    });
+    assert(info.headline === "See how AI runs on real hardware.", "headline " + info.headline);
+    assert(info.overflow <= 0, "horizontal overflow " + info.overflow);
+    assert(info.stars.length === 2 && info.stars.every(([href, target, rel]) => href === "https://github.com/vic4code/high-performance-computing" && target === "_blank" && /noopener/.test(rel)), "star links " + JSON.stringify(info.stars));
+    assert(info.markers === 0 && info.pills >= 3 && info.clipped === 0, `hero labels: ${info.pills} pills, ${info.markers} markers, ${info.clipped} clipped`);
+    assert(info.minFont >= 11, "hero label " + info.minFont.toFixed(1) + " px");
+    assert(info.cards >= 12, "cards " + info.cards);
+    await page.locator("#home .home-actions a", { hasText: "Start lesson 01" }).click();
+    await page.waitForFunction(() => location.hash === "#/machine/1");
+  }, { viewport: { width, height: 900 } });
+}
 
 if (server) {
   await check("Test server: malformed URL returns 400", async () => {

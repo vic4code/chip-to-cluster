@@ -35,13 +35,13 @@
 .gl-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 button.gl-chip { min-height: 34px; padding: 3px 11px; border: 1.5px solid var(--edge, #2a292d); border-radius: 999px; box-shadow: 0 1.5px 0 var(--edge, #2a292d);
   background: #fffdf8; color: var(--ink, #29292d); font: 700 .74rem/1.4 var(--ui-mono, ui-monospace, monospace); white-space: nowrap; }
-button.gl-chip small { font-weight: 500; color: var(--quiet, #615e59); margin-left: 4px; }
+button.gl-chip small { font-size: 11px; font-weight: 500; color: var(--quiet, #615e59); margin-left: 4px; }
 button.gl-chip[aria-pressed="true"] { background: var(--go, #cfe5b4); color: var(--go-ink, #1f3a12); border-color: var(--edge, #2a292d); }
 .gl-az { display: flex; flex-wrap: wrap; gap: 3px; }
 button.gl-az-btn { min-height: 30px; min-width: 30px; padding: 2px 6px; font: 700 .76rem/1 var(--ui-mono, ui-monospace, monospace); border: 1px solid var(--line, #dcd6cb);
   border-radius: 6px; background: var(--panel, #faf8f2); color: var(--ink, #29292d); }
 button.gl-az-btn:disabled { opacity: .35; }
-.gl-letter { display: grid; gap: 10px; scroll-margin-top: 150px; }
+.gl-letter { display: grid; gap: 10px; scroll-margin-top: 204px; }
 .gl-letter > h2 { margin: 4px 0 0; font-size: 1.05rem; display: flex; align-items: center; gap: 10px; }
 .gl-letter > h2::after { content: ""; flex: 1; height: 1px; background: var(--line, #dcd6cb); }
 .gl-cards { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
@@ -55,7 +55,7 @@ button.gl-az-btn:disabled { opacity: .35; }
 .gl-card .gl-detail { color: var(--quiet, #615e59); font-size: .84rem; }
 .gl-vendors { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; font-size: .76rem; }
 .gl-vendor { display: inline-flex; gap: 5px; align-items: baseline; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--edge, #2a292d); background: #fffdf8; }
-.gl-vendor b { font-size: .68rem; letter-spacing: .03em; }
+.gl-vendor b { font-size: 11px; letter-spacing: .03em; }
 .gl-vendor.gl-nv { background: #e3efd6; }
 .gl-vendor.gl-amd { background: #f8dfd6; }
 .gl-swap { color: var(--quiet, #615e59); }
@@ -90,7 +90,7 @@ button.gl-term:focus-visible { outline: 2px solid #5279b2 !important; outline-of
 .gl-pop:focus { outline: none; }
 .gl-pop strong { font-size: .95rem; letter-spacing: -.02em; }
 .gl-pop p { margin: 0; color: var(--ink, #29292d); }
-.gl-pop .gl-vendors { font-size: .72rem; }
+.gl-pop .gl-vendors { font-size: .76rem; }
 .gl-pop a { color: inherit; font-weight: 700; justify-self: start; }
 `;
   const style = el("style");
@@ -205,6 +205,9 @@ button.gl-term:focus-visible { outline: 2px solid #5279b2 !important; outline-of
       button.disabled = !groups.has(letter);
       button.addEventListener("click", () => {
         const target = groups.get(letter);
+        // The sticky tool bar wraps to more rows on narrower screens: leave room for its real height.
+        const bar = button.closest(".gl-tools");
+        if (target && bar && getComputedStyle(bar).position === "sticky") target.group.style.scrollMarginTop = Math.ceil(bar.getBoundingClientRect().height) + 18 + "px";
         if (target) target.group.scrollIntoView({ block: "start", behavior: reduceMotion.matches ? "auto" : "smooth" });
       });
       letterButtons.set(letter, button);
@@ -506,6 +509,16 @@ button.gl-term:focus-visible { outline: 2px solid #5279b2 !important; outline-of
       if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.button) return;
       event.preventDefault();
       openGlossary(link.dataset.glOpen);
+    });
+    // Tab past the last (or first) link returns to the term that opened the popover.
+    node.addEventListener("keydown", (event) => {
+      if (event.key !== "Tab") return;
+      const stops = [...node.querySelectorAll("a[href],button")];
+      const edge = event.shiftKey ? stops[0] : stops[stops.length - 1];
+      if (document.activeElement === node && stops.length) { event.preventDefault(); (event.shiftKey ? stops[stops.length - 1] : stops[0]).focus(); return; }
+      if (stops.length && document.activeElement !== edge) return;
+      event.preventDefault();
+      closePopover(true);
     });
     node.addEventListener("focusout", (event) => {
       const next = event.relatedTarget;

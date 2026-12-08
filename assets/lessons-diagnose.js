@@ -300,10 +300,11 @@
     ],
   };
   // Worksheet: the slots decoded so far (one row per step, the current one highlighted).
+  // Each value names the example product it was read from, because the examples change between steps.
   const DECODE = {
-    nvidia: [["Line", "data center"], ["Architecture", "H = Hopper"], ["Variant", "SXM module"], ["Memory", "5 × 16 GB = 80 GB"], ["CPU", "G = Grace"], ["System", "NVL72"], ["Compiler", "CC 9.0"]],
-    amd: [["Line", "Instinct (CDNA)"], ["Architecture", "MI300 = CDNA 3"], ["Variant", "X = GPU"], ["Memory", "8 × 24 GB = 192 GB"], ["CPU", "A = APU"], ["System", "Helios"], ["Compiler", "gfx942"]],
-    intel: [["Line", "Gaudi"], ["Architecture", "Gaudi 3"], ["Variant", "P- or E-cores"], ["Memory", "8 × 16 GB = 128 GB"], ["CPU", "Xeon host"], ["System", "24 × 200GbE"], ["Compiler", "hpu"]],
+    nvidia: [["Line", "data center GPU"], ["Architecture", "H100 → Hopper"], ["Variant", "H100 SXM → module"], ["Memory", "H100 → 80 GB"], ["CPU", "GB200 → Grace"], ["System", "GB200 NVL72"], ["Compiler", "H100 → CC 9.0"]],
+    amd: [["Line", "Instinct (CDNA)"], ["Architecture", "MI300 → CDNA 3"], ["Variant", "MI355X → X = GPU"], ["Memory", "MI300X → 192 GB"], ["CPU", "MI300A → APU"], ["System", "Helios rack"], ["Compiler", "MI300X → gfx942"]],
+    intel: [["Line", "Gaudi"], ["Architecture", "Gaudi 3 → 3rd gen"], ["Variant", "Xeon 6 → P or E"], ["Memory", "Gaudi 3 → 128 GB"], ["CPU", "Xeon host"], ["System", "24 × 200GbE"], ["Compiler", "Gaudi 3 → hpu"]],
   };
   const CAPACITY = { nvidia: 80, amd: 192, intel: 128 };
   const POWER = { nvidia: [700, "700 W · H100 SXM"], amd: [1400, "1400 W · MI355X"] };
@@ -337,9 +338,16 @@
     rows.forEach((t, i) => p.rect({ key: keyBase + i, x: left ? u0 : u0 - w / 2, y: v0 + i * (h + 6), w, h, tone, text: t, fs: 14 }));
   }
 
+  // Each product line as the object it sells: a data-center board, a workstation or gaming card, a CPU.
+  const LINE_KIND = { "Data center": "gpu-board", Instinct: "gpu-board", Gaudi: "gpu-board", EPYC: "chip", Xeon: "chip" };
   function drawLines(p, c) {
     LINES[c.vendor].forEach(([label, top], i) => {
-      p.block({ key: "pn-line" + i, x: i * 160, y: 80, z: 0, w: 120, d: 120, h: 64, tone: i === 0 ? "active" : "base", label, top, fs: 12, sig: c.vendor + "line" + i, icon: i === 0 ? "server" : "chip", link: i === 0 ? 2 : undefined });
+      const kind = LINE_KIND[label[0]] ?? "gpu-card";
+      // Laid out left to right on screen (x up, y down by the same step) so the name pills have room.
+      // Phones stack them top to bottom instead.
+      const x0 = p.narrow ? i * 280 - 160 : i * 160 - 40, y0 = p.narrow ? i * 200 - 120 : -i * 160;
+      const box = kind === "gpu-card" ? { x: x0, y: y0 + 120, w: 160, d: 40, h: 36 } : kind === "chip" ? { x: x0 + 40, y: y0 + 80, w: 80, d: 80, h: 24 } : { x: x0, y: y0 + 40, w: 160, d: 120, h: 36 };
+      p.sprite({ key: "pn-line" + i, kind, ...box, z: 0, tone: i === 0 ? "active" : "base", state: i === 0 ? "busy" : "idle", label: [label.join(" "), top], fs: 13, sig: c.vendor + "line" + i, link: i === 0 ? 2 : undefined });
     });
   }
 
@@ -349,7 +357,8 @@
     e.slabs.forEach((label, i) => {
       const sw = i === 1;
       const h = sw ? 40 : 64;
-      p.block({ key: "pn-slab" + i, x: 220, y: 100, z, w: 160, d: 120, h, tone: sw ? "pass" : "active", label, fs: 12, sig: c.vendor + "slab" + i, icon: i === 2 ? "rack" : undefined, link: sw ? undefined : 5 });
+      // Trays stacked as in the rack: compute trays are servers, the middle tier is the switch trays.
+      p.sprite({ key: "pn-slab" + i, kind: sw ? "switch" : "server", x: 220, y: 100, z, w: 160, d: 120, h, tone: sw ? "pass" : "active", state: "busy", label, labelAt: "face", fs: 12, sig: c.vendor + "slab" + i, link: sw ? undefined : 5 });
       z += h + 6;
     });
   }
@@ -380,11 +389,11 @@
       return;
     }
     if (e.form === "nvidia") {
-      p.block({ key: "pn-alt", x: 40, y: 140, z: 12, w: 120, d: 40, h: 56, tone: "base", label: ["NVL", "card"], fs: 12, sig: sig("nvl") });
+      p.sprite({ key: "pn-alt", kind: "gpu-card", x: 40, y: 140, z: 12, w: 120, d: 40, h: 56, tone: "base", label: ["NVL", "card"], labelAt: "face", fs: 12, sig: sig("nvl") });
     } else if (e.form === "amd") {
-      p.block({ key: "pn-alt", x: 40, y: 80, z: 12, w: 120, d: 120, h: 44, tone: "base", label: ["MI350X", "air"], fs: 12, sig: sig("air") });
+      p.sprite({ key: "pn-alt", kind: "cooling", x: 40, y: 80, z: 12, w: 120, d: 120, h: 44, tone: "base", label: ["MI350X", "air"], labelAt: "face", fs: 12, sig: sig("air") });
     } else if (k.cpu) {
-      p.block({ key: "pn-cpu", x: 40, y: 80, z: 12, w: 120, d: 120, h: 28, tone: "work", dim: dim("cpu"), top: k.cpu, fs: 12, sig: sig("cpu" + k.cpu), icon: "chip", link: 5 });
+      p.sprite({ key: "pn-cpu", kind: "chip", x: 40, y: 80, z: 12, w: 120, d: 120, h: 28, tone: "work", dim: dim("cpu"), top: k.cpu, fs: 12, sig: sig("cpu" + k.cpu), link: 5 });
     }
     p.block({ key: "pn-pkg", x: 200, y: 40, z: 12, w: 240, d: 200, h: 8, tone: f === "form" ? "active" : "base", dim: !all && f !== "form" && f !== "die" && f !== "hbm", sig: sig("pkg") });
     const n = k.dies.length;
@@ -396,11 +405,13 @@
     for (let i = 0; i < k.hbm; i += 1) {
       const col = i < k.hbm / 2 ? 0 : 1;
       const ghost = i === k.ghost;
-      p.block({ key: "pn-hbm" + i, x: col ? 388 : 216, y: rows[i % rows.length], z: 20, w: 36, d: 36, h: 16, tone: ghost ? "ghost" : "kv", dim: dim("hbm") && f !== "form", sig: sig("hbm" + i), icon: ghost ? undefined : "memory", link: 4 });
+      const hb = { key: "pn-hbm" + i, x: col ? 388 : 216, y: rows[i % rows.length], z: 20, w: 36, d: 36, h: 16, tone: ghost ? "ghost" : "kv", dim: dim("hbm") && f !== "form", sig: sig("hbm" + i), link: 4 };
+      // A ghost slot is an empty (disabled) stack, so it stays an outline block.
+      if (ghost) p.block(hb); else p.sprite({ ...hb, kind: "hbm", h: 22 });
     }
     if (!e.zone) p.block({ key: "pn-link", x: 200, y: 248, z: 12, w: 240, d: 24, h: 6, tone: "pass", dim: !all, top: k.link, fs: 11, sig: sig("link"), icon: "lane", link: 6 });
     if (k.cold && (f === "form" || all)) p.block({ key: "pn-cold", x: 262, y: 82, z: 38, w: 116, d: 116, h: 8, tone: "kv", top: f === "form" ? "liquid" : null, fs: 11, sig: sig("cold") });
-    if (f === "isa" || all) p.block({ key: "pn-isa", x: 280, y: 110, z: k.cold && all ? 46 : 38, w: 80, d: 60, h: 8, tone: "kv", top: e.isa, fs: 11, sig: sig("isa" + e.isa) });
+    if (f === "isa" || all) p.block({ key: "pn-isa", x: 280, y: 94, z: k.cold && all ? 46 : 38, w: 80, d: 44, h: 8, tone: "kv", top: e.isa, fs: 11, sig: sig("isa" + e.isa) });
   }
 
   L["product-names"] = {
@@ -429,7 +440,7 @@
       else textRows(p, [e.mean], u0, below, pl.s, "pn-mean", "kv", left);
       if (e.view === "lines") {
         drawLines(p, c);
-        p.pill({ key: "pn-p1", at: [60, 140, 64], dx: -130, dy: -60, anchor: "end", text: e.pill, tone: "active", fs: 12, sig: "l" + c.vendor });
+        p.pill({ key: "pn-p1", at: [40, 100, 36], dx: -60, dy: -110, anchor: "end", text: e.pill, tone: "active", fs: 12, sig: "l" + c.vendor });
       } else if (e.view === "rack") {
         drawRack(p, c, e);
         p.pill({ key: "pn-p1", at: [380, 160, 120], dx: 140, dy: -40, anchor: "start", text: e.pill, tone: "pass", fs: 12, sig: "r" + c.vendor });
@@ -500,7 +511,7 @@
       why: { training: "low unless optimizer state is offloaded to CPU", prefill: "low: prompts are small", decode: "low unless the KV cache spills to CPU memory" },
     },
     hbm: {
-      name: "HBM", limit: "3.35 / 5.3 / 8 TB/s",
+      name: "HBM", limit: "H100 3.35 · MI300X 5.3 · MI355X 8 TB/s",
       symptom: "memory throughput near peak, matrix cores mostly idle", tool: "ncu · rocprof-compute (memory roofline)",
       bite: { training: "medium", prefill: "low", decode: "high" },
       why: { training: "big GEMMs reuse weights; norms and attention still stream", prefill: "each weight is reused across all prompt tokens", decode: "every token rereads all weights and the KV cache" },
@@ -547,8 +558,8 @@
   const BITE_TONE = { high: "stop", medium: "work", low: "pass" };
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
-  const BN_WIDE = { storage: [-380, -60, 80, 80, 48], cpu: [-220, -60, 80, 80, 30], pcie: [-60, -60, 80, 40, 22], gpu: [150, 40, 160, 160, 16], power: [400, -40, 80, 80, 44], peer: [60, 290, 120, 120, 16], nic: [-140, 270, 80, 40, 22], sw: [-340, 270, 120, 40, 26] };
-  const BN_TALL = { storage: [-170, -210, 80, 80, 48], cpu: [0, -210, 80, 80, 30], pcie: [160, -210, 80, 40, 22], gpu: [-40, -10, 160, 160, 16], power: [190, -10, 80, 80, 44], peer: [-160, 240, 120, 120, 16], nic: [40, 240, 80, 40, 22], sw: [200, 240, 120, 40, 26] };
+  const BN_WIDE = { storage: [-380, -60, 80, 80, 80], cpu: [-220, -60, 80, 80, 20], pcie: [-60, -60, 80, 40, 22], gpu: [150, 40, 160, 160, 16], power: [400, -40, 80, 80, 70], peer: [-30, 310, 160, 120, 30], nic: [-240, 250, 80, 40, 22], sw: [-400, 270, 120, 40, 20] };
+  const BN_TALL = { storage: [-180, -240, 80, 80, 80], cpu: [-20, -260, 80, 80, 20], pcie: [160, -240, 80, 40, 22], gpu: [-40, 10, 160, 160, 16], power: [190, -10, 80, 80, 70], peer: [-160, 240, 160, 120, 30], nic: [40, 240, 80, 40, 22], sw: [200, 240, 120, 40, 20] };
 
   function bnStations(p) {
     const F = p.narrow ? BN_TALL : BN_WIDE;
@@ -645,17 +656,19 @@
       p.wire({ key: "bn-w-ns", path: [T("nic"), T("sw")], state: st(["scaleout"]), sig: "w6" + st(["scaleout"]) });
       p.wire({ key: "bn-w-pw", path: [T("power"), T("gpu")], state: stage === "power" ? "stop" : "idle", sig: "w7" + (stage === "power") });
       const blk = (key, b, t, label, extra = {}) => p.block({ key: "bn-" + key, ...b, z: 0, tone: t, label, fs: 12, sig: key + t + c.step + (recap ? c.workload : ""), ...extra });
-      blk("storage", B.storage, tone("storage", "base"), ["Storage"], { icon: "disk" });
-      blk("cpu", B.cpu, tone("cpu", "base"), ["CPU"], { icon: "chip" });
+      // Real hardware is drawn as sprites (name pill under each); PCIe, the NIC and the GPU package stay schematic.
+      const spr = (key, kind, b, t, label, extra = {}) => p.sprite({ key: "bn-" + key, kind, ...b, z: 0, tone: t, label, fs: 13, state: t === "active" || t === "stop" ? "busy" : "idle", sig: key + t + c.step + (recap ? c.workload : ""), ...extra });
+      spr("storage", "storage", B.storage, tone("storage", "base"), "Storage");
+      spr("cpu", "chip", B.cpu, tone("cpu", "base"), "CPU");
       blk("pcie", B.pcie, tone("pcie", "base"), ["PCIe"], { icon: "lane" });
       const gpuHot = stage === "power" || (recap && BN.power.bite[c.workload] === "high");
       blk("gpu", B.gpu, gpuHot ? "work" : "base", ["GPU"]);
-      blk("power", B.power, tone("power", "base"), ["Power"], { icon: "bolt" });
-      blk("peer", B.peer, tone("scaleup", "base"), ["Peer GPU"], { icon: "chip" });
+      spr("power", "power", B.power, tone("power", "base"), "Power");
+      spr("peer", "gpu-board", B.peer, tone("scaleup", "base"), "Peer GPU");
       blk("nic", B.nic, tone("scaleout", "base"), ["NIC"], { icon: "net" });
-      blk("sw", B.sw, tone("scaleout", "base"), ["Switch"], { icon: "switch" });
+      spr("sw", "switch", B.sw, tone("scaleout", "base"), "Switch");
       const hbm = [[12, 12], [116, 12], [12, 116], [116, 116]];
-      hbm.forEach(([dx, dy], i) => p.block({ key: "bn-hbm" + i, x: g.x + dx, y: g.y + dy, z: g.h, w: 32, d: 32, h: 22, tone: recap ? BITE_TONE[BN.hbm.bite[c.workload]] : stage === "hbm" ? "active" : "kv", sig: "hbm" + c.step + (recap ? c.workload : ""), icon: "memory" }));
+      hbm.forEach(([dx, dy], i) => p.sprite({ key: "bn-hbm" + i, kind: "hbm", x: g.x + dx, y: g.y + dy, z: g.h, w: 32, d: 32, h: 26, tone: recap ? BITE_TONE[BN.hbm.bite[c.workload]] : stage === "hbm" ? "active" : "kv", sig: "hbm" + c.step + (recap ? c.workload : "") }));
       p.block({ key: "bn-cores", x: g.x + 56, y: g.y + 56, z: g.h, w: 48, d: 48, h: 26, tone: recap ? BITE_TONE[BN.compute.bite[c.workload]] : stage === "compute" ? "active" : "ink", sig: "cores" + c.step + (recap ? c.workload : ""), icon: "matrix" });
       const routes = {
         storage: [T("storage"), T("cpu")],
@@ -679,7 +692,8 @@
         // A meter for how hard this stage bites the chosen workload (teaching judgement, not a measurement).
         const b = s.bite[c.workload];
         const up = ["storage", "cpu", "pcie", "hbm", "compute"].includes(stage);
-        p.gauge({ key: "bn-g", at: anchorFor[stage], dx: stage === "power" ? 0 : 30, dy: up ? -100 : 100, anchor: stage === "power" ? "start" : "middle", value: BITE_VALUE[b], text: b, label: s.name + " · " + WL[c.workload], tone: BITE_TONE[b], sig: stage + c.workload });
+        const side = stage === "scaleup" && !p.narrow;
+        p.gauge({ key: "bn-g", at: side ? T("gpu") : anchorFor[stage], dx: side ? -230 : stage === "power" ? 0 : 30, dy: side ? 128 : up || stage === "scaleout" || (stage === "power" && !p.narrow) ? -100 : 100, anchor: stage === "power" ? "start" : "middle", value: BITE_VALUE[b], text: b, label: s.name + " · " + WL[c.workload], tone: BITE_TONE[b], sig: stage + c.workload });
       }
       const card = recap
         ? ["Bites for " + WL[c.workload], ["high", "medium", "low"].map((lvl) => [cap(lvl), BN_KEYS.filter((k) => BN[k].bite[c.workload] === lvl).map((k) => BN_SHORT[k]).join(", ") || "none", lvl === "high" ? "stop" : undefined])]
@@ -985,7 +999,10 @@
       const sheet = OP_CARD[c.step](c);
       p.card({ key: "op-card", title: sheet[0], rows: sheet[1], corner: "br", at: p.compact ? (p.narrow ? [200, 270] : [500, 330]) : undefined, sig: "card" + c.step + c.goal });
       const gz = OP_GAUGE[c.step];
-      if (gz) p.gauge({ key: "op-g", at: classTop(o.active[o.active.length - 1]), dx: -110, dy: 90, anchor: "end", value: gz[2], text: gz[1], label: gz[0], tone: gz[3] || "stop", sig: "g" + c.step });
+      // Wider screens: the meter sits under the class column (a leader from a class would cross the
+      // labels below it); phones keep it next to the class.
+      const gAt = () => (p.narrow ? { at: classTop(o.active[o.active.length - 1]), dx: -110, dy: 90, anchor: "end" } : { at: [-286, 344], dx: 0, dy: 0, anchor: "middle" });
+      if (gz) p.gauge({ key: "op-g", ...gAt(), value: gz[2], text: gz[1], label: gz[0], tone: gz[3] || "stop", sig: "g" + c.step });
       if (recap) {
         RECAP[c.goal].forEach((name, i) => {
           const q = pickAt(i);

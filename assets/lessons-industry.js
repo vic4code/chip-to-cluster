@@ -290,7 +290,7 @@
         title: (c) => c.view === "coop" ? "Rivals share a licence, and NVIDIA's DGX servers use Intel Xeon" : "Xeon and EPYC fight for x86 sockets; NVIDIA brings Arm",
         copy: (c) => c.view === "coop"
           ? "The same rivals depend on each other. The 2009 settlement ended all disputes between AMD and Intel: Intel paid AMD $1.25 billion and both signed a patent cross-license, which AMD's FY2025 10-K still lists. And NVIDIA's own DGX servers use Intel Xeon as the host CPU: DGX H100 has 2× Xeon 8480C and DGX B200 has 2× Xeon Platinum 8570."
-          : "Intel and AMD are the two x86 server-CPU makers: Intel controls the x86 instruction set, and AMD builds x86 chips under the patent cross-license signed in 2009. In practice that means Xeon 6 against 5th Gen EPYC (up to 192 Zen 5 cores) in server deals. NVIDIA does not make x86; its Grace (72 Arm Neoverse V2 cores per chip, 144 in the two-chip Grace CPU Superchip) and Vera (Arm-compatible Olympus cores) CPUs sit next to its GPUs in superchips such as GB200.",
+          : "Intel and AMD are the two x86 server-CPU makers: Intel controls the x86 instruction set, and AMD builds x86 chips under the patent cross-license signed in 2009. In practice that means Xeon 6 against 5th Gen EPYC (up to 192 cores) in server deals. NVIDIA does not make x86; its Grace (72 Arm Neoverse V2 cores per chip, 144 in the two-chip Grace CPU Superchip) and Vera (Arm-compatible Olympus cores) CPUs sit next to its GPUs in superchips such as GB200.",
         note: ["Why the CPU matters in AI", "In a GPU server the host CPU feeds data, runs the framework's Python and handles I/O, so the CPU choice (Xeon, EPYC or Grace) is part of every AI system design."],
       },
       {
@@ -380,15 +380,21 @@
       // One row per layer, back (software) to front (foundry); each tile opens its layer's step.
       const ICON = { sw: "gear", net: "net", gpu: "matrix", cpu: "chip" };
       const STEP = { cpu: 1, gpu: 2, net: 3, sw: 7 };
+      // Hardware rows are drawn as the parts they stand for; software stays a plain tile. Phones keep
+      // plain tiles: at that size the parts are too small to show the contested/shared colour.
+      const KIND = p.compact ? {} : { cpu: "chip", gpu: "gpu-card", net: "switch" };
+      const fab = (o) => (p.compact ? p.block(o) : p.sprite({ ...o, kind: "datahall", labelAt: "face" }));
       for (const l of ["sw", "net", "gpu", "cpu"]) {
         for (const v of VM_ORDER) {
           const tone = s.shelf[v + "." + l] || "base";
           const label = (p.compact && VM_SHORT[v + "." + l]) || VM[v][l];
-          p.block({ key: "vm-" + v + "-" + l, x: G.X(v), y: G.Y(l), z: 0, w: G.w, d: G.d, h: G.h, tone, label, fs: 13, sig: v + l + tone, icon: ICON[l], link: STEP[l] });
+          const o = { key: "vm-" + v + "-" + l, x: G.X(v), y: G.Y(l), z: 0, w: G.w, d: G.d, h: G.h, tone, label, fs: 13, sig: v + l + tone, icon: ICON[l], link: STEP[l] };
+          if (KIND[l]) p.sprite({ ...o, kind: KIND[l], labelAt: "face" });
+          else p.block(o);
         }
       }
-      p.block({ key: "vm-fab-intel", x: G.X("intel"), y: G.Y("fab"), z: 0, w: G.w, d: G.d, h: G.h, tone: s.slab.intel, label: ["Intel Foundry"], fs: 13, sig: "fi" + s.slab.intel, icon: "disk", link: 4 });
-      p.block({ key: "vm-fab-tsmc", x: G.X("amd"), y: G.Y("fab"), z: 0, w: G.X("nvidia") + G.w - G.X("amd"), d: G.d, h: G.h, tone: s.slab.tsmc, label: [p.compact ? "TSMC" : "TSMC · makes AMD and NVIDIA dies"], fs: 13, sig: "ft" + s.slab.tsmc, icon: "disk", link: 4 });
+      fab({ key: "vm-fab-intel", x: G.X("intel"), y: G.Y("fab"), z: 0, w: G.w, d: G.d, h: G.h, tone: s.slab.intel, label: ["Intel Foundry"], fs: 13, sig: "fi" + s.slab.intel, icon: "disk", link: 4 });
+      fab({ key: "vm-fab-tsmc", x: G.X("amd"), y: G.Y("fab"), z: 0, w: G.X("nvidia") + G.w - G.X("amd"), d: G.d, h: G.h, tone: s.slab.tsmc, label: [p.compact ? "TSMC" : "TSMC · makes AMD and NVIDIA dies"], fs: 13, sig: "ft" + s.slab.tsmc, icon: "disk", link: 4 });
       // Row names at the right end of each row.
       if (!p.compact) VM_ROW_NAME.forEach((name, r) => p.caption({ key: "vm-rn" + r, at: [G.X("nvidia") + G.w + 24, r * 80 + 20, 0], text: name, tone: "strong", fs: 13, anchor: "start" }));
       // Shared standards and frameworks sit on the company tiles: UALink, NVLink Fusion, PyTorch.
@@ -674,7 +680,7 @@
       if (chart) {
         p.block({ key: "bm-axis", x: 18, y: 18, z: 16, w: 4, d: 4, h: 160, tone: "ink", sig: "axis" });
         p.caption({ key: "bm-metric", at: [20, 20, 214], text: chart.axis, tone: "strong", fs: 13, anchor: "end", sig: "m" + c.step + lens });
-        p.caption({ key: "bm-scale", at: [20, 20, 192], text: chart.scale, tone: chart.scale.startsWith("to scale") ? "pass" : "strong", fs: 12.5, anchor: "end", sig: "s" + c.step + lens });
+        p.caption({ key: "bm-scale", at: p.compact ? [34, 20, 168] : [20, 20, 192], text: chart.scale, tone: chart.scale.startsWith("to scale") ? "pass" : "strong", fs: 12.5, anchor: p.compact ? "start" : "end", sig: "s" + c.step + lens });
         chart.bars.forEach(([label, frac, tone], i) => {
           const x = 100 + i * 95; // four bars still end inside the 480-wide board
           p.block({ key: "bm-bar" + i, x, y: 60, z: 16, w: 64, d: 64, h: Math.max(3, frac * 100), tone, sig: "bar" + c.step + lens + i });
@@ -838,7 +844,7 @@
     },
   ];
   // Meters on the problem: [label, value 0..100, text]. Teaching numbers, marked illustrative in the card.
-  const CP_METER = [null, ["HBM need", 100, "> 100%"], ["GPUs busy", 25, "2 of 8"], ["Within SLA", 70, "70%"], ["Scaling", 70, "70%"], ["Goodput", 82, "82%"], ["busbw / link", 56, "56%"], null, null];
+  const CP_METER = [null, ["HBM need", 100, "> 100%"], ["GPUs busy", 25, "2 of 8"], ["Within SLA (illus.)", 70, "70%"], ["Scaling", 70, "70%"], ["Goodput", 82, "82%"], ["busbw / link", 56, "56%"], null, null];
   const CP_KEY = [
     (v) => (v === "amd" ? "HIPIFY + parity test" : "0 lines to port"),
     () => "140 GB + 33 GB KV (illus.)",
@@ -847,7 +853,7 @@
     () => "70% scaling eff. (illus.)",
     () => "82% goodput (illus.)",
     () => "busbw 56% of link (illus.)",
-    (v) => (v === "amd" ? "8 logical GPUs (CPX)" : "MIG instances per GPU"),
+    (v) => (v === "amd" ? "8 logical GPUs (CPX)" : "up to 7 MIG instances per GPU"),
     () => "5-step loop",
   ];
   // Worksheets: what the FAE writes down for each case. "(illus.)" marks teaching numbers.
@@ -930,15 +936,18 @@
         const [x, y] = gpuPos(i);
         const tone = gpuTone(i);
         const top = c.step === 1 && i === 0 ? "OOM" : c.step === 5 && i === 3 ? "fail" : undefined;
-        p.block({ key: "cp-gpu" + i, x, y, z: 16, w: g.w, d: g.d, h: 24, tone, top, fs: 11, sig: "g" + i + tone + (top || ""), icon: "chip" });
+        // GPUs are drawn as chips; the state shows load at a glance (failed or out of memory runs hot).
+        const state = tone === "active" ? "busy" : tone === "stop" ? "hot" : tone === "ghost" ? "off" : tone === "kv" ? "idle" : undefined;
+        p.sprite({ key: "cp-gpu" + i, kind: "chip", x, y, z: 16, w: g.w, d: g.d, h: 24, tone, state, top, fs: 11, sig: "g" + i + tone + (top || "") });
       }
       const swTone = recap ? "pass" : c.step === 6 ? "stop" : "base";
-      p.block({ key: "cp-switch", x: st.x + g.x0, y: st.y + G.sw.y, z: 16, w: st.w - 2 * g.x0, d: G.sw.d, h: 12, tone: swTone, top: p.compact ? undefined : "leaf switch", fs: 11, sig: "sw" + swTone });
+      p.sprite({ key: "cp-switch", kind: "switch", x: st.x + g.x0, y: st.y + G.sw.y, z: 16, w: st.w - 2 * g.x0, d: G.sw.d, h: 12, tone: swTone, state: swTone === "stop" ? "hot" : undefined, top: p.compact ? undefined : "leaf switch", fs: 11, sig: "sw" + swTone });
       const u = G.users;
       const usersTone = recap ? "pass" : CP_PROBLEM[c.step] === "users" ? "stop" : "base";
-      p.block({ key: "cp-users", x: u.x, y: u.y, z: 0, w: u.w, d: u.d, h: 30, tone: usersTone, label: [c.step === 7 ? "Teams A + B" : c.step === 0 ? "Devs · CUDA" : "Users"], fs: 12, sig: "u" + usersTone + c.step, icon: "user" });
+      // The users are two people on the floor; the front one carries the group's name.
       const personTone = recap ? "pass" : usersTone === "stop" ? "stop" : "kv";
-      (p.narrow ? [[u.x + 30, u.y + u.d + 30], [u.x + 80, u.y + u.d + 40]] : [[u.x + u.w + 30, u.y + 20], [u.x + u.w + 40, u.y + 60]]).forEach(([x, y], i) => p.person({ key: "cp-person" + i, x, y, tone: personTone, sig: "pp" + i + personTone }));
+      p.sprite({ key: "cp-person1", kind: "person", x: u.x + 40, y: u.y - 40, tone: personTone, sig: "pp1" + personTone });
+      p.sprite({ key: "cp-users", kind: "person", x: u.x, y: u.y, tone: personTone, label: [c.step === 7 ? "Teams A + B" : c.step === 0 ? "Devs · CUDA" : "Users"], fs: 12, sig: "u" + usersTone + c.step });
       // Requests keep flowing from users to the cluster.
       // Requests leave the users block from its right face (the label stays clear) and keep flowing.
       const u1 = [u.x + u.w, u.y + u.d / 2, 15];

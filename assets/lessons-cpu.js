@@ -75,11 +75,15 @@
   function ladder(p, c, o = {}) {
     const lv = o.level ?? null;
     const near = (k) => !lv || ["l1", "l2"].includes(lv) ? k === "l12" : k === lv;
-    p.block({ key: "core", ...LAD.core, tone: o.stall ? "stop" : "active", label: "Core", fs: 15, icon: "chip", sig: "core" + Boolean(o.stall), link: 4 });
-    p.block({ key: "regs", x: 24, y: 40, z: 36, w: 112, d: 80, h: 8, tone: "kv", top: "Registers", fs: 12 });
+    p.sprite({ key: "core", kind: "chip", ...LAD.core, tone: o.stall ? "stop" : "active", state: o.stall ? "hot" : "busy", label: "Core", fs: 15, sig: "core" + Boolean(o.stall), link: 4 });
+    // The registers sit on the core's die (the chip's raised centre).
+    p.block({ key: "regs", x: 32, y: 40, z: 36, w: 96, d: 80, h: 8, tone: "kv", top: "Registers", fs: 12 });
     p.block({ key: "l12", ...LAD.l12, tone: "kv", dim: Boolean(lv) && !near("l12"), label: ["L1", "L2"], fs: 13, sig: "l12" + (lv || "") });
     p.block({ key: "l3", ...LAD.l3, tone: "kv", dim: Boolean(lv) && !near("l3"), label: ["L3", "shared"], fs: 14, sig: "l3" + (lv || "") });
-    p.block({ key: "ram", ...LAD.ram, tone: "ink", dim: Boolean(lv) && !near("ram"), label: ["RAM", "DDR5"], fs: 15, icon: "memory", sig: "ram" + (lv || "") });
+    // RAM: a bank of DDR5 sticks filling the old footprint, back to front; the front stick is "ram".
+    const rd = Boolean(lv) && !near("ram");
+    for (let i = 5; i >= 1; i -= 1) p.sprite({ key: "ram" + i, kind: "dimm", x: LAD.ram.x, y: LAD.ram.y + LAD.ram.d - 40 - i * 40, w: LAD.ram.w, d: 40, h: LAD.ram.h, tone: "ink", dim: rd, sig: "ram" + (lv || "") });
+    p.sprite({ key: "ram", kind: "dimm", x: LAD.ram.x, y: LAD.ram.y + LAD.ram.d - 40, w: LAD.ram.w, d: 40, h: LAD.ram.h, tone: "ink", dim: rd, label: "RAM · DDR5", labelIcon: "memory", fs: 15, sig: "ram" + (lv || "") });
     if (!p.narrow) p.person({ key: "chef", x: -40, y: 200, tone: o.stall ? "stop" : "work", sig: "chef" + Boolean(o.stall) });
   }
 
@@ -120,16 +124,22 @@
     }
   }
 
+  // A memory bank: DDR5 sticks side by side (40 deep each), back to front; the front stick carries
+  // the bank's key and its channel-count pill.
+  function dimmBank(p, key, x, y, d, text, sig) {
+    for (let k = d / 40 - 1; k >= 1; k -= 1) p.sprite({ key: key + "-" + k, kind: "dimm", x, y: y + d - 40 - k * 40, w: 80, d: 40, h: 30, tone: "ink", sig });
+    p.sprite({ key, kind: "dimm", x, y: y + d - 40, w: 80, d: 40, h: 30, tone: "ink", label: text, fs: 12, sig });
+  }
   function memBanks(p, c) {
     if (!isAmd(c)) {
-      IN_DIES.forEach((y, i) => p.block({ key: "bank" + i, x: -160, y, w: 80, d: 80, h: 22, tone: "ink", top: "4 ch", fs: 12, sig: "bank-i" + i }));
+      IN_DIES.forEach((y, i) => dimmBank(p, "bank" + i, -160, y, 80, "4 ch", "bank-i" + i));
     } else {
-      p.block({ key: "bank0", x: -160, y: 80, w: 80, d: 320, h: 22, tone: "ink", top: "6 ch", fs: 12, sig: "bank-a0" });
+      dimmBank(p, "bank0", -160, 80, 320, "6 ch", "bank-a0");
     }
   }
   // AMD's second bank sits in front of the package, so it is drawn after it.
   function memBankFront(p, c) {
-    if (isAmd(c)) p.block({ key: "bank1", x: 600, y: 80, w: 80, d: 320, h: 22, tone: "ink", top: "6 ch", fs: 12, sig: "bank-a1" });
+    if (isAmd(c)) dimmBank(p, "bank1", 600, 80, 320, "6 ch", "bank-a1");
   }
 
   /* ------------------------------------------------------------ one die (step 3) */
@@ -169,12 +179,12 @@
 
   function dieMemory(p, c) {
     if (!isAmd(c)) {
-      for (let i = 0; i < 4; i += 1) p.block({ key: "dimm" + i, x: 560, y: i * 80, w: 40, d: 40, h: 26, tone: "ink", sig: "dimm-i" });
+      for (let i = 0; i < 4; i += 1) p.sprite({ key: "dimm" + i, kind: "dimm", x: 560, y: i * 80, w: 80, d: 40, h: 30, tone: "ink", sig: "dimm-i" });
     } else {
-      p.block({ key: "dimm0", x: 520, y: 400, w: 40, d: 40, h: 26, tone: "ink", sig: "dimm-a" });
-      p.block({ key: "dimm1", x: 520, y: 440, w: 40, d: 40, h: 26, tone: "ink", sig: "dimm-a" });
+      p.sprite({ key: "dimm0", kind: "dimm", x: 520, y: 400, w: 80, d: 40, h: 30, tone: "ink", sig: "dimm-a" });
+      p.sprite({ key: "dimm1", kind: "dimm", x: 520, y: 440, w: 80, d: 40, h: 30, tone: "ink", sig: "dimm-a" });
     }
-    p.block({ key: "pcie", x: 160, y: 520, w: 200, d: 80, h: 26, tone: "pass", label: "PCIe devices", fs: 13, icon: "net" });
+    p.sprite({ key: "pcie", kind: "gpu-card", x: 160, y: 520, w: 200, d: 80, h: 26, tone: "pass", label: "PCIe devices", fs: 13 });
   }
 
   /* ------------------------------------------------------------ one core (steps 4-6) */
@@ -248,7 +258,7 @@
     memBanks(p, c);
     drawPackage(p, c);
     memBankFront(p, c);
-    p.block({ key: "dev", x: 160, y: 560, w: 240, d: 80, h: 28, tone: "pass", label: "PCIe devices", fs: 13, icon: "net", sig: "dev" });
+    p.sprite({ key: "dev", kind: "gpu-card", x: 160, y: 560, w: 240, d: 80, h: 28, tone: "pass", label: "PCIe devices", fs: 13, sig: "dev" });
     const pcie = amd ? [[280, 600, 40], [280, 400, 34]] : [[280, 600, 40], [280, 440, 30]];
     p.wire({ key: "w-pcie", path: pcie, state: "flow", sig: "pcie" + c.vendor });
     p.flow({ path: pcie, tone: "pass", count: 2, period: 1800 });
@@ -268,7 +278,7 @@
     }
     p.pill({ key: "p-die", ...put(amd ? [51, 67, 24] : [100, 120, 24], amd ? -300 : 60, amd ? -60 : -140), text: amd ? ["CCD: 8 cores + L3", "click to zoom in"] : ["compute die:", "click to zoom in"], tone: "active", fs: 13, sig: "pd" + c.vendor });
     p.pill({ key: "p-io", ...put(amd ? [280, 400, 22] : [280, 440, 20], 120, 470), text: amd ? ["I/O die: memory", "controllers + PCIe"] : ["I/O dies: links", "to PCIe devices"], tone: "dark", fs: 13, sig: "pio" + c.vendor });
-    p.gauge({ key: "g1", ...put(amd ? [640, 400, 0] : [-80, 80, 22], amd ? 470 : -300, amd ? 470 : -140), value: 12, max: 12, text: "12", label: "memory channels", tone: "kv", sig: "g1p" + c.vendor });
+    p.gauge({ key: "g1", ...put(amd ? [640, 400, 0] : [-80, 80, 22], amd ? 645 : -300, amd ? 497 : -140), value: 12, max: 12, text: "12", label: "memory channels", tone: "kv", sig: "g1p" + c.vendor });
     p.card({ key: "card", corner: "tr", title: v.sku + " package", rows: amd
       ? [["CCDs × cores", "16 × 8 = 128"], ["L3", "16 × 32 MB = 512 MB", true], ["Memory", v.mem], ["PCIe 5.0", "128 lanes (160 in 2P)"], ["Family max", "192 Zen 5c cores"]]
       : [["Compute dies", "3 + I/O dies"], ["Cores · threads", "128 · 256"], ["L3", "504 MB", true], ["Memory", "12 ch · 4 per die"], ["PCIe 5.0", "96 lanes"]], sig: "cp" + c.vendor });
@@ -315,9 +325,9 @@
     p.wire({ key: "w-data", path: dp, state: "kv", sig: "cdp" });
     p.flow({ path: dp, tone: "kv", count: 3, period: 2600 });
     p.pill({ key: "p-front", ...put(mid(U.bp), -290, -110), text: ["front end: guess,", "fetch, decode"], tone: "work", fs: 13, sig: "pf" });
-    p.pill({ key: "p-ooo", ...put(mid(U.rob), 560, 60), text: ["out of order: run", "whatever is ready"], tone: "dark", fs: 13, sig: "po" });
-    p.pill({ key: "p-data", ...put(mid(U.l2), 560, 300), text: ["data: L2 → L1", "→ registers"], tone: "kv", fs: 13, sig: "pdt" });
-    p.gauge({ key: "g1", ...put(mid(U.alu), -270, 410), value: 4, max: 4, text: "4 / cycle", label: "issue (illus.)", tone: "pass", sig: "g1c" });
+    p.pill({ key: "p-ooo", ...put([U.rob.x + U.rob.w, U.rob.y + U.rob.d / 2, Z + 8], 560, 240), text: ["out of order: run", "whatever is ready"], tone: "dark", fs: 13, sig: "po" });
+    p.pill({ key: "p-data", ...put([U.l2.x + U.l2.w, U.l2.y + U.l2.d / 2, Z + 8], 480, 400), text: ["data: L2 → L1", "→ registers"], tone: "kv", fs: 13, sig: "pdt" });
+    p.gauge({ key: "g1", ...put([U.alu.x + 4, U.alu.y + U.alu.d - 8, Z + 16], -360, 400), value: 4, max: 4, text: "4 / cycle", label: "issue (illus.)", tone: "pass", sig: "g1c" });
     p.card({ key: "card", corner: "tr", title: "One " + v.coreName, rows: amd
       ? [["Front end", "dual-pipe fetch, parallel decode"], ["Integer pipeline", "8 instructions wide"], ["Vector", "full 512-bit data path", true], ["L1 data · L2", "48 KB · 1 MB"]]
       : [["Core", "Redwood Cove"], ["Vector", "AVX-512, 2 × 512-bit FMA", true], ["Matrix", "AMX tiles"], ["L2", "2 MB per core"]], sig: "cc" + c.vendor });
@@ -337,10 +347,10 @@
     p.flow({ path: feed, tone: "kv", count: 3, period: 1500 });
     p.wire({ key: "w-back", path: back, state: "flow", sig: "vb" });
     p.flow({ path: back, tone: "pass", count: 2, period: 1500 });
-    p.pill({ key: "p-vec", ...put([mid(u)[0], mid(u)[1], zTop], 120, -120), text: ["1 instruction:", "16 FP32 lanes"], tone: "active", fs: 13, sig: "pv" });
-    if (!amd) p.pill({ key: "p-amx", ...put([mid(U.amx)[0], mid(U.amx)[1], zTop], 560, 60), text: ["AMX: tile matrix", "multiply (P-cores)"], tone: "pass", fs: 13, sig: "pamx" });
-    else p.pill({ key: "p-amx", ...put([mid(u)[0] + 100, mid(u)[1], zTop], 560, 60), text: ["AVX-512 runs on a", "full 512-bit path"], tone: "pass", fs: 13, sig: "pamd" });
-    p.gauge({ key: "g1", ...put(mid(U.regs), -270, 410), value: 16, max: 16, text: "16 vs 1", label: "numbers per instr.", tone: "pass", sig: "g1v" });
+    p.pill({ key: "p-vec", ...put([mid(U.vec)[0] - 20, u.y + u.d, Z + 20], -40, 400), text: ["1 instruction:", "16 FP32 lanes"], tone: "active", fs: 13, sig: "pv" });
+    if (!amd) p.pill({ key: "p-amx", ...put([U.amx.x + U.amx.w, U.amx.y + U.amx.d / 2, Z + 20], 520, 230), text: ["AMX: tile matrix", "multiply (P-cores)"], tone: "pass", fs: 13, sig: "pamx" });
+    else p.pill({ key: "p-amx", ...put([u.x + u.w, u.y + u.d / 2, Z + 20], 520, 230), text: ["AVX-512 runs on a", "full 512-bit path"], tone: "pass", fs: 13, sig: "pamd" });
+    p.gauge({ key: "g1", ...put([U.regs.x + 10, U.regs.y + 40, Z + 8], -230, -45), value: 16, max: 16, text: "16 vs 1", label: "numbers per instr.", tone: "pass", sig: "g1v" });
     p.card({ key: "card", corner: "tr", title: "One AVX-512 FMA, FP32", rows: amd
       ? [["Vector width", "512 bits"], ["FP32 numbers", "512 ÷ 32 = 16", true], ["FLOPs (mul + add)", "16 × 2 = 32"], ["Data path", "full 512-bit (Zen 5)"], ["AMX", "not listed for Zen 5"]]
       : [["Vector width", "512 bits"], ["FP32 numbers", "512 ÷ 32 = 16"], ["FLOPs (mul + add)", "16 × 2 = 32"], ["FMA units per core", "2 → 64 FLOPs / cycle", true], ["AMX vs AVX-512", "up to 16× more MACs"]], sig: "cv" + c.vendor });
@@ -356,8 +366,8 @@
     p.wire({ key: "w-t1", path: t1, state: "kv", sig: "t1" });
     p.flow({ path: t1, tone: "kv", count: 3, period: 2000 });
     p.pill({ key: "p-t0", ...put([74, 344, Z + 12], -270, 400), text: ["thread 0 waits", "on a load"], tone: "dark", fs: 13, sig: "pt0" });
-    p.pill({ key: "p-t1", ...put([232, 248, Z + 30], 560, 250), text: ["thread 1 uses", "the idle units"], tone: "kv", fs: 13, sig: "pt1" });
-    p.pill({ key: "p-shared", ...put(mid(U.rob), 560, 40), text: ["shared: front end,", "units, L1, L2"], tone: "work", fs: 13, sig: "psh" });
+    p.pill({ key: "p-t1", ...put([mid(U.vec)[0] - 20, U.vec.y + U.vec.d, Z + 20], -40, 400), text: ["thread 1 uses", "the idle units"], tone: "kv", fs: 13, sig: "pt1" });
+    p.pill({ key: "p-shared", ...put([U.rob.x + U.rob.w, U.rob.y + U.rob.d / 2, Z + 8], 560, 240), text: ["shared: front end,", "units, L1, L2"], tone: "work", fs: 13, sig: "psh" });
     p.gauge({ key: "g1", ...put(mid(U.bp), -290, -110), value: 2, max: 2, text: "2", label: "threads per core", tone: "kv", sig: "g1s" });
     p.card({ key: "card", corner: "tr", title: "What the OS sees", rows: [["Physical cores", String(v.cores)], ["Threads per core", "2 (" + v.smt + ")"], ["Logical CPUs", v.cores + " × 2 = " + v.threads, true], ["Each has its own", "registers + program counter"]], sig: "cs" + c.vendor });
   }
@@ -373,7 +383,7 @@
     p.flow({ path, tone: stall > 0 ? "stop" : "kv", count: 2, period: 700 + lat * 9 });
     p.pill({ key: "p-lat", ...put(from, lv === "ram" ? 640 : 90, lv === "ram" ? 110 : -110), text: [LEVEL[lv] + ": " + lat + " cycles", "(illustrative)"], tone: stall > 0 ? "stop" : "kv", fs: 13, sig: "pl" + lv });
     p.gauge({ key: "g1", ...put([80, 160, 0], -120, 300), value: busy, text: busy + "%", label: "core busy", tone: busy >= 100 ? "pass" : busy >= 60 ? "work" : "stop", sig: "g1m" + lv });
-    p.gauge({ key: "g2", ...put([160, 80, 20], -330, 360), value: stall, max: 250, text: stall + " cyc", label: "stall", tone: stall ? "stop" : "pass", sig: "g2m" + lv });
+    p.gauge({ key: "g2", ...put([160, 160, 0], 215, 394), value: stall, max: 250, text: stall + " cyc", label: "stall", tone: stall ? "stop" : "pass", sig: "g2m" + lv });
     p.card({ key: "card", corner: "tr", title: "Illustrative: one load", rows: [["Load from " + LEVEL[lv], lat + " cycles"], ["Window covers", WINDOW + " ÷ " + WIDTH + " = " + COVER + " cycles"], ["Stall", stall ? lat + " − " + COVER + " = " + stall + " cycles" : "none: " + lat + " ≤ " + COVER, stall ? "stop" : true], ["Core busy", stall ? COVER + " ÷ " + lat + " = " + busy + "%" : "100%"]], sig: "cm" + lv });
   }
 

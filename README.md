@@ -1,14 +1,43 @@
-# High Performance Computing
+<h1 align="center">High Performance Computing</h1>
 
-An interactive computing course and companion notes covering CPU, OS, GPU hardware, HPC parallel computing, and the NVIDIA CUDA vs AMD ROCm AI software stack.
+<p align="center"><b>See how AI runs on real hardware.</b><br>
+A free interactive course that follows one prompt from a CPU core to a 72-GPU rack.</p>
 
-**[Open the interactive course →](https://vic4code.github.io/high-performance-computing/)**
+<p align="center">
+  <a href="https://vic4code.github.io/high-performance-computing/"><b>Open the course →</b></a>
+  &nbsp;·&nbsp; 36 lessons &nbsp;·&nbsp; 10 chapters &nbsp;·&nbsp; NVIDIA + AMD side by side &nbsp;·&nbsp; no sign-up, no build step
+</p>
 
-Each lesson is a step-by-step isometric scene. Metric cards above the diagram show the live numbers, the step card explains what happened with a key idea and a "what changed" list, a "You'll learn" checklist ticks off as you go, and a short self-test checks understanding. Every step starts moving on its own (packets flow along the active path, meters slide to their new value); Space pauses. Keys: ← → step · R replay · Space pause.
+<p align="center">
+  <a href="https://vic4code.github.io/high-performance-computing/"><img src="docs/img/home.png" alt="Home page: a prompt travels from a laptop through a CPU, a GPU and an 8-GPU server to a 72-GPU rack" width="900"></a>
+</p>
 
-The site opens on a **home page** with the course map, a "Continue" button and three study paths (LLM training and inference, AI infrastructure interviews, hardware from the ground up). A **glossary** lists every term with its NVIDIA and AMD names, and dotted terms inside lessons open a short definition.
+If it helps you, a ⭐ helps the next person find it.
 
-## Course Chapter Architecture (30 Interactive Lessons, 9 Chapters)
+## Why this course
+
+- **You watch it happen.** Every lesson is a small isometric machine you step through. Packets move, meters slide, and each step says what changed.
+- **NVIDIA and AMD together.** Flip one switch to compare CUDA with ROCm, warps with wavefronts, NVL72 with Helios.
+- **Numbers have sources.** Specs link to official vendor pages; anything illustrative is labelled as such.
+- **From one core to a data hall.** CPU, OS, GPU, memory, training, inference, serving engines, Slurm clusters, and the 2026 hardware map.
+
+<p align="center">
+  <a href="https://vic4code.github.io/high-performance-computing/#/serving-engines/1"><img src="docs/img/lesson.png" alt="A lesson: step card, metric cards and an isometric scene" width="900"></a>
+</p>
+
+## Start here
+
+| If you want to… | Open |
+| --- | --- |
+| Begin at the beginning | [Lesson 01 · What is inside a computer](https://vic4code.github.io/high-performance-computing/#/machine/1) |
+| Understand LLM inference | [Lesson 19 · Prefill and decode](https://vic4code.github.io/high-performance-computing/#/prefill-decode/1) |
+| See how vLLM and SGLang work | [Lesson 31 · Inside a serving engine](https://vic4code.github.io/high-performance-computing/#/serving-engines/1) |
+| Find a bottleneck | [Lesson 23 · Where a GPU job waits](https://vic4code.github.io/high-performance-computing/#/bottlenecks/1) |
+| Look up a term | [Glossary](https://vic4code.github.io/high-performance-computing/#/glossary) |
+
+Keys inside a lesson: ← → step · R replay · Space pause. Works on a phone. To study offline, open `index.html` in a browser and keep the `assets` folder next to it.
+
+## All 36 lessons in 10 chapters
 
 ### Chapter 1 · Foundations: inside the machine
 
@@ -67,9 +96,18 @@ The site opens on a **home page** with the course map, a "Continue" button and t
 29. [Read the scoreboards: benchmarks and leaderboards](https://vic4code.github.io/high-performance-computing/#/benchmarks/1) — MLPerf, InferenceX, TOP500/Green500/HPCG/HPL-MxP, SPEC and STREAM, and how to read them fairly
 30. [Real customer problems, NVIDIA and AMD answers](https://vic4code.github.io/high-performance-computing/#/customer-problems/1) — porting, capacity, utilization, inference cost, failures, network, sharing: each vendor's solution and how to prove it
 
+### Chapter 10 · Serving & hardware in 2026
+
+31. [Inside a serving engine: vLLM, SGLang, TensorRT-LLM](https://vic4code.github.io/high-performance-computing/#/serving-engines/1)
+32. [Serving at rack scale: P/D split, wide EP and KV tiers](https://vic4code.github.io/high-performance-computing/#/disaggregated-serving/1)
+33. [Speculative decoding: guess cheaply, verify in one pass](https://vic4code.github.io/high-performance-computing/#/speculative-decoding/1)
+34. [Rust in the serving path: routers, tokenizers and frontends](https://vic4code.github.io/high-performance-computing/#/rust-serving/1)
+35. [DGX Spark: a data center on your desk](https://vic4code.github.io/high-performance-computing/#/dgx-spark/1)
+36. [AI hardware in 2026: racks, HBM4 and inference chips](https://vic4code.github.io/high-performance-computing/#/ai-hardware-2026/1)
+
 Older links keep working: the former lesson 07 address (`#/gpu-technologies/n`) opens the matching step of lessons 12, 13 and 19, the retired hand-drawn CPU lessons (`#/cpu`, `#/context-switch`) open lesson 03 "What the operating system does", links to the retired Security lessons open lesson 01, and saved progress carries over.
 
-Open `index.html` in a modern browser to study offline; keep the `assets` folder next to it. The page draws its own illustrations. All timings, sizes and board layouts are teaching examples unless a source is linked in the lesson.
+The page draws its own illustrations. All timings, sizes and board layouts are teaching examples unless a source is linked in the lesson.
 
 ## Companion Study Notes
 
@@ -106,7 +144,7 @@ Open `index.html` in a modern browser to study offline; keep the `assets` folder
 ```sh
 npm install        # installs Playwright for the checks
 npx playwright install chromium
-npm test           # serves the folder and runs tests/course.e2e.mjs
+npm test           # serves the folder and runs both test suites (about 40 minutes)
 ```
 
 Illustrations in lessons 07 and 08 use the [Anatomy toolkit](https://github.com/wheresryan22/anatomy). The MIT notice is embedded in the page. The chapter-based structure was inspired by [Algo Lab](https://byte-sized-algorithms.vercel.app/).

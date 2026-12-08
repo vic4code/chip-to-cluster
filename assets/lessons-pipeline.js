@@ -180,8 +180,10 @@
 
   /* ------------------------------------------------------------ drawing */
   // GPU k sits on a diagonal row; each lane runs through the row's centre line.
-  const GPU = (k) => ({ x: 120 * k + 40, y: -40, w: 80, d: 80 });
-  const CX = (k) => 120 * k + 80;
+  // (Shifted 80 units along x from the first version, which moves the row up and left on screen and
+  // leaves room for the name pills above the timeline.)
+  const GPU = (k) => ({ x: 120 * k - 40, y: -40, w: 80, d: 80 });
+  const CX = (k) => 120 * k;
   const LEGEND = [["F forward", "#a84028"], ["B backward / input grad", "#356283"], ["W weight grad", "#302c30"], ["Idle = bubble", "#d9cbbb"], ["Stored activations", "#5d87aa"]];
 
   function gantt(p) {
@@ -260,11 +262,13 @@
       p.flow({ path: wrap, tone: "active", count: 3, period: 2600 });
     }
     // Micro-batches enter at GPU 0 (and at GPU 3 for DualPipe).
-    p.block({ key: "data0", x: 40, y: 80, z: 0, w: 80, d: 80, h: 28, tone: "work", top: "Batch", icon: "db", fs: 11, sig: "d0" + (dual ? "half" : "all"), link: step === 0 ? 2 : undefined });
-    if (dual) p.block({ key: "data1", x: 400, y: -160, z: 0, w: 80, d: 80, h: 28, tone: "work", top: "Batch", icon: "db", fs: 11, sig: "d1" });
+    p.sprite({ key: "data0", kind: "database", x: -40, y: 80, z: 0, w: 80, d: 80, h: 28, tone: "work", label: "Batch", fs: 13, sig: "d0" + (dual ? "half" : "all"), link: step === 0 ? 2 : undefined });
+    if (dual) p.sprite({ key: "data1", kind: "database", x: 320, y: -160, z: 0, w: 80, d: 80, h: 28, tone: "work", label: "Batch", fs: 13, sig: "d1" });
     for (let r = 0; r < PP; r += 1) {
       const stageName = dual ? "S" + r + " + S" + (PP - 1 - r) : inter ? "S" + r + " + S" + (r + PP) : "Stage " + r;
-      p.block({ key: "gpu" + r, ...GPU(r), z: 0, h: 44, tone: recap ? "pass" : "ink", label: p.compact ? [dual || inter ? stageName : "GPU " + r] : ["GPU " + r, stageName], fs: 11, sig: "g" + stageName + recap });
+      // Each pipeline stage runs on one GPU: a single GPU package, named by an upright pill with
+      // both the GPU number and its stage(s) (phones keep one line).
+      p.sprite({ key: "gpu" + r, kind: "chip", ...GPU(r), z: 0, h: 44, tone: recap ? "pass" : "ink", state: "busy", label: p.compact ? (dual || inter ? stageName : "GPU " + r) : ["GPU " + r, stageName], fs: 13, sig: "g" + stageName + recap });
       // Stored activations pile up on the GPU (from step 3 on): one slab per micro-batch held.
       // Short stacks carry no count: the label would sit on the GPU's own face label.
       if (step >= 2) {
@@ -274,11 +278,11 @@
         }
       }
     }
-    const feed = [[80, 120, 28], [80, 0, 44]];
+    const feed = [[0, 120, 28], [0, 0, 44]];
     p.wire({ key: "feed0", path: feed, state: "flow", sig: "f0" });
     p.flow({ path: feed, tone: "work", count: 2, period: 1600 });
     if (dual) {
-      const feed1 = [[440, -120, 28], [440, 0, 44]];
+      const feed1 = [[360, -120, 28], [360, 0, 44]];
       p.wire({ key: "feed1", path: feed1, state: "flow", sig: "f1" });
       p.flow({ path: feed1, tone: "work", count: 2, period: 1600 });
     }
@@ -290,7 +294,7 @@
     const at0 = [CX(0) - 26, 26, top(0)];
     const pills = {
       0: [at0, ["GPU 0 waits 9 of 12 slots", "for the batch to come back"], "stop"],
-      1: [[80, 120, 28], ["batch → " + mOf(c) + " micro-batches", "stages overlap"], "dark"],
+      1: [[0, 120, 28], ["batch → " + mOf(c) + " micro-batches", "stages overlap"], "dark"],
       2: [at0, [mOf(c) + " activations held", "until their backward"], "kv"],
       3: [at0, ["GPU 0 holds ≤ p = 4", "GPU 3 holds 1"], "kv"],
       4: [[CX(0), 60, 2], ["second lap around GPUs:", "v × the messages"], "active"],
@@ -300,7 +304,7 @@
     }[c.step];
     if (!pills) return;
     const [at, text, tone] = pills;
-    p.pill({ key: "call", at, dx: -90, dy: c.step === 1 ? -150 : c.step === 4 ? 40 : -50, anchor: "end", text, tone, fs: 12.5, sig: "call" + c.step + text.join("") });
+    p.pill({ key: "call", at, dx: c.step === 4 ? -150 : -90, dy: c.step === 1 ? -150 : c.step === 4 ? 170 : -50, anchor: "end", text, tone, fs: 12.5, sig: "call" + c.step + text.join("") });
   }
 
   /* ------------------------------------------------------------ worksheet cards */

@@ -295,8 +295,8 @@
             : `If every thread in the ${v.warp} takes the same side of an if, it issues a single stream of instructions and all ${v.ws} threads stay busy. Branches are fine on a GPU as long as threads in the same ${v.warp} agree; different ${v.warps} may take different paths freely.`;
         },
         note: (c) => (c.vendor === "amd"
-          ? ["Official wording", "“ALUs still process the full warp, but the result for divergent threads is masked out.” (HIP docs) The 50% figure is an illustrative example."]
-          : ["Official wording", "“The warp executes each branch path taken, disabling threads that are not on that path.” (CUDA) The 50% figure is an illustrative example."]),
+          ? ["Official wording", "“ALUs still process the full warp, but the result for divergent threads is masked out.” (HIP docs) The odd/even split (half the lanes per pass) is an illustrative example."]
+          : ["Official wording", "“The warp executes each branch path taken, disabling threads that are not on that path.” (CUDA) The odd/even split (half the lanes per pass) is an illustrative example."]),
       },
       {
         name: "Matrix units",
@@ -469,7 +469,8 @@
     p.block({ key: "m-hbm", x: h.x, y: h.y, z: 0, w: 160, d: 160, h: 12, tone: "base", label: ["HBM3"], fs: 11, dim: dim("hbm"), sig: "m-hbm" + c.vendor + dim("hbm"), link: c.step === 4 ? undefined : 5 });
     const cols = amd ? 4 : 3, sw = amd ? 30 : 40, sp = amd ? 36 : 48;
     for (let i = 0; i < v.stacks; i += 1) {
-      p.block({ key: "m-st" + i, x: h.x + 10 + (i % cols) * sp, y: h.y + 12 + Math.floor(i / cols) * 74, z: 12, w: sw, d: 60, h: 46, tone: "kv", dim: dim("hbm"), icon: "memory" });
+      // The stacks are real HBM packages, drawn as sprites on the HBM base (which stays a block for the floor checks).
+      p.sprite({ key: "m-st" + i, kind: "hbm", x: h.x + 10 + (i % cols) * sp, y: h.y + 12 + Math.floor(i / cols) * 74, z: 12, w: sw, d: 60, h: 46, tone: "kv", dim: dim("hbm"), state: dim("hbm") ? "idle" : "busy" });
     }
   }
 
@@ -528,7 +529,7 @@
         ? [["VGPRs (drawer)", "512 KiB / CU"], ["LDS (shelf)", "64 KB / CU"], ["L2 (store room)", "4 MB / XCD"], ["Infinity Cache", "256 MB"], ["HBM3 (warehouse)", "192 GB · 5.3 TB/s", "kv"]]
         : [["Registers (drawer)", "256 KB / SM"], ["L1 + shared (shelf)", "256 KB / SM"], ["L2 (store room)", "50 MB / chip"], ["HBM3 (warehouse)", "80 GB · 3.35 TB/s", "kv"]], sig: "mc0" + c.vendor });
       p.pill({ key: "m-p-sm", at: anchor.regsEdge(F), dx: -40, dy: up, anchor: "end", text: ["small · fast", "private"], tone: "dark", fs: 13, sig: "s0" });
-      p.pill({ key: "m-p-hbm", at: anchor.hbm(F), dx: -30, dy: 110, anchor: "end", text: ["big · far", "shared by all"], tone: "kv", fs: 13, sig: "h0" });
+      p.pill({ key: "m-p-hbm", at: [F.hbm.x + 160, F.hbm.y + 160, 12], dx: -20, dy: 70, anchor: "end", text: ["big · far", "shared by all"], tone: "kv", fs: 13, sig: "h0" });
     }
     if (c.step === 1) {
       p.pill({ key: "m-p-sm", at: anchor.regsEdge(F), dx: -40, dy: up, anchor: "end", text: ["private per thread", v.regs], tone: "dark", fs: 13, sig: "s1" + c.vendor });
@@ -588,7 +589,7 @@
     if (c.step === 7) {
       p.pill({ key: "m-p-sm", at: anchor.regsEdge(F), dx: -40, dy: up, anchor: "end", text: ["registers + " + (amd ? "LDS" : "shared"), "tiny, fast, inside"], tone: "dark", fs: 13, sig: "s7" + c.vendor });
       p.pill({ key: "m-p-l2", at: anchor.l2Back(F), dx: 0, dy: up, text: ["caches catch reuse", "automatically"], tone: "dark", fs: 13 });
-      p.pill({ key: "m-p-hbm", at: anchor.hbm(F), dx: -30, dy: 110, anchor: "end", text: ["huge, wide, far:", "hide it, reuse it"], tone: "kv", fs: 13 });
+      p.pill({ key: "m-p-hbm", at: [F.hbm.x + 160, F.hbm.y + 160, 12], dx: -20, dy: 70, anchor: "end", text: ["huge, wide, far:", "hide it, reuse it"], tone: "kv", fs: 13 });
       p.card({ key: "m-card", corner: "tr", title: "Three tricks", rows: [["Many resident " + v.warps, "hide the wait"], ["Coalesced loads", "fewer transactions"], ["Tiles in " + v.smem, "reuse 32×", true]], sig: "mc7" + c.vendor });
     }
   }

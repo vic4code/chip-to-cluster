@@ -75,7 +75,7 @@
 
   /* ------------------------------------------------------------------ geometry */
   const Z = 12; // top of the mainboard
-  const CPU_H = 30;
+  const CPU_H = 20;
   const CPUS = {
     laptop: [{ x: 220, y: 160, w: 120, d: 100 }],
     nvidia: [{ x: 190, y: 160, w: 80, d: 100 }, { x: 290, y: 160, w: 80, d: 100 }],
@@ -90,36 +90,40 @@
   const NIC = { x: 20, y: 200, w: 110, d: 60 };
   const NIC_MID = NIC.y + NIC.d / 2, NIC_FRONT = NIC.y + NIC.d;
   const OS = { x: 20, y: 30, w: 120, d: 90 };
-  const CLOUD = { x: 40, y: 480, w: 80, d: 80 };
-  const YOU = [160, 600];
+  const CLOUD = { x: 40, y: 480, w: 120, d: 80 };
+  const YOU = [200, 640];
   const ramFront = (c) => (mOf(c).server ? 112 : 134);
   const gpuHot = (c) => (mOf(c).server ? [438, 186] : [500, 140]); // the GPU the weights go to
   const hbmOf = (c) => (mOf(c).server ? [[477, 173], [477, 199]] : [[420, 108], [420, 148]]);
 
   /* ------------------------------------------------------------------ step 1 · you and the laptop */
+  // Step 1 floor plan. Wide: you, the laptop, the internet and the server in a row. Portrait
+  // phones: the same chain runs top to bottom so the objects stay large.
+  const START = {
+    wide: { you: [40, 320], lap: [0, 120], cloud: [240, 120], srv: [440, 40] },
+    tall: { you: [-80, 200], lap: [0, 120], cloud: [280, 200], srv: [400, 440] },
+  };
   function drawStart(p, c) {
     const m = mOf(c);
-    p.block({ key: "lap-base", x: 0, y: 120, z: 0, w: 160, d: 120, h: 10, tone: "base", link: 2, sig: "lapb" });
-    p.block({ key: "lap-keys", x: 20, y: 150, z: 10, w: 120, d: 64, h: 3, tone: "ink", sig: "keys" });
-    p.block({ key: "lap-screen", x: 0, y: 120, z: 10, w: 160, d: 8, h: 104, tone: "kv", label: m.server ? ["chat app", "Enter ↵"] : ["local model", "Enter ↵"], fs: 14, link: 2, sig: "scr" + m.server });
-    p.person({ key: "you", x: 40, y: 320, tone: "work" });
-    p.caption({ key: "you-cap", at: [70, 350, 0], text: "you", fs: 14, sig: "you" });
-    const typing = [[40, 320, 34], [80, 200, 16]];
-    p.flow({ path: typing, tone: "active", count: 2, period: 1400 });
+    const L = START[p.narrow && m.server ? "tall" : "wide"];
+    const [lx, ly] = L.lap, [ux, uy] = L.you;
+    p.sprite({ key: "lap-base", kind: "laptop", x: lx, y: ly, z: 0, w: 160, d: 80, h: 56, tone: "kv", state: "busy", label: m.server ? "chat app" : "local model", fs: 13, link: 2, sig: "lap" + m.server });
+    p.sprite({ key: "you", kind: "person", x: ux, y: uy, tone: "work", label: "you", fs: 13, sig: "you" });
+    const screen = [lx + 80, ly + 40, 56];
+    p.flow({ path: [[ux + 20, uy, 40], [lx + 80, ly + 80, 20]], tone: "active", count: 2, period: 1400 });
     if (!m.server) {
-      p.pill({ key: "start-p", at: [160, 124, 114], dx: 60, dy: -40, anchor: "start", text: ["You press Enter:", "the model runs right here"], tone: "active", fs: 13, sig: "sp-lap" });
-      p.flow({ path: [[80, 124, 60], [80, 200, 16], [40, 320, 34]], tone: "pass", count: 2, period: 2200 });
+      p.pill({ key: "start-p", at: [lx + 160, ly, 56], dx: 60, dy: -40, anchor: "start", text: ["You press Enter:", "the model runs right here"], tone: "active", fs: 13, sig: "sp-lap" });
+      p.flow({ path: [screen, [lx + 80, ly + 80, 20], [ux + 20, uy, 40]], tone: "pass", count: 2, period: 2200 });
       return;
     }
-    p.block({ key: "cloud", x: 240, y: 120, z: 0, w: 80, d: 80, h: 36, tone: "ghost", icon: "cloud", sig: "cloud1" });
-    p.caption({ key: "cloud-cap", at: [280, 160, 70], text: "internet", fs: 13, sig: "cloudcap" });
-    p.block({ key: "server", x: 400, y: 40, z: 0, w: 120, d: 120, h: 120, tone: "ink", icon: "server", label: [m.short], fs: 14, link: 2, sig: "srv" + c.machine });
-    const req = [[80, 124, 70], [280, 160, 46], [460, 100, 130]];
-    const back = [[460, 100, 130], [280, 160, 46], [80, 124, 70]];
+    const [cx, cy] = L.cloud, [sx, sy] = L.srv;
+    p.sprite({ key: "cloud", kind: "cloud", x: cx, y: cy, z: 0, w: 120, d: 80, h: 40, tone: "ghost", label: "internet", fs: 13, sig: "cloud1" });
+    p.sprite({ key: "server", kind: "server", x: sx, y: sy, z: 0, w: 120, d: 120, h: 88, tone: "ink", state: "busy", label: m.short, fs: 13, link: 2, sig: "srv" + c.machine });
+    const req = [screen, [cx + 60, cy + 40, 46], [sx + 60, sy + 60, 96]];
     p.wire({ key: "net1", path: req, state: "flow", sig: "net1" });
     p.flow({ path: req, tone: "active", count: 3, period: 2200 });
-    p.flow({ path: back, tone: "pass", count: 3, period: 2200 });
-    p.pill({ key: "start-p", at: [460, 100, 120], dx: 40, dy: -70, anchor: "start", text: ["Your request flies", "to an AI server"], tone: "active", fs: 13, sig: "sp-" + c.machine });
+    p.flow({ path: [...req].reverse(), tone: "pass", count: 3, period: 2200 });
+    p.pill({ key: "start-p", at: [sx + 60, sy + 60, 96], dx: 40, dy: -70, anchor: "start", text: ["Your request flies", "to an AI server"], tone: "active", fs: 13, sig: "sp-" + c.machine });
   }
 
   /* ------------------------------------------------------------------ the open machine (steps 2-9) */
@@ -127,18 +131,19 @@
   function drawMachine(p, c, show, focus) {
     const m = mOf(c), cb = cpuBox(c), all = focus === "all";
     const linkTo = (n) => (all || focus === "bottle" ? n : undefined);
-    // Phones grow the board with the parts (the drawing always fits everything on a phone, so a
-    // full board would hide the close-up); wider screens keep the full board and move the camera.
-    const bd = p.narrow ? NARROW_BOARD[c.step] : [0, 0, 600, 440];
+    // The board grows with the parts: a full board under a close-up camera would run off the
+    // canvas and under the legend and cards.
+    const bd = NARROW_BOARD[c.step]; // the board grows with the parts at every width
     p.block({ key: "board", x: bd[0], y: bd[1], z: 0, w: bd[2], d: bd[3], h: Z, tone: "base", sig: "board" + c.machine + bd.join(",") });
 
-    // CPU: package, four cores (schematic) and a cache strip.
+    // CPU: one chip per socket. Its own step opens the lid: four cores (schematic) and a cache strip.
+    const open = focus === "cpu";
     cb.list.forEach((b, i) => {
-      p.block({ key: "cpu" + i, x: b.x, y: b.y, z: Z, w: b.w, d: b.d, h: CPU_H, tone: "ink", label: "CPU", fs: 13, link: focus === "cpu" ? undefined : 2, sig: "cpu" + c.machine + i });
+      p.sprite({ key: "cpu" + i, kind: "chip", x: b.x, y: b.y, z: Z, w: b.w, d: b.d, h: CPU_H, tone: "ink", state: open || focus === "os" || all ? "busy" : "idle", top: open ? undefined : "CPU", fs: 13, link: open ? undefined : 2, sig: "cpu" + c.machine + i + open });
+      if (!open) return;
       const cw = (b.w - 24) / 2, cd = (b.d - 44) / 2;
       for (let k = 0; k < 4; k += 1) {
-        const hot = focus === "cpu" || focus === "os" || all;
-        p.block({ key: `core${i}-${k}`, x: b.x + 8 + (k % 2) * (cw + 8), y: b.y + 8 + Math.floor(k / 2) * (cd + 6), z: Z + CPU_H, w: cw, d: cd, h: hot ? 12 : 8, tone: hot && (k === 0 || focus === "os" || all) ? "active" : "work", sig: "core" + hot + focus });
+        p.block({ key: `core${i}-${k}`, x: b.x + 8 + (k % 2) * (cw + 8), y: b.y + 8 + Math.floor(k / 2) * (cd + 6), z: Z + CPU_H, w: cw, d: cd, h: 12, tone: k === 0 ? "active" : "work", sig: "core" + focus });
       }
       p.block({ key: "cache" + i, x: b.x + 8, y: b.y + b.d - 28, z: Z + CPU_H, w: b.w - 16, d: 20, h: 6, tone: "kv", sig: "cache" + c.machine });
     });
@@ -147,10 +152,10 @@
     if (show.ram) {
       const hot = focus === "ram" || focus === "ssd";
       if (m.server) {
-        for (let i = 0; i < 6; i += 1) p.block({ key: "dimm" + i, x: 180, y: 24 + i * 16, z: Z, w: 200, d: 8, h: 40, tone: "kv", sig: "dimm" + c.machine + hot });
+        for (let i = 0; i < 6; i += 1) p.sprite({ key: "dimm" + i, kind: "dimm", x: 180, y: 24 + i * 16, z: Z, w: 200, d: 8, h: 40, tone: "kv", state: hot ? "busy" : "idle", sig: "dimm" + c.machine + hot });
       } else {
-        p.block({ key: "dimm0", x: 200, y: 30, z: Z, w: 160, d: 44, h: 8, tone: "kv", top: p.compact ? undefined : "DDR5", fs: 12, sig: "sodimm0" });
-        p.block({ key: "dimm1", x: 200, y: 90, z: Z, w: 160, d: 44, h: 8, tone: "kv", sig: "sodimm1" });
+        p.sprite({ key: "dimm0", kind: "dimm", x: 200, y: 30, z: Z, w: 160, d: 44, h: 8, tone: "kv", state: hot ? "busy" : "idle", top: p.compact ? undefined : "DDR5", fs: 12, sig: "sodimm0" + hot });
+        p.sprite({ key: "dimm1", kind: "dimm", x: 200, y: 90, z: Z, w: 160, d: 44, h: 8, tone: "kv", state: hot ? "busy" : "idle", sig: "sodimm1" + hot });
       }
       const xs = m.server ? [220, 260, 300, 340] : [250, 310];
       xs.forEach((x, i) => p.wire({ key: "ch" + i, path: [[x, cb.y0, Z + 2], [x, ramFront(c), Z + 2]], state: hot ? "kv" : "idle", sig: "ch" + hot + c.machine }));
@@ -160,29 +165,29 @@
     if (show.ssd) {
       const hot = focus === "ssd";
       if (m.server) {
-        for (let i = 0; i < 4; i += 1) p.block({ key: "ssd" + i, x: 196 + i * 44, y: 320, z: Z, w: 36, d: 90, h: 34, tone: "work", icon: "disk", link: linkTo(4), sig: "ssd" + c.machine + hot });
+        for (let i = 0; i < 4; i += 1) p.sprite({ key: "ssd" + i, kind: "nvme", x: 196 + i * 44, y: 320, z: Z, w: 36, d: 90, h: 12, tone: "work", state: hot ? "busy" : "idle", link: linkTo(4), sig: "ssd" + c.machine + hot });
       } else {
-        p.block({ key: "ssd0", x: 210, y: 340, z: Z, w: 140, d: 36, h: 8, tone: "work", top: p.compact ? undefined : "NVMe SSD", fs: 12, link: linkTo(4), sig: "m2" + hot });
+        p.sprite({ key: "ssd0", kind: "nvme", x: 210, y: 340, z: Z, w: 140, d: 36, h: 8, tone: "work", state: hot ? "busy" : "idle", top: p.compact ? undefined : "NVMe SSD", fs: 12, link: linkTo(4), sig: "m2" + hot });
       }
       p.wire({ key: "pcie-ssd", path: [[280, cb.y1, Z + 2], [280, m.server ? 320 : 340, Z + 2]], state: hot ? "flow" : "idle", sig: "pssd" + hot + c.machine });
     }
 
-    // GPU: a laptop GPU with GDDR chips on the board; 8 server GPUs with HBM stacks on the package.
+    // GPU: a laptop GPU chip with GDDR chips around it; on a server, a baseboard with 8 GPU
+    // packages, each a GPU chip with two HBM stacks beside it.
     if (show.gpu) {
       const hot = focus === "gpu" || focus === "bottle" || all;
       if (m.server) {
-        p.block({ key: "gpu-base", x: 404, y: 8, z: Z, w: 192, d: 288, h: 6, tone: "base", sig: "gbase" + c.machine });
+        p.block({ key: "gpus", x: 404, y: 8, z: Z, w: 192, d: 288, h: 6, tone: "base", sig: "gpus" + c.machine });
         for (let r = 0; r < 4; r += 1) for (let k = 0; k < 2; k += 1) {
           const x = 412 + k * 94, y = 16 + r * 70, n = r * 2 + k;
           const lit = hot && (focus !== "gpu" || n === 4);
-          p.block({ key: "pkg" + n, x, y, z: Z + 6, w: 84, d: 60, h: 6, tone: "base", sig: "pkg" + c.machine });
-          p.block({ key: "die" + n, x: x + 6, y: y + 10, z: Z + 12, w: 40, d: 40, h: 14, tone: lit || focus === "gpu" ? "active" : "weights", label: !p.compact && n === 6 ? "GPU" : undefined, fs: 11, link: focus === "gpu" ? undefined : 5, sig: "die" + c.machine + lit });
-          p.block({ key: "hbm" + n + "a", x: x + 52, y: y + 6, z: Z + 12, w: 26, d: 22, h: 18, tone: "kv", sig: "hbm" + c.machine });
-          p.block({ key: "hbm" + n + "b", x: x + 52, y: y + 32, z: Z + 12, w: 26, d: 22, h: 18, tone: "kv", sig: "hbm" + c.machine });
+          p.block({ key: "pkg" + n, x, y, z: Z + 6, w: 84, d: 60, h: 4, tone: "base", sig: "pkg" + c.machine });
+          p.sprite({ key: "die" + n, kind: "chip", x: x + 4, y: y + 8, z: Z + 10, w: 44, d: 44, h: 14, tone: lit || focus === "gpu" ? "active" : "weights", state: lit ? "busy" : "idle", link: focus === "gpu" ? undefined : 5, sig: "die" + c.machine + lit });
+          p.sprite({ key: "hbm" + n + "a", kind: "hbm", x: x + 52, y: y + 6, z: Z + 10, w: 26, d: 22, h: 20, tone: "kv", state: lit ? "busy" : undefined, sig: "hbm" + c.machine + lit });
+          p.sprite({ key: "hbm" + n + "b", kind: "hbm", x: x + 52, y: y + 32, z: Z + 10, w: 26, d: 22, h: 20, tone: "kv", state: lit ? "busy" : undefined, sig: "hbm" + c.machine + lit });
         }
       } else {
-        p.block({ key: "pkg0", x: 440, y: 80, z: Z, w: 120, d: 120, h: 8, tone: "base", sig: "pkg-lap" });
-        p.block({ key: "die0", x: 470, y: 110, z: Z + 8, w: 60, d: 60, h: 18, tone: "active", label: "GPU", fs: 12, link: focus === "gpu" ? undefined : 5, sig: "die-lap" + hot });
+        p.sprite({ key: "die0", kind: "chip", x: 440, y: 80, z: Z, w: 120, d: 120, h: 18, tone: "active", state: hot ? "busy" : "idle", top: "GPU", fs: 13, link: focus === "gpu" ? undefined : 5, sig: "die-lap" + hot });
         [[408, 96], [408, 136], [408, 176], [452, 208], [492, 208], [532, 208]].forEach(([x, y], i) => p.block({ key: "gddr" + i, x, y, z: Z, w: 24, d: 24, h: 6, tone: "kv", sig: "gddr" }));
       }
       const pcie = m.server ? [[cb.x1, 200, Z + 2], [404, 200, Z + 2]] : [[cb.x1, 190, Z + 2], [440, 190, Z + 2]];
@@ -191,16 +196,13 @@
 
     // NIC and the network outside the box.
     if (show.nic) {
-      p.block({ key: "nic", x: NIC.x, y: NIC.y, z: Z, w: NIC.w, d: NIC.d, h: 18, tone: "pass", label: "NIC", fs: 12, link: linkTo(6), sig: "nic" + c.machine + (focus === "nic") });
+      p.block({ key: "nic", x: NIC.x, y: NIC.y, z: Z, w: NIC.w, d: NIC.d, h: 18, tone: "pass", icon: "net", label: "NIC", fs: 12, link: linkTo(6), sig: "nic" + c.machine + (focus === "nic") });
       p.wire({ key: "pcie-nic", path: [[NIC.x + NIC.w, NIC_MID, Z + 2], [cb.x0, NIC_MID, Z + 2]], state: focus === "nic" || focus === "os" || all ? "flow" : "idle", sig: "pnic" + focus });
     }
     if (show.cloud) {
-      p.block({ key: "cloud", x: CLOUD.x, y: CLOUD.y, z: 0, w: CLOUD.w, d: CLOUD.d, h: 36, tone: "ghost", icon: "cloud", sig: "cloud" + c.machine });
+      p.sprite({ key: "cloud", kind: "cloud", x: CLOUD.x, y: CLOUD.y, z: 0, w: CLOUD.w, d: CLOUD.d, h: 40, tone: "ghost", sig: "cloud" + c.machine });
       p.wire({ key: "cable", path: [[60, NIC_FRONT, Z + 4], [60, 440, Z + 4], [70, 480, 18]], state: show.nic ? "flow" : "idle", sig: "cable" + Boolean(show.nic) + c.machine });
-    }
-    if (show.cloud) {
-      p.person({ key: "you", x: YOU[0], y: YOU[1], tone: "work" });
-      p.caption({ key: "you-cap", at: [YOU[0] + 30, YOU[1] + 30, 0], text: "you", fs: 13, sig: "you" });
+      p.sprite({ key: "you", kind: "person", x: YOU[0], y: YOU[1], tone: "work", label: "you", fs: 13, sig: "you" });
     }
 
     // The operating system: software in RAM, running on the cores, talking to every device.
@@ -281,7 +283,7 @@
     const [gx, gy] = gpuHot(c);
     // Phones list the worksheet under the drawing; its number sits past the board's front corner,
     // clear of the Replay and Pause buttons at the top of the canvas.
-    const bd = p.narrow ? NARROW_BOARD[c.step] : [0, 0, 600, 440];
+    const bd = NARROW_BOARD[c.step]; // the board grows with the parts at every width
     const card = (o) => p.card({ ...o, at: p.compact ? [bd[0] + bd[2] + 20, bd[1] + bd[3] + 20, 0] : undefined });
 
     if (c.step === 1) {
@@ -305,7 +307,7 @@
       request(p, c, false);
       p.wire({ key: "file-w", path: PATH.file(c).slice(0, 2), state: "flow", sig: "filew" });
       p.flow({ path: PATH.file(c), tone: "kv", count: 4, period: 2200 });
-      p.pill({ key: "ssd-p", at: [196, m.server ? 410 : 376, Z + (m.server ? 34 : 8)], dx: -60, dy: 70, anchor: "end", text: m.ssdPill, tone: "work", fs: 13, sig: "ssdp" + c.machine });
+      p.pill({ key: "ssd-p", at: [196, m.server ? 410 : 376, Z + (m.server ? 12 : 8)], dx: -60, dy: 70, anchor: "end", text: m.ssdPill, tone: "work", fs: 13, sig: "ssdp" + c.machine });
       const ramText = { laptop: "16 GB of 96 GB max", nvidia: "140 GB of 2 TB", amd: "140 GB loaded" }[c.machine];
       p.gauge({ key: "ram-g", at: [m.server ? 380 : 360, m.server ? 112 : 134, Z + (m.server ? 40 : 8)], dx: 30, dy: 60, anchor: "start", value: m.modelGB, max: m.ramCapGB ?? 1000, text: ramText, label: "RAM", tone: m.ramCapGB ? "auto" : "pass", sig: "rg" + c.machine });
       card({ key: "card", corner: "tl", title: "Open the model file", rows: [["Model (example)", m.modelB + "B parameters"], ["Bytes per weight (BF16)", "2"], ["File size", m.modelB + "B × 2 B = " + m.modelGB + " GB", true], [c.machine === "nvidia" ? "Data drives" : "Path", c.machine === "nvidia" ? "8 × 3.84 TB NVMe" : "SSD → PCIe → RAM", "work"]], sig: "card3" + c.machine });
@@ -315,7 +317,7 @@
       p.flow({ path: PATH.weights(c), tone: "kv", count: 4, period: 2600 });
       p.pill({ key: "gpu-p", at: gpuAt, dx: 30, dy: 70, anchor: "start", text: m.gpuPill, tone: "active", fs: 13, sig: "gpup" + c.machine });
       p.pill({ key: "pcie-p", at: [(cb.x1 + (m.server ? 404 : 440)) / 2, m.server ? 200 : 190, Z + 2], dx: -120, dy: 120, text: [m.server ? "PCIe 5.0 x16 per GPU" : "PCIe 5.0 (x16 assumed)", "64 GB/s each way"], tone: "dark", fs: 13, sig: "pciep" + c.machine });
-      p.gauge({ key: "gmem-g", at: [gx, gy, Z + 30], dx: 140, dy: -170, anchor: "start", value: m.modelGB, max: m.gmemGB, text: m.modelGB + " of " + m.gmemGB + " GB", label: m.gmem, sig: "gg" + c.machine });
+      p.gauge({ key: "gmem-g", at: [...hbmOf(c)[m.server ? 1 : 0], Z + 30], dx: m.server ? -10 : 140, dy: m.server ? 185 : -170, anchor: m.server ? "end" : "start", value: m.modelGB, max: m.gmemGB, text: m.modelGB + " of " + m.gmemGB + " GB", label: m.gmem, sig: "gg" + c.machine });
       card({ key: "card", corner: "tl", title: "Copy weights to the GPU", rows: [["Weights", m.modelGB + " GB"], ["PCIe 5.0 x16, one way", "64 GB/s"], ["Copy time", m.modelGB + " ÷ 64 ≈ " + copyS(m) + " s", true], ["GPU memory", m.server ? m.gmemGB + " GB per GPU" : "24 GB GDDR7", "kv"]], sig: "card4" + c.machine });
     }
     if (c.step === 5) {
@@ -351,8 +353,8 @@
       request(p, c, true);
       p.flow({ path: PATH.hbm(c, 0), tone: "kv", count: 2, period: 600 });
       p.flow({ path: m.server ? PATH.tokensOut(c) : PATH.tokensLocal(c), tone: "pass", count: 3, period: 3400 });
-      card({ key: "card", corner: "br", title: m.short + " · one line per part", rows: [["CPU", "runs the program"], ["RAM", "holds what is in use", "kv"], ["SSD", "keeps files when off"], ["GPU + " + m.gmem, "does the heavy math", true], ["NIC", "door to the network"], ["OS", "shares it all"]], sig: "card8" + c.machine });
-      p.pill({ key: "rc-p", at: [gx, gy, Z + 30], dx: 60, dy: -150, anchor: "start", text: ["cross PCIe once,", "keep weights here"], tone: "active", fs: 13, sig: "rcp" + c.machine });
+      card({ key: "card", corner: m.server ? "tr" : "br", title: m.short + " · one line per part", rows: [["CPU", "runs the program"], ["RAM", "holds what is in use", "kv"], ["SSD", "keeps files when off"], ["GPU + " + m.gmem, "does the heavy math", true], ["NIC", "door to the network"], ["OS", "shares it all"]], sig: "card8" + c.machine });
+      p.pill({ key: "rc-p", at: [gx, gy, Z + 30], dx: m.server ? 90 : 60, dy: m.server ? 110 : -150, anchor: "start", text: ["cross PCIe once,", "keep weights here"], tone: "active", fs: 13, sig: "rcp" + c.machine });
     }
   }
 
@@ -449,8 +451,8 @@
     id: "machine",
     title: "What is inside a computer",
     goal: "Open one machine and meet its parts: CPU cores and caches, RAM, SSD, GPU with its own memory, network card, and the operating system, and follow one chat request through them.",
-    viewBox: (c) => (c.step === 0 ? (c.machine === "laptop" ? "-470 -190 760 480" : "-470 -190 960 560") : VB[c.step]),
-    compactViewBox: (c) => (c.step === 0 ? (c.machine === "laptop" ? "-400 -170 600 460" : "-420 -170 880 540") : VBC[c.step]),
+    viewBox: (c) => (c.step === 0 ? (c.machine === "laptop" ? "-470 -190 760 480" : "-470 -190 960 620") : VB[c.step]),
+    compactViewBox: (c) => (c.step === 0 ? (c.machine === "laptop" ? "-400 -170 600 460" : "-300 -40 480 640") : VBC[c.step]),
     legend: [["CPU", "#3a3439"], ["Memory · cache, RAM, HBM", "#356283"], ["GPU", "#a84028"], ["Storage", "#a87a25"], ["Network", "#2e7556"]],
     toggles: [{ id: "machine", label: "Machine", options: [["laptop", "Laptop"], ["nvidia", "NVIDIA DGX B200"], ["amd", "AMD MI355X server"]] }],
     steps,
