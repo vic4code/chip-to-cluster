@@ -24,7 +24,7 @@
   const SRC = {
     sparkHw: ["NVIDIA · DGX Spark hardware (GB10, 128 GB LPDDR5x, 273 GB/s, ConnectX-7)", "https://docs.nvidia.com/dgx/dgx-spark/hardware.html"],
     sparkOs: ["NVIDIA · DGX OS for DGX Spark", "https://docs.nvidia.com/dgx/dgx-spark/dgx-os.html"],
-    sparkStore: ["NVIDIA Marketplace · DGX Spark (price, checked 2026-12-07)", "https://marketplace.nvidia.com/en-us/enterprise/personal-ai-supercomputers/dgx-spark/"],
+    sparkStore: ["NVIDIA Marketplace · DGX Spark (list price at marketplace.nvidia.com, checked 2026-12)", "https://marketplace.nvidia.com/en-us/enterprise/personal-ai-supercomputers/dgx-spark/"],
     sparkPrice: ["NVIDIA Developer Forums · 2026-02 price change announcement", "https://forums.developer.nvidia.com/t/2-23-2026-price-change-announcement/361713"],
     spark64: ["NVIDIA blog · DGX Spark 64 GB (2026-10-02)", "https://blogs.nvidia.com/blog/local-ai-dgx-spark-64gb-sync/"],
     sparkPerf: ["NVIDIA Developer blog · DGX Spark performance, prefill and decode table (vendor-reported, 2025-10-24)", "https://developer.nvidia.com/blog/how-nvidia-dgx-sparks-performance-enables-intensive-ai-tasks/"],
@@ -38,6 +38,7 @@
     rubin: ["NVIDIA · Vera Rubin NVL72 (per-GPU and per-rack specifications)", "https://www.nvidia.com/en-us/data-center/vera-rubin-nvl72/"],
     nvQ3: ["NVIDIA · Q3 FY2027 financial results (Vera Rubin shipping, 2026-11-17)", "https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-third-quarter-fiscal-2027"],
     lpx: ["NVIDIA blog · Groq 3 LPX in full production (2026-08-24)", "https://blogs.nvidia.com/blog/vera-rubin-lpx-spectrum-x-nvlink-fusion/"],
+    dynamo16: ["NVIDIA Dynamo · v1.6.0 release notes (LPX on Kubernetes)", "https://github.com/ai-dynamo/dynamo/releases/tag/v1.6.0"],
     mi455x: ["AMD · Instinct MI455X specifications", "https://www.amd.com/en/products/accelerators/instinct/mi400/mi455x.html"],
     mi400: ["AMD · Instinct MI400 series and Helios", "https://www.amd.com/en/products/accelerators/instinct/mi400.html"],
     helios: ["AMD blog · Helios rack-scale launch (2.9 EF dense FP4, 260 TB/s scale-up)", "https://www.amd.com/en/blogs/2026/amd-launches-helios-the-highest-performing-rackscale-ai-infrastructure-solution.html"],
@@ -46,6 +47,7 @@
     next26: ["Google Cloud blog · AI infrastructure at Next '26 (TPU 8t, TPU 8i)", "https://cloud.google.com/blog/products/compute/ai-infrastructure-at-next26"],
     tpu8max: ["Google · TPU 8i Max and 8tx (2026-11-09)", "https://blog.google/innovation-and-ai/infrastructure-and-cloud/global-network/tpu-8i-max-and-8tx/"],
     trn3: ["AWS · EC2 Trn3 UltraServers (Trainium3)", "https://aws.amazon.com/ec2/instance-types/trn3/"],
+    trn3chip: ["AWS Neuron docs · Trainium3 chip (2,517 MXFP8 TFLOPS, 144 GiB, 4.9 TB/s)", "https://awsdocs-neuron.readthedocs-hosted.com/en/latest/about-neuron/arch/neuron-hardware/trainium3.html"],
     trn3sr: ["Amazon · Trainium3SR inference system (2026-12-01)", "https://www.aboutamazon.com/news/aws/aws-trainium3sr-ai-inference-chip"],
     top500: ["TOP500 · November 2026 list", "https://www.top500.org/lists/top500/2026/11/"],
     station: ["NVIDIA · DGX Station (GB300)", "https://www.nvidia.com/en-us/products/workstations/dgx-station/"],
@@ -158,8 +160,8 @@
     {
       name: "Buy?", tag: "Trade-off",
       title: "Good for building and private work, bad for serving crowds",
-      copy: "Price: US$3,999 at launch, US$4,699 from February 2026 (NVIDIA cited tight global memory supply) and US$6,950 for the 4 TB Founders Edition on NVIDIA's store today. A 64 GB DGX Spark with the same GB10 and software, good for about 100B parameters per unit, launched on 2026-10-23 from US$4,999 through OEMs only. Good fits: 70B–200B 4-bit models for development, LoRA and QLoRA fine-tuning, CUDA, NVFP4 or vLLM code that moves unchanged to the data center, data that must stay on site, and MoE agents. Bad fits: high-concurrency serving, fast decode on big dense models, pre-training, and small models (14B or less), where a gaming GPU is usually faster and cheaper.",
-      note: ["Prices change", "Store price checked 2026-12-07; the date of the move to US$6,950 is not confirmed. The small-model comparison is an inference, not a measurement."],
+      copy: "Price: US$3,999 at launch, US$4,699 from February 2026 (NVIDIA cited tight global memory supply) and US$6,950 for the 4 TB Founders Edition (list price at marketplace.nvidia.com, checked 2026-12). A 64 GB DGX Spark with the same GB10 and software, good for about 100B parameters per unit, launched on 2026-10-23 from US$4,999 through OEMs only. Good fits: 70B–200B 4-bit models for development, LoRA and QLoRA fine-tuning, CUDA, NVFP4 or vLLM code that moves unchanged to the data center, data that must stay on site, and MoE agents. Bad fits: high-concurrency serving, fast decode on big dense models, pre-training, and small models (14B or less), where a gaming GPU is usually faster and cheaper.",
+      note: ["Prices change", "List price at marketplace.nvidia.com, checked 2026-12; the date of the move to US$6,950 is not confirmed. The small-model comparison is an inference, not a measurement."],
     },
     {
       name: "Recap", tag: "Recap",
@@ -179,7 +181,7 @@
       case 4: return ["Decode ceiling, batch 1", [["Read per token", r.fits ? gb(m.read) : "does not fit"], ["Bandwidth", "273 GB/s"], ["Ceiling", r.fits ? "≈ " + tok(r.ceiling) + " tok/s" : "—", r.fits ? "kv" : "stop"], ["MoE GPT-OSS-120B", "2.7 GB → ≈ 101"]]];
       case 5: return ["Prefill vs peak", [["Llama 3.1 8B prefill", "10,257 tok/s"], ["× 2 × 8B FLOP", "≈ 164 TFLOP/s"], ["÷ 1 PFLOP sparse", "≈ 16%", "work"], ["÷ ≈ 0.5 PFLOP dense", "≈ 33%"]]];
       case 6: return ["Link arithmetic", [["Inside a unit", "273 GB/s"], ["ConnectX-7 200 GbE", "≈ 25 GB/s", "stop"], ["Units · pooled", r.units + " · " + r.pool + " GB"], [m.name, r.fits ? (r.units > 1 ? "≈ " + gb(m.weights / r.units) + " per unit" : "fits on one") : "does not fit", r.fits ? "pass" : "stop"]]];
-      case 7: return ["Price history", [["Launch", "US$3,999"], ["From 2026-02", "US$4,699"], ["Store, 2026-12-07", "US$6,950", "work"], ["64 GB model (OEM)", "from US$4,999"]]];
+      case 7: return ["Price history", [["Launch", "US$3,999"], ["From 2026-02", "US$4,699"], ["List price, 2026-12", "US$6,950", "work"], ["64 GB model (OEM)", "from US$4,999"]]];
       default: return ["Takeaways", [["Fit", "params × bytes ≤ 128 GB"], ["Decode", "273 ÷ bytes per token", "kv"], ["Prefill", "≈ 16% of sparse peak"], ["Too big", "link units, pipeline"], ["Role", "desk copy of the DC", "pass"]]];
     }
   }
@@ -411,10 +413,10 @@
     aws: {
       short: "AWS Trainium", system: "Trn3 UltraServer", tag: "UltraServer", kind: "rack", chip: "Trainium3", chips: "up to 144 Trainium3 chips",
       hbm: 144, hbmText: "144 GB HBM3e · 4.9 TB/s", rackMem: "20.7 TB HBM3e · 706 TB/s",
-      compute: "362 PF FP8 (sparsity unstated)", computeNote: "2.52 PF FP8 per chip, 362 PF per UltraServer; AWS does not say dense or sparse",
+      compute: "362 PF FP8 (sparsity unstated)", computeNote: "2.52 PF MXFP8 per chip (AWS Neuron docs: 2,517 TFLOPS), 362 PF per UltraServer; AWS does not say dense or sparse",
       up: "2 TB/s per chip · up to 144", fabric: "NeuronLink-v4", switchName: "NeuronSwitch",
       status: "Trn3 GA; Trainium4 planned for 2027",
-      key: ["20.7 TB · 706 TB/s", "144 GB · 4.9 TB/s", "2.52 PF FP8 per chip", "2 TB/s per chip", "SRAM chip + Trainium3"],
+      key: ["20.7 TB · 706 TB/s", "144 GB · 4.9 TB/s", "2.52 PF MXFP8 per chip", "2 TB/s per chip", "SRAM chip + Trainium3"],
       prefill: "Trainium3", decode: "Trainium3SR", decodeLabel: ["Trainium", "3SR"], decodeWhat: "Trn3 + SRAM-based chip", decodeStatus: "preview, 2026-12-01",
     },
   };
@@ -449,7 +451,7 @@
       name: "HBM", tag: "Memory",
       title: "HBM per chip sets how big a model shard and KV cache can be",
       copy: (c) => `Each accelerator sits next to stacks of high-bandwidth memory. In 2026 per-chip capacity ranges from 144 GB (Trainium3, HBM3e) to 432 GB (MI455X, HBM4), and HBM4 pushes per-chip bandwidth to 19.2 TB/s (Rubin) and 23.3 TB/s (MI455X). ${HW[c.vendor].chip}: ${HW[c.vendor].hbmText}. Capacity decides how many GPUs one model needs; bandwidth decides how fast each decode step can read weights and KV cache.`,
-      note: ["Schematic package", "The drawing shows a die with HBM stacks around it, not the real stack count (MI455X lists 12 stacks). Ironwood's per-chip HBM is not in our sources, so the Google row uses TPU 8i."],
+      note: ["Schematic package", "The drawing shows a die with HBM stacks around it, not the real stack count (MI455X lists 12 stacks). Ironwood's per-chip HBM is not in our sources, so the Google row uses TPU 8i. AMD's MI455X page compares against \"Vera Rubin 288GB · 22.0 TB/s\", while NVIDIA's own page lists 19.2 TB/s; this lesson uses NVIDIA's figure for NVIDIA's part."],
     },
     {
       name: "FLOPS", tag: "Read the label",
@@ -688,7 +690,7 @@
         why: "Different precision (FP64 vs FP4) and measured vs peak. LineShine uses 304-core LX2 CPUs, no GPUs.",
       },
     ],
-    sources: [SRC.gb300, SRC.rubin, SRC.nvQ3, SRC.lpx, SRC.mi455x, SRC.mi400, SRC.helios, SRC.amdQ3, SRC.tpu, SRC.next26, SRC.tpu8max, SRC.trn3, SRC.trn3sr, SRC.top500, SRC.station, SRC.mac, SRC.strix, SRC.sparkHw],
+    sources: [SRC.gb300, SRC.rubin, SRC.nvQ3, SRC.lpx, SRC.dynamo16, SRC.mi455x, SRC.mi400, SRC.helios, SRC.amdQ3, SRC.tpu, SRC.next26, SRC.tpu8max, SRC.trn3, SRC.trn3chip, SRC.trn3sr, SRC.top500, SRC.station, SRC.mac, SRC.strix, SRC.sparkHw],
   };
 
   /* ================================================================== Rust in the serving path */
@@ -803,7 +805,7 @@
   }
 
   const RPOS = {
-    wide: { person: [-460, 110], fe: [-250, 60], router: [10, 30], gpu: [270, 60], gpus: [[300, -80], [320, 100]], stages: [[-320, 240], [-160, 240], [0, 240], [160, 240], [320, 240]], disk: [470, 180], lanes: [-500, -200], laneW: 300, tokio: [-200, 210], wheel: [-330, -120], crowd: [[-470, 40], [-470, 140], [-420, 220]] },
+    wide: { person: [-460, 110], fe: [-250, 60], router: [10, 30], gpu: [270, 60], gpus: [[300, -80], [320, 100]], stages: [[-320, 240], [-160, 240], [0, 240], [160, 240], [330, 290]], disk: [470, 180], lanes: [-500, -200], laneW: 300, tokio: [-200, 210], wheel: [-330, -120], crowd: [[-470, 40], [-470, 140], [-420, 220]] },
     narrow: { person: [-190, -130], fe: [30, -110], router: [0, 90], gpu: [40, 120], gpus: [[-110, 240], [130, 240]], stages: [[-170, 380], [0, 380], [170, 380], [-90, 480], [90, 480]], disk: [180, 30], lanes: [-250, 560], laneW: 300, tokio: [-250, 400], wheel: [-40, 480], crowd: [[-200, -200], [-230, -110], [-160, -60]] },
   };
 

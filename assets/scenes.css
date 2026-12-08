@@ -255,6 +255,11 @@
 .sa-sprite .sa-heat { stroke: #e0552f; stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .sa-sprite .sa-plate { fill: #fffaf2; fill-opacity: .94; stroke: #2d2a3e; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
 .sa-block.sa-sprite > .sa-face-text, .sa-block.sa-sprite > .sa-face-text.on-top { fill: #2c282a !important; }
+/* A label a wire crosses is redrawn above the wire on a name plate (liftCrossedLabels). */
+.sa-lift { pointer-events: none; }
+.sa-lift > .sa-plate { fill: #fffaf2; fill-opacity: .94; stroke: #2d2a3e; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.sa-lift > .sa-face-text, .sa-lift > .sa-face-text.on-top { fill: #2c282a !important; }
+.sa-lift[data-dim="true"] { opacity: .36; }
 .sa-sprite[data-tone="ghost"] .sa-art { opacity: .5; }
 .sa-sprite[data-tone="ghost"] .sa-art .sa-ink { stroke-dasharray: 4 3; }
 .sa-sprite[data-tone="glass"] .sa-art { opacity: .55; }

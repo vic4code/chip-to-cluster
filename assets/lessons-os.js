@@ -107,7 +107,7 @@
     // Mode bands first, so everything else is drawn above them.
     p.caption({ key: "lbl-user", at: [band.u1 + 8, band.user], text: "User mode", anchor: "start", fs: 14, tone: "strong" });
     if (showKernel) {
-      p.area({ key: "kband", u1: band.u1, v1: band.v1, u2: band.u2, v2: band.v2, label: "Kernel mode", sig: "kband" });
+      p.area({ key: "kband", u1: band.u1, v1: band.v1, u2: band.u2, v2: band.v2, label: "Kernel mode", labelEnd: !p.narrow, sig: "kband" });
       p.line([...S.iso(band.u1, band.v1), 0], [...S.iso(band.u2, band.v1), 0], { key: "kline", sig: "kline" + (step === 1) });
       p.caption({ key: "lbl-hw", at: [band.u1 + 8, p.narrow ? band.v2 + 22 : 255], text: "Hardware", anchor: "start", fs: 14, tone: "strong" });
     }

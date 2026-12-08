@@ -85,7 +85,7 @@
         p.wire({ key: "hbm-w1", path: [[280, 156, 64], [260, 140, 64]], state: "kv", width: "wide" });
       }
       // Host thread lane, beside the framework shelf.
-      p.pill({ key: "host", at: [340, 25, 410], dx: 40, dy: -30, anchor: "start", text: ["Host thread", hostState[c.step]], tone: c.step === 4 ? "active" : "dark", fs: 13 });
+      p.pill({ key: "host", at: [340, 25, 410], dx: 70, dy: -70, anchor: "start", text: ["Host thread", hostState[c.step]], tone: c.step === 4 ? "active" : "dark", fs: 13 });
       if (c.step === 4) {
         p.wire({ key: "event", path: [[330, 200, 90], [330, 200, 380]], state: "soft" });
         p.pill({ key: "event-pill", at: [330, 200, 220], dx: 36, dy: 0, anchor: "start", text: ["completion", "event"], tone: "pass", fs: 12 });

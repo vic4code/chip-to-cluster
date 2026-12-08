@@ -83,10 +83,10 @@
       name: "SGLang 1.0", short: "SGLang", router: "sgl-router", routerNote: "sgl-router, a lean Rust router that replaced sgl-model-gateway in SGLang 1.0",
       front: "HTTP server", frontNote: "SGLang's HTTP server applies the chat template and tokenizes; a Rust HTTP frontend is experimental. SGLang 1.0 is about API stability: old flags now fail at startup and print the new name.",
       sched: "SGLang's scheduler also forms a new batch every step and can mix prefill chunks with decodes; in 1.0, settings that used to be silently ignored are rejected.",
-      kv: "radix tree of KV pages", kvNote: "SGLang 1.0 keeps KV in a radix tree; the default UnifiedRadixTree manages full attention, sliding-window and Mamba-style state in one tree.",
+      kv: "radix tree of KV pages", kvNote: "SGLang 1.0 keeps KV in a radix tree; its UnifiedRadixTree can manage full attention, sliding-window and Mamba-style state in one tree.",
       prefix: "RadixAttention", prefixNote: "RadixAttention walks the radix tree to find the longest cached prefix; since 0.5.21 that prefix-cache core is written in Rust by default.",
       decode: "SGLang 1.0 promises no feature removal without a deprecation first during 1.x; admin APIs now need --admin-api-key.",
-      trace: ["python -m sglang.launch_server --model meta-llama/Llama-3.1-8B-Instruct", "sgl_router.route(req, policy='cache_aware')", "tokens = tokenizer.apply_chat_template(messages)", "--attn-dp-size 1  # 1.0 name for --enable-dp-attention", "--chunked-prefill-size 2048", "tree = UnifiedRadixTree()  # default in 1.0", "node = tree.match_prefix(tokens)  # RadixAttention", "for chunk in stream: yield chunk  # SSE"],
+      trace: ["python -m sglang.launch_server --model meta-llama/Llama-3.1-8B-Instruct", "sgl_router.route(req, policy='cache_aware')", "tokens = tokenizer.apply_chat_template(messages)", "--attn-dp-size 1  # 1.0 name for --enable-dp-attention", "--chunked-prefill-size 2048", "tree = UnifiedRadixTree()", "node = tree.match_prefix(tokens)  # RadixAttention", "for chunk in stream: yield chunk  # SSE"],
     },
     trtllm: {
       name: "TensorRT-LLM 1.3", short: "TRT-LLM", router: "Dynamo router", routerNote: "a router in front of the engines, such as NVIDIA Dynamo's Rust KV-aware router, a common pairing for TensorRT-LLM",
@@ -254,8 +254,8 @@
 
     // Gauges: GPU busy always; prefix hit once the cache exists.
     const nar = p.narrow;
-    p.gauge({ key: "g-busy", at: topOf(G.gpu, 4), dx: nar ? 60 : 170, dy: nar ? -110 : 150, label: "GPU busy", value: m.busy, text: m.busy + " %", sig: sig("gb") + m.busy });
-    if (s >= 6) p.gauge({ key: "g-hit", at: topOf(G.kv, 14), dx: nar ? 0 : -150, dy: nar ? 90 : 80, label: "Prefix hit", value: Math.round(m.hit * 100), text: Math.round(m.hit * 100) + " %", tone: "pass", sig: sig("gh") });
+    p.gauge({ key: "g-busy", at: topOf(G.gpu, 4), dx: nar ? 60 : 190, dy: nar ? -110 : 175, label: "GPU busy", value: m.busy, text: m.busy + " %", sig: sig("gb") + m.busy });
+    if (s >= 6) p.gauge({ key: "g-hit", at: topOf(G.kv, 14), dx: nar ? 0 : 40, dy: nar ? 90 : 130, anchor: nar ? "middle" : "start", label: "Prefix hit", value: Math.round(m.hit * 100), text: Math.round(m.hit * 100) + " %", tone: "pass", sig: sig("gh") });
 
     // One callout per step.
     const callout = {
@@ -811,7 +811,9 @@
       6: ["MLPerf: allowed for R1", "pass"],
       7: ["≈ " + x1(m.perPass) + " tokens per read", "pass"],
     }[s];
-    p.pill({ key: "p-step", at: stripTop, dx: nar ? 0 : -60, dy: nar ? 80 : 90, text: pill[0], tone: pill[1], fs: 13, sig: sig("pill") });
+    // The callout points at the strip's far end, so its leader stays clear of the "Tokens" label.
+    const stripEnd = [G.strip.x + G.strip.w - 24, G.strip.y + G.strip.d / 2, G.strip.h + 8];
+    p.pill({ key: "p-step", at: nar ? stripTop : stripEnd, dx: nar ? 0 : 20, dy: nar ? 80 : 100, text: pill[0], tone: pill[1], fs: 13, sig: sig("pill") });
 
     const [title, rows] = sdSheet(c, m);
     p.card({ key: "sheet", title, rows, corner: "tr", sig: sig("sheet") });

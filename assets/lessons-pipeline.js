@@ -266,8 +266,9 @@
     if (dual) p.sprite({ key: "data1", kind: "database", x: 320, y: -160, z: 0, w: 80, d: 80, h: 28, tone: "work", label: "Batch", fs: 13, sig: "d1" });
     for (let r = 0; r < PP; r += 1) {
       const stageName = dual ? "S" + r + " + S" + (PP - 1 - r) : inter ? "S" + r + " + S" + (r + PP) : "Stage " + r;
-      // Each pipeline stage runs on a real GPU: a GPU board sprite, named by an upright pill.
-      p.sprite({ key: "gpu" + r, kind: "gpu-board", ...GPU(r), z: 0, h: 44, tone: recap ? "pass" : "ink", state: "busy", label: dual || inter ? stageName : "GPU " + r, fs: 13, sig: "g" + stageName + recap });
+      // Each pipeline stage runs on one GPU: a single GPU package, named by an upright pill with
+      // both the GPU number and its stage(s) (phones keep one line).
+      p.sprite({ key: "gpu" + r, kind: "chip", ...GPU(r), z: 0, h: 44, tone: recap ? "pass" : "ink", state: "busy", label: p.compact ? (dual || inter ? stageName : "GPU " + r) : ["GPU " + r, stageName], fs: 13, sig: "g" + stageName + recap });
       // Stored activations pile up on the GPU (from step 3 on): one slab per micro-batch held.
       // Short stacks carry no count: the label would sit on the GPU's own face label.
       if (step >= 2) {

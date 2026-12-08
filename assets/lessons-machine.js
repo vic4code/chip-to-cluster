@@ -152,7 +152,7 @@
     if (show.ram) {
       const hot = focus === "ram" || focus === "ssd";
       if (m.server) {
-        for (let i = 0; i < 4; i += 1) p.sprite({ key: "dimm" + i, kind: "dimm", x: 180, y: 24 + i * 24, z: Z, w: 200, d: 16, h: 40, tone: "kv", state: hot ? "busy" : "idle", sig: "dimm" + c.machine + hot });
+        for (let i = 0; i < 6; i += 1) p.sprite({ key: "dimm" + i, kind: "dimm", x: 180, y: 24 + i * 16, z: Z, w: 200, d: 8, h: 40, tone: "kv", state: hot ? "busy" : "idle", sig: "dimm" + c.machine + hot });
       } else {
         p.sprite({ key: "dimm0", kind: "dimm", x: 200, y: 30, z: Z, w: 160, d: 44, h: 8, tone: "kv", state: hot ? "busy" : "idle", top: p.compact ? undefined : "DDR5", fs: 12, sig: "sodimm0" + hot });
         p.sprite({ key: "dimm1", kind: "dimm", x: 200, y: 90, z: Z, w: 160, d: 44, h: 8, tone: "kv", state: hot ? "busy" : "idle", sig: "sodimm1" + hot });
@@ -172,11 +172,20 @@
       p.wire({ key: "pcie-ssd", path: [[280, cb.y1, Z + 2], [280, m.server ? 320 : 340, Z + 2]], state: hot ? "flow" : "idle", sig: "pssd" + hot + c.machine });
     }
 
-    // GPU: a laptop GPU chip with GDDR chips around it; on a server, one 8-GPU baseboard.
+    // GPU: a laptop GPU chip with GDDR chips around it; on a server, a baseboard with 8 GPU
+    // packages, each a GPU chip with two HBM stacks beside it.
     if (show.gpu) {
       const hot = focus === "gpu" || focus === "bottle" || all;
       if (m.server) {
-        p.sprite({ key: "gpus", kind: "gpu-board", x: 404, y: 8, z: Z, w: 192, d: 288, h: 30, tone: hot ? "active" : "weights", state: hot ? "busy" : "idle", label: p.compact ? undefined : "8 GPUs", labelAt: "face", fs: 12, link: focus === "gpu" ? undefined : 5, sig: "gpus" + c.machine + hot });
+        p.block({ key: "gpus", x: 404, y: 8, z: Z, w: 192, d: 288, h: 6, tone: "base", sig: "gpus" + c.machine });
+        for (let r = 0; r < 4; r += 1) for (let k = 0; k < 2; k += 1) {
+          const x = 412 + k * 94, y = 16 + r * 70, n = r * 2 + k;
+          const lit = hot && (focus !== "gpu" || n === 4);
+          p.block({ key: "pkg" + n, x, y, z: Z + 6, w: 84, d: 60, h: 4, tone: "base", sig: "pkg" + c.machine });
+          p.sprite({ key: "die" + n, kind: "chip", x: x + 4, y: y + 8, z: Z + 10, w: 44, d: 44, h: 14, tone: lit || focus === "gpu" ? "active" : "weights", state: lit ? "busy" : "idle", link: focus === "gpu" ? undefined : 5, sig: "die" + c.machine + lit });
+          p.sprite({ key: "hbm" + n + "a", kind: "hbm", x: x + 52, y: y + 6, z: Z + 10, w: 26, d: 22, h: 20, tone: "kv", state: lit ? "busy" : undefined, sig: "hbm" + c.machine + lit });
+          p.sprite({ key: "hbm" + n + "b", kind: "hbm", x: x + 52, y: y + 32, z: Z + 10, w: 26, d: 22, h: 20, tone: "kv", state: lit ? "busy" : undefined, sig: "hbm" + c.machine + lit });
+        }
       } else {
         p.sprite({ key: "die0", kind: "chip", x: 440, y: 80, z: Z, w: 120, d: 120, h: 18, tone: "active", state: hot ? "busy" : "idle", top: "GPU", fs: 13, link: focus === "gpu" ? undefined : 5, sig: "die-lap" + hot });
         [[408, 96], [408, 136], [408, 176], [452, 208], [492, 208], [532, 208]].forEach(([x, y], i) => p.block({ key: "gddr" + i, x, y, z: Z, w: 24, d: 24, h: 6, tone: "kv", sig: "gddr" }));
@@ -308,7 +317,7 @@
       p.flow({ path: PATH.weights(c), tone: "kv", count: 4, period: 2600 });
       p.pill({ key: "gpu-p", at: gpuAt, dx: 30, dy: 70, anchor: "start", text: m.gpuPill, tone: "active", fs: 13, sig: "gpup" + c.machine });
       p.pill({ key: "pcie-p", at: [(cb.x1 + (m.server ? 404 : 440)) / 2, m.server ? 200 : 190, Z + 2], dx: -120, dy: 120, text: [m.server ? "PCIe 5.0 x16 per GPU" : "PCIe 5.0 (x16 assumed)", "64 GB/s each way"], tone: "dark", fs: 13, sig: "pciep" + c.machine });
-      p.gauge({ key: "gmem-g", at: [gx, gy, Z + 30], dx: 140, dy: -170, anchor: "start", value: m.modelGB, max: m.gmemGB, text: m.modelGB + " of " + m.gmemGB + " GB", label: m.gmem, sig: "gg" + c.machine });
+      p.gauge({ key: "gmem-g", at: [...hbmOf(c)[m.server ? 1 : 0], Z + 30], dx: m.server ? -10 : 140, dy: m.server ? 185 : -170, anchor: m.server ? "end" : "start", value: m.modelGB, max: m.gmemGB, text: m.modelGB + " of " + m.gmemGB + " GB", label: m.gmem, sig: "gg" + c.machine });
       card({ key: "card", corner: "tl", title: "Copy weights to the GPU", rows: [["Weights", m.modelGB + " GB"], ["PCIe 5.0 x16, one way", "64 GB/s"], ["Copy time", m.modelGB + " ÷ 64 ≈ " + copyS(m) + " s", true], ["GPU memory", m.server ? m.gmemGB + " GB per GPU" : "24 GB GDDR7", "kv"]], sig: "card4" + c.machine });
     }
     if (c.step === 5) {

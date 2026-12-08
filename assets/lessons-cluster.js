@@ -193,7 +193,7 @@
       const [lx, ly] = origin(p, "left", kind), [rx, ry] = origin(p, "right", kind);
       const front = kind === "rack" ? [60, 160] : [200, 320];
       p.pill({ key: "name-l", at: [lx + front[0], ly + front[1], 10], dx: -40, dy: 60, text: [v.left.name, v.left.hbm], tone: "dark", fs: 12, sig: "nl" + c.step });
-      p.pill({ key: "name-r", at: [rx + front[0], ry + front[1], 10], dx: 40, dy: 60, text: [v.right.name, v.right.hbm], tone: "kv", fs: 12, sig: "nr" + c.step });
+      p.pill({ key: "name-r", at: [rx + front[0], ry + front[1], 10], dx: 40, dy: p.narrow ? 60 : 78, text: [v.right.name, v.right.hbm], tone: "kv", fs: 12, sig: "nr" + c.step });
     },
     readouts(c) {
       const v = pkg[c.step];
@@ -234,16 +234,35 @@
   // Each entry is [x, y, w, d] on the 40-unit floor grid. The operator ("you" with a laptop) logs in
   // to the login node; the three GPU nodes hang off one leaf switch.
   const SLURM_WIDE = { you: [-80, 440, 40, 40], laptop: [-40, 360, 80, 40], login: [0, 200, 80, 80], ctld: [0, 0, 80, 80], fs: [200, 400, 80, 80], leaf: [240, 40, 280, 40], A: [200, 160, 120, 120], B: [440, 160, 120, 120], C: [680, 160, 120, 120] };
-  const SLURM_TALL = { you: [-200, 120, 40, 40], laptop: [-200, 40, 80, 40], login: [-160, -80, 80, 80], ctld: [-80, -240, 80, 80], fs: [200, 440, 80, 80], leaf: [0, 40, 240, 40], A: [0, 160, 80, 80], B: [160, 160, 80, 80], C: [320, 160, 80, 80] };
+  const SLURM_TALL = { you: [-200, 120, 40, 40], laptop: [-200, 40, 80, 40], login: [-160, -80, 80, 80], ctld: [-80, -240, 80, 80], fs: [200, 440, 80, 80], leaf: [40, 40, 200, 40], A: [0, 160, 80, 80], B: [160, 160, 80, 80], C: [320, 160, 80, 80] };
   const mid = ([x, y, w, d], z = 0) => [x + w / 2, y + d / 2, z];
-  // Where a node's cable leaves it, and where that cable meets the leaf switch.
-  // Cables run on the floor from the back of each node to the leaf switch along the grid.
+  // Each GPU node is a server with its 8 GPUs and its NIC on top: the NIC along the back edge
+  // (toward the leaf switch), the GPUs in two rows of four in front of it.
+  const NODE_H = 56;
+  const slurmParts = (F, id) => {
+    const [nx, ny, nw] = F[id];
+    const big = nw >= 120;
+    const nic = big ? { x: nx + 20, y: ny + 8, w: 80, d: 28 } : { x: nx + 12, y: ny + 6, w: 56, d: 20 };
+    const gpus = [];
+    for (let g = 0; g < 8; g += 1) {
+      const k = g % 4, r = Math.floor(g / 4);
+      gpus.push(big ? { x: nx + 8 + k * 27, y: ny + 44 + r * 36, w: 24, d: 30 } : { x: nx + 6 + k * 17, y: ny + 32 + r * 22, w: 15, d: 18 });
+    }
+    return { nic, gpus };
+  };
+  // Where a node's cable leaves its NIC, and where that cable meets the leaf switch.
   const slurmCable = (F, id) => {
-    const [nx, ny, nw] = F[id], [lx, ly, lw, ld] = F.leaf;
-    const x = nx + nw / 2, back = id === "C" && ny > ly + ld ? ny : ny;
-    if (x >= lx && x <= lx + lw) return [[x, back, 12], [x, ly + ld, 12]];
+    const { nic } = slurmParts(F, id), [lx, ly, lw, ld] = F.leaf;
+    const x = nic.x + nic.w / 2, from = [x, nic.y + nic.d / 2, NODE_H + 10];
+    if (x >= lx && x <= lx + lw) return [from, [x, ly + ld, 22]];
     const side = x < lx ? lx : lx + lw;
-    return [[x, back, 12], [x, ly + ld / 2, 12], [side, ly + ld / 2, 12]];
+    return [from, [x, ly + ld / 2, 22], [side, ly + ld / 2, 22]];
+  };
+  // The scheduler's control link to node A runs on the floor around the other objects.
+  const slurmCtl = (F) => {
+    const [cx, cy, cw, cd] = F.ctld, [ax, ay, , ad] = F.A;
+    const lane = ax - 40, am = ay + ad / 2;
+    return [[cx + cw / 2, cy + cd, 12], [cx + cw / 2, cy + cd + 40, 12], [lane, cy + cd + 40, 12], [lane, am, 12], [ax, am, 12]];
   };
 
   function drawCluster(p, c) {
@@ -266,10 +285,22 @@
       const busy = live && (spare || c.step >= 2);
       const tone = failed ? "stop" : busy ? "active" : live ? "pass" : "base";
       const state = failed ? "off" : busy ? "busy" : "idle";
-      p.sprite({ key: "node" + id, kind: "server", ...at(id), h: 56, tone, state, label: spare ? "Spare C" : "Node " + id, top: p.compact ? undefined : "8 GPUs", fs: 13, sig: "n" + id + tone + state });
-      p.wire({ key: "up" + id, path: slurmCable(F, id), state: c.step === 3 && !spare ? "flow" : "idle", width: "wide", sig: "up" + id + (c.step === 3) });
+      p.sprite({ key: "node" + id, kind: "server", ...at(id), h: NODE_H, tone, state, label: spare ? "Spare C" : "Node " + id, fs: 13, sig: "n" + id + tone + state });
+      // Its 8 GPUs (one rank each once srun starts) and its NIC.
+      const { nic, gpus } = slurmParts(F, id);
+      const comm = c.step === 3 && !spare;
+      p.sprite({ key: "nic" + id, kind: "switch", ...nic, z: NODE_H, h: 10, tone: comm ? "pass" : "base", state: comm ? "busy" : failed ? "off" : "idle", top: p.narrow ? undefined : "NIC", fs: 11, sig: "nic" + id + comm + failed });
+      const gTone = failed ? "stop" : busy ? "active" : live ? "pass" : "base";
+      const gState = failed ? "off" : busy ? "busy" : "idle";
+      gpus.forEach((g, i) => p.sprite({ key: "g" + id + i, kind: "chip", ...g, z: NODE_H, h: 8, tone: gTone, state: gState, sig: "g" + id + i + gTone + gState }));
+      // Communicate: inside the node the ranks talk over NVLink / Infinity Fabric, a ring through the 8 GPUs.
+      if (comm) {
+        const ring = [0, 1, 2, 3, 7, 6, 5, 4, 0].map((i) => [gpus[i].x + gpus[i].w / 2, gpus[i].y + gpus[i].d / 2, NODE_H + 10]);
+        p.wire({ key: "ring" + id, path: ring, state: "kv", width: "thin", sig: "ring" + id });
+      }
+      p.wire({ key: "up" + id, path: slurmCable(F, id), state: comm ? "flow" : "idle", width: "wide", sig: "up" + id + (c.step === 3) });
     }
-    p.wire({ key: "ctl-a", path: [mid(F.ctld, 40), mid(F.A, 56)], state: c.step === 1 || c.step === 2 ? "flow" : "idle", sig: "ca" + c.step });
+    p.wire({ key: "ctl-a", path: slurmCtl(F), state: c.step === 1 || c.step === 2 ? "flow" : "idle", sig: "ca" + c.step });
     return F;
   }
 
@@ -324,19 +355,21 @@
         p.pill({ key: "s-p", at: mid(F.laptop, 24), dx: p.narrow ? 0 : -60, dy: p.narrow ? -80 : -130, anchor: "middle", text: ["sbatch train.sh", "2 nodes × 8 GPUs"], tone: "dark", fs: 12, sig: "sub" });
       }
       if (c.step === 1) {
-        p.travel({ path: [mid(F.ctld, 40), mid(F.A, 56), mid(F.B, 56)], tone: "pass", label: "alloc", duration: 1000, keep: false, r: 14 });
+        p.travel({ path: [...slurmCtl(F), mid(F.A, NODE_H), mid(F.B, NODE_H)], tone: "pass", label: "alloc", duration: 1000, keep: false, r: 14 });
         p.pill({ key: "s-p", at: mid(F.ctld, 72), dx: -30, dy: -60, anchor: "end", text: ["GRES gpu:8 per node", v.gres], tone: "pass", fs: 12, sig: "gres" + c.vendor });
       }
       if (c.step === 2) {
-        p.pill({ key: "s-p", at: mid(F.B, 56), dx: 0, dy: -80, anchor: "middle", text: ["16 ranks · 1 per GPU", "MASTER_ADDR = node A"], tone: "active", fs: 12, sig: "srun" });
+        p.pill({ key: "s-p", at: mid(F.B, 56), dx: p.narrow ? 0 : -60, dy: p.narrow ? -80 : 210, anchor: p.narrow ? "middle" : "end", text: ["16 ranks · 1 per GPU", "MASTER_ADDR = node A"], tone: "active", fs: 12, sig: "srun" });
       }
       if (c.step === 3) {
-        p.travel({ path: [...slurmCable(F, "A"), ...slurmCable(F, "B").reverse()], tone: "pass", label: "AR", duration: 1100, keep: false, r: 12 });
-        p.pill({ key: "s-p", at: [F.leaf[0] + F.leaf[2] / 2, F.leaf[1], 22], dx: 0, dy: -90, anchor: "middle", text: [v.comm + " ring + tree", "GPUDirect RDMA · " + v.fabric], tone: "pass", fs: 12, sig: "comm" + c.vendor });
+        // GPU → NIC → leaf switch → NIC → GPU (GPUDirect RDMA: the CPU stays out of the path).
+        const gpuTop = (id, i) => { const g = slurmParts(F, id).gpus[i]; return [g.x + g.w / 2, g.y + g.d / 2, NODE_H + 10]; };
+        p.travel({ path: [gpuTop("A", 1), ...slurmCable(F, "A"), ...slurmCable(F, "B").reverse(), gpuTop("B", 1)], tone: "pass", label: "AR", duration: 1400, keep: false, r: 12 });
+        p.pill({ key: "s-p", at: [F.leaf[0] + F.leaf[2] / 2, F.leaf[1], 22], dx: p.narrow ? 0 : 60, dy: -90, anchor: "middle", text: [v.comm + " ring + tree", "GPUDirect RDMA · " + v.fabric], tone: "pass", fs: 12, sig: "comm" + c.vendor });
       }
       if (c.step === 4) {
         p.travel({ path: [mid(F.A, 30), mid(F.fs, 40)], tone: "kv", label: "ckpt", duration: 1000, keep: false, r: 14 });
-        p.pill({ key: "s-p", at: mid(F.B, 56), dx: 0, dy: -80, anchor: "middle", text: ["Node B fails → drain", "requeue · resume on node C"], tone: "stop", fs: 12, sig: "rec" + c.vendor });
+        p.pill({ key: "s-p", at: mid(F.B, 56), dx: p.narrow ? 0 : -60, dy: p.narrow ? -80 : 210, anchor: p.narrow ? "middle" : "end", text: ["Node B fails → drain", "requeue · resume on node C"], tone: "stop", fs: 12, sig: "rec" + c.vendor });
       }
     },
     readouts(c) {
@@ -461,7 +494,7 @@
           p.pill({ key: "o-p", at: [ax + 310, ay + 20, 38], dx: 30, dy: -60, anchor: "start", text: ["rank on CPU1, GPU0", "crosses sockets"], tone: "stop", fs: 12, sig: "bindbad" });
         }
       }
-      if (c.step === 1) p.pill({ key: "o-p", at: [F.rails[0][0] + 80, F.rails[0][1], 22], dx: 0, dy: -70, anchor: "middle", text: ["GPU k → NIC k → leaf k", "one hop for collectives"], tone: "pass", fs: 12, sig: "rails" });
+      if (c.step === 1) p.pill({ key: "o-p", at: [F.rails[0][0] + 80, F.rails[0][1], 22], dx: p.narrow ? 0 : 60, dy: p.narrow ? -70 : -170, anchor: "middle", text: ["GPU k → NIC k → leaf k", "one hop for collectives"], tone: "pass", fs: 12, sig: "rails" });
       if (c.step === 2) {
         p.travel({ path: [nicFront("n0", 0), railIn(0), nicFront("n1", 0)], tone: "kv", label: "bw", duration: 1100, keep: false, r: 12 });
         p.pill({ key: "o-p", at: [F.rails[1][0] + 80, F.rails[1][1] + 40, 22], dx: 0, dy: 70, anchor: "middle", text: [v.test, "busbw vs link speed"], tone: "kv", fs: 12, sig: "test" + c.vendor });

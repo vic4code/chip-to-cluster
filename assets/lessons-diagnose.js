@@ -410,7 +410,7 @@
     }
     if (!e.zone) p.block({ key: "pn-link", x: 200, y: 248, z: 12, w: 240, d: 24, h: 6, tone: "pass", dim: !all, top: k.link, fs: 11, sig: sig("link"), icon: "lane", link: 6 });
     if (k.cold && (f === "form" || all)) p.block({ key: "pn-cold", x: 262, y: 82, z: 38, w: 116, d: 116, h: 8, tone: "kv", top: f === "form" ? "liquid" : null, fs: 11, sig: sig("cold") });
-    if (f === "isa" || all) p.block({ key: "pn-isa", x: 280, y: 110, z: k.cold && all ? 46 : 38, w: 80, d: 60, h: 8, tone: "kv", top: e.isa, fs: 11, sig: sig("isa" + e.isa) });
+    if (f === "isa" || all) p.block({ key: "pn-isa", x: 280, y: 94, z: k.cold && all ? 46 : 38, w: 80, d: 44, h: 8, tone: "kv", top: e.isa, fs: 11, sig: sig("isa" + e.isa) });
   }
 
   L["product-names"] = {
@@ -998,7 +998,10 @@
       const sheet = OP_CARD[c.step](c);
       p.card({ key: "op-card", title: sheet[0], rows: sheet[1], corner: "br", at: p.compact ? (p.narrow ? [200, 270] : [500, 330]) : undefined, sig: "card" + c.step + c.goal });
       const gz = OP_GAUGE[c.step];
-      if (gz) p.gauge({ key: "op-g", at: classTop(o.active[o.active.length - 1]), dx: -110, dy: 90, anchor: "end", value: gz[2], text: gz[1], label: gz[0], tone: gz[3] || "stop", sig: "g" + c.step });
+      // Wider screens: the meter sits under the class column (a leader from a class would cross the
+      // labels below it); phones keep it next to the class.
+      const gAt = () => (p.narrow ? { at: classTop(o.active[o.active.length - 1]), dx: -110, dy: 90, anchor: "end" } : { at: [-286, 344], dx: 0, dy: 0, anchor: "middle" });
+      if (gz) p.gauge({ key: "op-g", ...gAt(), value: gz[2], text: gz[1], label: gz[0], tone: gz[3] || "stop", sig: "g" + c.step });
       if (recap) {
         RECAP[c.goal].forEach((name, i) => {
           const q = pickAt(i);

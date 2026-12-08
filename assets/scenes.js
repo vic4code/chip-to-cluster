@@ -945,7 +945,7 @@
     }
 
     /* A flat area on the ground given in screen coordinates (u = across, v = down). */
-    area({ key, u1, v1, u2, v2, tone, label, sig }) {
+    area({ key, u1, v1, u2, v2, tone, label, sig, labelEnd = false }) {
       if (this.rot) {
         const [a, b] = this.mapUV(u1, v1), [c2, d2] = this.mapUV(u2, v2);
         [u1, v1, u2, v2] = [Math.min(a, c2), Math.min(b, d2), Math.max(a, c2), Math.max(b, d2)];
@@ -954,7 +954,11 @@
       const c = [[u1, v1], [u2, v1], [u2, v2], [u1, v2]].map(([u, v]) => P(...iso(u, v)));
       svg("polygon", { class: "sa-zone", "data-tone": tone, points: points(c) }, g);
       if (label && this.asMarker(key && key + "-label")) this.marker({ key: key + "-label", xy: [u1 + 12 + this.min, v2 - 10 - this.min * 0.4], lines: [label], tone: "light", leader: false });
-      else if (label) this.tag(this.phoneSize(svg("text", { class: "sa-zone-label", x: round(u1 + 12), y: round(v2 - 10), "font-size": this.sz(14) }, g), 14, 15), key && key + "-label").textContent = label;
+      else if (label) {
+        // labelEnd: the name sits in the bottom-right corner instead (when the left one is crowded).
+        const t = this.tag(this.phoneSize(svg("text", { class: "sa-zone-label", x: round(labelEnd ? u2 - 12 : u1 + 12), y: round(v2 - 10), "font-size": this.sz(14), "text-anchor": labelEnd ? "end" : null }, g), 14, 15), key && key + "-label");
+        t.textContent = label;
+      }
       return g;
     }
 
@@ -1390,6 +1394,7 @@
       });
       this.before = this.prev;
       this.prev = next;
+      liftCrossedLabels(this.svgEl, group);
       this.callouts = painter.callouts;
       this.restingPackets = [];
       for (const travel of painter.travels) this.run(travel, animate && !motion.matches);
@@ -1554,6 +1559,112 @@
   function quadPoints(q) {
     const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
     return [...q, mid(q[0], q[2]), mid(q[0], q[1]), mid(q[1], q[2]), mid(q[2], q[3]), mid(q[3], q[0])];
+  }
+  /* Separating-axis test for two convex polygons in screen space (a segment counts as a
+     two-point polygon): true when they really overlap, by more than half a pixel, so a "+" cross
+     of two thin boxes is caught while boxes that only meet at an edge are not. A segment counts
+     as soon as it crosses into the polygon. */
+  function polygonsOverlap(a, b) {
+    // A segment has no width, so against a segment touching counts (text quads are already
+    // shrunk to the ink); two boxes must overlap by more than half a pixel.
+    const need = a.length < 3 || b.length < 3 ? -0.01 : 0.5;
+    for (const poly of [a, b]) {
+      for (let i = 0; i < (poly.length < 3 ? 1 : poly.length); i += 1) {
+        const p = poly[i], q = poly[(i + 1) % poly.length];
+        const nx = q.y - p.y, ny = p.x - q.x, len = Math.hypot(nx, ny);
+        if (!len) continue;
+        let minA = Infinity, maxA = -Infinity, minB = Infinity, maxB = -Infinity;
+        for (const v of a) { const d = (v.x * nx + v.y * ny) / len; minA = Math.min(minA, d); maxA = Math.max(maxA, d); }
+        for (const v of b) { const d = (v.x * nx + v.y * ny) / len; minB = Math.min(minB, d); maxB = Math.max(maxB, d); }
+        if (Math.min(maxA, maxB) - Math.max(minA, minB) <= need) return false;
+      }
+    }
+    return true;
+  }
+  /* Straight segments of the wires (and leaders) under root, in screen space. owner is the label
+     id of the callout a leader belongs to. Markers and in-flight packets are left out. */
+  function wireSegments(root, selector) {
+    const out = [];
+    for (const path of root.querySelectorAll(selector)) {
+      if (path.closest(".sa-marker, .sa-marker-leaders, g[aria-hidden]") || getComputedStyle(path).display === "none") continue;
+      const ctm = path.getScreenCTM();
+      const nums = (path.getAttribute("d") || "").match(/-?[\d.]+/g)?.map(Number) ?? [];
+      if (!ctm || nums.length < 4) continue;
+      const owner = path.closest(".sa-pill")?.querySelector("text[data-lk]")?.dataset.lk ?? null;
+      const pts = [];
+      for (let i = 0; i + 1 < nums.length; i += 2) pts.push(new DOMPoint(nums[i], nums[i + 1]).matrixTransform(ctm));
+      for (let i = 1; i < pts.length; i += 1) out.push({ a: pts[i - 1], b: pts[i], el: path, owner, first: i === 1 });
+    }
+    return out;
+  }
+  /* A rect's box in screen space (as a quad, through its own transform). */
+  function rectQuad(el, x, y, w, h) {
+    const ctm = el.getScreenCTM();
+    if (!ctm) return null;
+    return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map(([px, py]) => new DOMPoint(px, py).matrixTransform(ctm));
+  }
+  /* Labels drawn on a block, a sprite or a zone that a later wire crosses: the label (on a name
+     plate) moves into a small group drawn right after the last wire that crosses it, so the wire
+     runs under the name instead of through it. Callouts, cards and sprite name pills are left
+     alone (their own layout passes handle them). */
+  function liftCrossedLabels(svgEl, group) {
+    const labels = [...group.querySelectorAll("text[data-lk]")].filter((t) => !t.closest(".sa-pill, .sa-card, .sa-namepill, .sa-marker, .sa-lift, g[aria-hidden]"));
+    if (!labels.length || !svgEl.getScreenCTM()) return;
+    svgEl.classList.add("sa-measuring");
+    try {
+      // A callout's leader counts only where it ends on the label (it points at that object, so
+      // the name goes on top and the leader stops at its plate); a leader that runs across some
+      // other label is a layout problem the label pass reports.
+      const segments = wireSegments(group, "path.sa-wire, path.sa-leader").filter((sg) => !sg.owner || sg.first);
+      if (!segments.length) return;
+      for (const t of labels) {
+        const host = t.parentNode;
+        let plate = t.previousElementSibling?.classList.contains("sa-plate") ? t.previousElementSibling : null;
+        let quad, spec = null;
+        if (plate) {
+          const b = plate.getBBox();
+          quad = rectQuad(plate, b.x, b.y, b.width, b.height);
+        } else {
+          let b;
+          try { b = t.getBBox(); } catch { continue; }
+          if (!b.width) continue;
+          const size = Number(t.getAttribute("font-size")) || 12;
+          const px = size * 0.45, py = size * 0.21;
+          spec = { x: b.x - px, y: b.y - py, width: b.width + px * 2, height: b.height + py * 2, rx: Math.min(size * 0.45, (b.height + py * 2) / 2) };
+          quad = rectQuad(t, spec.x, spec.y, spec.width, spec.height);
+        }
+        if (!quad) continue;
+        let last = null;
+        for (const sg of segments) {
+          if (host.contains(sg.el) || !(host.compareDocumentPosition(sg.el) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+          if (last && !(last.compareDocumentPosition(sg.el) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+          if (sg.owner && quadDistance(sg.a.x, sg.a.y, quad) > 6) continue;
+          if (polygonsOverlap(quad, [sg.a, sg.b])) last = sg.el;
+        }
+        if (!last) continue;
+        let anchor = last;
+        while (anchor.parentNode && anchor.parentNode !== group) anchor = anchor.parentNode;
+        if (anchor.parentNode !== group) continue;
+        const block = host.classList.contains("sa-block");
+        const wrap = svg("g", { class: block ? "sa-block sa-lift" : "sa-lift", "data-dim": host.getAttribute("data-dim") });
+        if (host.classList.contains("sa-changed")) wrap.classList.add("sa-changed");
+        // The block's front face, invisible, so label checks can still find the face it belongs to.
+        const face = block ? host.querySelector(".sa-left") : null;
+        if (face) {
+          const ghost = face.cloneNode(false);
+          ghost.setAttribute("visibility", "hidden");
+          wrap.append(ghost);
+        }
+        if (!plate) {
+          plate = svg("rect", { class: "sa-plate", transform: t.getAttribute("transform") });
+          for (const [k, v] of Object.entries(spec)) plate.setAttribute(k, Math.round(v * 10) / 10);
+        }
+        wrap.append(plate, t);
+        anchor.after(wrap);
+      }
+    } finally {
+      svgEl.classList.remove("sa-measuring");
+    }
   }
   /* Distance from a point to a quad (0 when inside). */
   function quadDistance(x, y, q) {
@@ -1897,25 +2008,44 @@
       for (const [label, value] of pairs) lastValues.set(label, value);
     }
 
-    // Label ids (data-lk) of labels whose text runs into an earlier label's text.
+    // Label ids (data-lk) that must give way: a label whose shape overlaps an earlier label, a
+    // label crossed by a wire drawn over it, and a callout whose leader line crosses a label.
     function collidingLabels() {
       const labels = [...scene.layer.querySelectorAll("text[data-lk]")];
-      if (labels.length < 2) return [];
+      if (!labels.length) return [];
       // Measure resting positions, not where a step's entry animation currently has them.
       scene.svgEl.classList.add("sa-measuring");
-      // A sprite name pill collides by its whole box, so pills never hide other labels or each other.
-      const box = (r) => [[r.left + 2, r.top + 2], [r.right - 2, r.top + 2], [r.right - 2, r.bottom - 2], [r.left + 2, r.bottom - 2]].map(([px, py]) => new DOMPoint(px, py));
+      // Callouts, meters and sprite name pills collide by their whole box; other labels by the ink
+      // of each text line.
+      const box = (r) => [[r.left, r.top], [r.right, r.top], [r.right, r.bottom], [r.left, r.bottom]].map(([px, py]) => new DOMPoint(px, py));
       const shapes = labels.map((t) => {
-        const plate = t.closest(".sa-namepill")?.querySelector("rect");
-        return { id: t.dataset.lk, quads: plate ? [box(plate.getBoundingClientRect())] : lineQuads({ querySelectorAll: () => [t] }, () => false).map(shrinkQuad) };
+        const host = t.closest(".sa-namepill, .sa-pill, .sa-card, .sa-lift, .sa-block");
+        const plate = host && !host.classList.contains("sa-block") && !host.classList.contains("sa-card") ? host.querySelector(":scope > rect") : null;
+        if (plate) return { id: t.dataset.lk, host, quads: [box(plate.getBoundingClientRect())] };
+        // A sprite's face label sits on a name plate: the plate is the label's shape.
+        const back = t.previousElementSibling;
+        if (back?.classList.contains("sa-plate")) {
+          const ctm = back.getScreenCTM(), b = back.getBBox();
+          if (ctm) return { id: t.dataset.lk, host, quads: [[[b.x, b.y], [b.x + b.width, b.y], [b.x + b.width, b.y + b.height], [b.x, b.y + b.height]].map(([px, py]) => new DOMPoint(px, py).matrixTransform(ctm))] };
+        }
+        return { id: t.dataset.lk, host, quads: lineQuads({ querySelectorAll: () => [t] }, () => false).map(shrinkQuad) };
       });
+      // Wire and leader segments in screen space. A callout's own leader never counts against it.
+      const segments = wireSegments(scene.layer, "path.sa-wire, path.sa-leader");
       scene.svgEl.classList.remove("sa-measuring");
-      const hit = (a, b) => a.some((qa) => b.some((qb) => quadPoints(qa).some((p) => quadDistance(p.x, p.y, qb) === 0) || quadPoints(qb).some((p) => quadDistance(p.x, p.y, qa) === 0)));
       const out = new Set(), kept = [];
       for (const shape of shapes) {
         if (!shape.quads.length) continue;
-        if (kept.some((k) => k.id !== shape.id && hit(k.quads, shape.quads))) out.add(shape.id);
-        else kept.push(shape);
+        if (kept.some((k) => k.id !== shape.id && k.quads.some((qa) => shape.quads.some((qb) => polygonsOverlap(qa, qb))))) { out.add(shape.id); continue; }
+        kept.push(shape);
+      }
+      for (const shape of shapes) {
+        for (const sg of segments) {
+          if (sg.owner === shape.id) continue;
+          // A segment drawn before the label's own block, callout or plate is hidden under it.
+          if (shape.host && shape.host.compareDocumentPosition(sg.el) & Node.DOCUMENT_POSITION_PRECEDING) continue;
+          if (shape.quads.some((q) => polygonsOverlap(q, [sg.a, sg.b]))) out.add(sg.owner ?? shape.id);
+        }
       }
       return [...out];
     }

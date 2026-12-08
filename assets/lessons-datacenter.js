@@ -299,7 +299,7 @@
     }
     const leaf0 = lx(0);
     p.flow({ path: [[nicX(0, 0), 280, 28], [nicX(0, 0), 225, 22], [nicX(0, 0), 120, 16], [leaf0, 120, 16], [leaf0, 40, 12], [leaf0, 120, 16], [nicX(400, 0), 120, 16], [nicX(400, 0), 225, 22], [nicX(400, 0), 280, 28]], tone: "pass", count: 4, period: 3400 });
-    p.gauge({ key: "g-out", at: [120, 320, 10], dx: -20, dy: 110, anchor: "end", label: "Scale-out / GPU", value: amd ? 2.4 : 0.4, max: 2.4, text: amd ? "2.4 Tb/s" : "400 Gb/s", tone: "stop", sig: "gout" + c.vendor });
+    p.gauge({ key: "g-out", at: [40, 320, 10], dx: -20, dy: 150, anchor: "end", label: "Scale-out / GPU", value: amd ? 2.4 : 0.4, max: 2.4, text: amd ? "2.4 Tb/s" : "400 Gb/s", tone: "stop", sig: "gout" + c.vendor });
     p.pill({ key: "so-p", at: [leaf0 - 40, 20, 24], dx: -60, dy: -60, anchor: "end", text: amd ? ["Ethernet, UEC-ready RDMA", "43 TB/s out of each rack"] : ["GPU k → NIC k → rail k", "1 hop inside the SU"], tone: "pass", fs: 13, sig: "sop" + c.vendor });
     p.caption({ key: "cap-a", at: [230, 340, 0], text: "Rack A tray", tone: "active", fs: 13, anchor: "end", sig: "capa" });
     p.caption({ key: "cap-b", at: [630, 340, 0], text: "Rack B tray", tone: "active", fs: 13, anchor: "end", sig: "capb" });
