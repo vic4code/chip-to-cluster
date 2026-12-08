@@ -148,3 +148,7 @@ npm test           # serves the folder and runs both test suites (about 40 minut
 ```
 
 Illustrations in lessons 07 and 08 use the [Anatomy toolkit](https://github.com/wheresryan22/anatomy). The MIT notice is embedded in the page. The chapter-based structure was inspired by [Algo Lab](https://byte-sized-algorithms.vercel.app/).
+
+## License
+
+[MIT](LICENSE)
