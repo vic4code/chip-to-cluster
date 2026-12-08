@@ -3,8 +3,7 @@
 (() => {
   const ns = "http://www.w3.org/2000/svg";
   const floors = new WeakMap();
-  let nextId = 0;
-
+  
   function element(name, attributes) {
     const node = document.createElementNS(ns, name);
     for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
@@ -37,16 +36,11 @@
   function install(svg, {origin, u, v}) {
     let floor = floors.get(svg);
     if (!floor) {
-      const id = "scene-floor-fade-" + ++nextId;
       const group = element("g", {class: "scene-floor", "aria-hidden": "true", "pointer-events": "none"});
-      const defs = element("defs", {});
-      const fade = element("radialGradient", {id});
-      for (const [offset, opacity] of [["0%", 0.95], ["57%", 0.8], ["100%", 0]]) {
-        fade.append(element("stop", {offset, "stop-color": "#cfc4b3", "stop-opacity": opacity}));
-      }
-      defs.append(fade);
-      const path = element("path", {fill: "none", stroke: "url(#" + id + ")", "stroke-width": 1, "vector-effect": "non-scaling-stroke"});
-      group.append(defs, path);
+      // A plain stroke, not a gradient: Safari places a gradient on a
+      // non-scaling stroke by the page, so the grid faded while scrolling.
+      const path = element("path", {fill: "none", stroke: "#cfc4b3", "stroke-opacity": 0.85, "stroke-width": 1, "vector-effect": "non-scaling-stroke"});
+      group.append(path);
       svg.prepend(group);
       floor = {path};
       floors.set(svg, floor);
@@ -54,7 +48,7 @@
     const {x, y, width, height} = svg.viewBox.baseVal;
     const coordinates = [x, y, width, height, ...origin, ...u, ...v].join(" ");
     if (floor.coordinates === coordinates) return;
-    // Leave visible ground around the outer feet. The card clips the faded
+    // Leave visible ground around the outer feet. The card clips the
     // margin, while labels and animation bounds still use the artwork layer.
     const left = x - width * 0.12, right = x + width * 1.12;
     const top = y - height * 0.2, bottom = y + height * 1.2;
