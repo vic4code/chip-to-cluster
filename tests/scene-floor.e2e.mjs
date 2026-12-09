@@ -86,6 +86,7 @@ const examples = [
   ["speculative-decoding", [1, 4, 8], blocks("target", "strip", "hbm")],
   ["speculative-decoding", [2, 7], blocks("drafter")],
   ["inference-runtimes", [4, 6, 9], blocks("tool", "backend", "lib", "device")],
+  ["tpu", [1, 5, 6, 9], blocks("engine", "math", "lib", "chip")],
   ["cluster-optimization", [1, 2], blocks("n0", "n1", "rail0")],
   ["machine", [1], blocks("lap-base")],
   ["machine", [5, 8, 9], blocks("board")],
