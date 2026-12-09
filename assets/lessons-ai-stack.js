@@ -30,6 +30,10 @@
     vllm: ["vLLM Documentation", "https://docs.vllm.ai/en/latest/"],
     sglang: ["SGLang Documentation", "https://docs.sglang.io/"],
     mooncake: ["Mooncake · KV-Cache Transfer Engine (GitHub)", "https://github.com/kvcache-ai/Mooncake"],
+    nvfp4: ["NVIDIA · Introducing NVFP4 for efficient and accurate low-precision inference", "https://developer.nvidia.com/blog/introducing-nvfp4-for-efficient-and-accurate-low-precision-inference/"],
+    mx: ["OCP · Microscaling Formats (MX) v1.0 specification (PDF)", "https://www.opencompute.org/documents/ocp-microscaling-formats-mx-v1-0-spec-final-pdf"],
+    blackwell: ["NVIDIA · Blackwell architecture", "https://www.nvidia.com/en-us/data-center/technologies/blackwell-architecture/"],
+    mi355x: ["AMD · Instinct MI355X (MXFP4 / MXFP6 10.1 PFLOPs, 288 GB, 8 TB/s)", "https://www.amd.com/en/products/accelerators/instinct/mi350/mi355x.html"],
   };
 
   /* --------------------------------------------------- 10 · AI software stack */
@@ -102,7 +106,7 @@
         name: "Silicon",
         tag: "Hardware",
         title: "Matrix engines compute while links synchronize",
-        copy: (c) => `On the physical die, ${stackVendor[c.vendor].core} Cores execute FP8/FP4 matrix math from HBM, while ${stackVendor[c.vendor].link} carries collective traffic between GPUs.`,
+        copy: (c) => `On the physical die, ${stackVendor[c.vendor].core} Cores execute low-precision matrix math (FP8, and FP4 on the newest parts) from HBM, while ${stackVendor[c.vendor].link} carries collective traffic between GPUs.`,
       },
     ],
     status: (c) => `${stackVendor[c.vendor].name} · ${["Framework", "Fused kernels", "Math & comm", "Runtime & driver", "Silicon"][c.step]}`,
@@ -520,7 +524,7 @@
     },
     amd: {
       name: "AMD · Quark + AITER + vLLM / SGLang",
-      prep: "AMD Quark (PTQ / Online MXFP4)",
+      prep: "AMD Quark (PTQ, MXFP4)",
       engine: "vLLM / SGLang + AITER + CK",
       router: "SGLang / vLLM KV Router",
       xfer: "NIXL / Mooncake · RoCEv2",
@@ -534,14 +538,14 @@
       block: "16 elements / block",
       scale: "FP8 (E4M3) + FP32 tensor scale",
       bits: "~4.5 bits/element",
-      hw: "Native on Blackwell & Rubin (MI355X requantizes online to MXFP4)",
+      hw: "Native on NVIDIA Blackwell",
     },
     mxfp4: {
       name: "MXFP4 (OCP standard)",
       block: "32 elements / block",
       scale: "E8M0 (powers of two only)",
       bits: "4.25 bits/element",
-      hw: "Native on AMD MI355X & NVIDIA Blackwell",
+      hw: "Native on AMD MI355X",
     },
   };
 
@@ -563,8 +567,8 @@
         title: "Shrink weights with block-scaled 4-bit formats",
         copy: (c) => c.qfmt === "nvfp4"
           ? `${inferVendor[c.vendor].prep} compresses weights before serving. NVFP4 groups 16 values with an FP8 (E4M3) scale plus a global FP32 scale (~4.5 bits/elem), limiting outlier distortion.`
-          : `${inferVendor[c.vendor].prep} exports OCP MXFP4: 32 values share one power-of-two E8M0 scale (4.25 bits/elem), supported natively by AMD MI355X and NVIDIA Blackwell.`,
-        note: ["Interoperability", "On AMD MI355X, SGLang with Quark can convert NVFP4 checkpoints into native MXFP4 at load time."],
+          : `${inferVendor[c.vendor].prep} exports OCP MXFP4: 32 values share one power-of-two E8M0 scale (4.25 bits/elem), which AMD lists as a native format on MI355X.`,
+        note: ["Sources", "Block sizes and bits per element come from NVIDIA's NVFP4 blog and the OCP MX v1.0 specification, linked below."],
       },
       {
         name: "Fused engine",
@@ -604,7 +608,7 @@
 
       p.sprite({ key: "router", kind: "server", x: 0, y: 0, z: 0, w: 120, d: 120, h: 36, tone: rTone, state: c.step === 2 || c.step === 4 ? "busy" : "idle", label: [v.router], fs: 12, sig: v.router + rTone });
       p.sprite({ key: "prefill", kind: "gpu-board", x: 240, y: -40, z: 0, w: 160, d: 120, h: 42, tone: pTone, label: ["Prefill pool", "compute-bound"], fs: 12, sig: "pf" + pTone + c.vendor });
-      p.sprite({ key: "decode", kind: "gpu-board", x: 240, y: 240, z: 0, w: 160, d: 120, h: 42, tone: dTone, label: ["Decode pool", "bandwidth-bound"], fs: 12, sig: "dc" + dTone + c.vendor });
+      p.sprite({ key: "decode", kind: "gpu-board", x: 240, y: 240, z: 0, w: 160, d: 120, h: 42, tone: dTone, label: ["Decode pool", "often bandwidth-bound"], fs: 12, sig: "dc" + dTone + c.vendor });
 
       // Overhead offline quantization / engine prep shelf.
       const prepTone = c.step === 0 ? "pass" : c.step === 1 ? "active" : "ghost";
@@ -651,7 +655,7 @@
         ["Scale & hardware", c.step === 0 ? `${q.scale} · ${q.hw}` : v.engine],
         ["KV transfer / cache", c.step === 3 ? v.xfer : v.cache],
         ["Latency win", [
-          "Cuts weight footprint & HBM traffic ~3.5–4× vs FP16",
+          "Cuts weight footprint & HBM traffic about 3.5× vs FP16",
           "Eliminates tiny kernel launch gaps and extra HBM writes",
           "Prevents fragmentation and avoids recomputing shared prefixes",
           "Keeps long prefills from spiking active users' decode latency",
@@ -664,15 +668,15 @@
         q: "How do NVFP4 and MXFP4 differ in block scaling?",
         options: ["NVFP4 uses 16-element blocks with FP8 (E4M3) + FP32 tensor scale; MXFP4 uses 32-element blocks with power-of-two E8M0 scale.", "NVFP4 is 8-bit while MXFP4 is 4-bit.", "Both use identical 32-element E8M0 blocks."],
         answer: 0,
-        why: "Tighter 16-element blocks and fractional E4M3 scales reduce outlier error in NVFP4 (~4.5 b/elem), while OCP MXFP4 (32-elem E8M0, 4.25 b/elem) is the open standard supported natively on MI355X and Blackwell.",
+        why: "Tighter 16-element blocks and fractional E4M3 scales reduce outlier error in NVFP4 (~4.5 b/elem), while OCP MXFP4 (32-elem E8M0, 4.25 b/elem) is the open standard that AMD lists natively on MI355X.",
       },
       {
         q: "Why do large serving fleets separate Prefill and Decode onto different GPU pools?",
-        options: ["Prefill uses only CPUs.", "Compute-heavy long prefills would otherwise pause bandwidth-bound decode steps and spike time-between-tokens.", "Decode does not use the KV cache."],
+        options: ["Prefill uses only CPUs.", "Compute-heavy long prefills would otherwise pause the short, usually bandwidth-bound decode steps and spike time-between-tokens.", "Decode does not use the KV cache."],
         answer: 1,
         why: "Disaggregated PD serving isolates interactive decode latency from heavy prompt prefills by transferring computed KV blocks over high-speed links (NIXL / Mooncake / RDMA).",
       },
     ],
-    sources: [SRC.modelopt, SRC.trtllm, SRC.dynamo, SRC.nixl, SRC.quark, SRC.aiter, SRC.vllm, SRC.sglang, SRC.mooncake],
+    sources: [SRC.modelopt, SRC.trtllm, SRC.dynamo, SRC.nixl, SRC.quark, SRC.aiter, SRC.vllm, SRC.sglang, SRC.mooncake, SRC.nvfp4, SRC.mx, SRC.blackwell, SRC.mi355x],
   };
 })();

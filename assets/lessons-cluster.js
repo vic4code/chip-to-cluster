@@ -514,7 +514,7 @@
       return [
         ["Focus", ["CPU / GPU / NIC affinity", "Rail-optimized fabric", "Collective benchmark", "Compute / comm overlap", "Stragglers & checkpoints"][c.step]],
         ["Data path", c.step === 0 ? (c.bind === "bad" ? "CPU1 → socket link → GPU0 → NIC1 (slow)" : "CPU0 → GPU0 → NIC0 (local)") : c.step === 1 ? "GPU k → NIC k → leaf k" : c.step === 2 ? v.comm + " across both nodes" : c.step === 3 ? v.link + " + RDMA, overlapped" : "barrier at every collective", c.step === 0 && c.bind === "bad" ? "stop" : "pass"],
-        ["Tool", ["srun --cpu-bind=map_ldom · topo -m", "fabric topology / Slurm topology plugin", v.test, "DDP buckets / FSDP prefetch", v.health + " · checkpoint timer"][c.step]],
+        ["Tool", ["srun --cpu-bind=map_ldom · nvidia-smi topo -m", "fabric topology / Slurm topology plugin", v.test, "DDP buckets / FSDP prefetch", v.health + " · checkpoint timer"][c.step]],
         ["What to look for", ["no cross-socket traffic", "one hop per collective", "busbw close to link speed", "only the last bucket exposed", "all ranks equally fast"][c.step]],
         ["Checkpoint interval", c.step === 4 ? "√(2 × 2 min × 480 min) ≈ 44 min (illustrative)" : "—"],
       ];

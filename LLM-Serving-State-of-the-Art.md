@@ -199,7 +199,7 @@ flowchart LR
 
 ### 五個常被拿來比的工具，其實做不同的事（查看日期 2026-12-09）
 
-互動版在課程第 34 課：<https://vic4code.github.io/high-performance-computing/#/inference-runtimes/1>。這裡不排速度名次，因為沒有任何一個專案公布「同一台機器、同一個模型」的最新對照。
+互動版在課程第 26 課：<https://vic4code.github.io/high-performance-computing/#/inference-runtimes/1>。這裡不排速度名次，因為沒有任何一個專案公布「同一台機器、同一個模型」的最新對照。
 
 | 工具 | 它是什麼 | 吃的模型檔 | 怎麼碰到晶片 | 記憶體不夠時 | 對外介面 | 最新版 / 授權 |
 | --- | --- | --- | --- | --- | --- | --- |

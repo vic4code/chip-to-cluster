@@ -86,7 +86,7 @@ await check("Notebook tracks, search and context match the selected lesson", asy
   await page.keyboard.press("ArrowRight");
   await page.waitForURL("**/#/prefill-decode/2");
   await page.locator(".complete-button").click();
-  assert(await page.locator(".course-group", { has: page.locator("a[aria-current=page]") }).locator(".group-count").textContent() === "1/4", "group progress (LLM inference engineering has 4 lessons)");
+  assert(await page.locator(".course-group", { has: page.locator("a[aria-current=page]") }).locator(".group-count").textContent() === "1/3", "group progress (LLM inference engineering has 3 lessons)");
 });
 
 await check("Coach layer: chips, metric cards, key idea, what changed, checklist, pause and replay keys", async (page) => {
@@ -212,13 +212,13 @@ await check("Notebook pseudocode follows deep links, models, and vendor toggles"
 });
 
 // A · Engineering
-await check("A1 lesson count: 38 lessons in 10 chapters, numbered, Cookbook stays in Reference", async (page) => {
+await check("A1 lesson count: 38 lessons in 11 chapters, numbered, Cookbook stays in Reference", async (page) => {
   await open(page, "machine/1");
   const meta = await page.$$eval("[data-lesson] .lesson-meta", (els) => els.map((e) => e.textContent));
   assert(meta.filter((m) => /Lesson \d\d \/ 38/.test(m)).length === 38, "expected 38 numbered lessons, got " + meta.join(";"));
   // Read only the group name (the summary also holds a "0/3" progress counter).
   const groups = await page.$$eval(".course-group", (gs) => gs.map((g) => g.querySelector("summary > span").textContent + ":" + g.querySelectorAll("a").length));
-  const want = ["Start here:2", "Foundations: inside the machine:3", "GPU fundamentals:3", "From a prompt to the GPU:3", "Reading GPU hardware:5", "AI software & training at scale:4", "LLM inference engineering:4", "Find & fix bottlenecks:2", "Clusters & data centers:3", "Industry, benchmarks & customers:3", "Serving & hardware in 2026:8", "Study paths:3", "Reference:10"];
+  const want = ["Start here:2", "Foundations: inside the machine:3", "GPU fundamentals:3", "From a prompt to the GPU:3", "Reading GPU hardware:5", "AI software & training at scale:4", "LLM inference engineering:3", "LLM serving engines:6", "Find & fix bottlenecks:2", "Clusters & data centers:3", "Industry, benchmarks & customers:3", "Hardware in 2026: desk, rack & TPU:3", "Study paths:3", "Reference:10"];
   const got = groups;
   assert(JSON.stringify(got) === JSON.stringify(want), "groups " + got.join(" | "));
   assert((await page.textContent(".course-progress")).includes("0 / 38"), "progress total");
@@ -780,7 +780,7 @@ for (const width of [320, 390, 768, 881, 1024, 1440, 1920]) {
         minFont: Math.min(...fonts), cards: home.querySelectorAll(".home-ladder a, .home-asks a").length,
       };
     });
-    assert(info.headline === "See how AI runs on real hardware.", "headline " + info.headline);
+    assert(info.headline === "AI runs on matrix math.", "headline " + info.headline);
     assert(info.overflow <= 0, "horizontal overflow " + info.overflow);
     assert(info.stars.length === 2 && info.stars.every(([href, target, rel]) => href === "https://github.com/vic4code/high-performance-computing" && target === "_blank" && /noopener/.test(rel)), "star links " + JSON.stringify(info.stars));
     assert(info.markers === 0 && info.pills >= 3 && info.clipped === 0, `hero labels: ${info.pills} pills, ${info.markers} markers, ${info.clipped} clipped`);

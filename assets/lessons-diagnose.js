@@ -173,7 +173,7 @@
         cmp: "Radeon: RDNA graphics · EPYC: server CPU", check: "Instinct = CDNA architecture",
         pill: ["Instinct · CDNA", "MI300X · MI355X · MI455X"],
         title: "The first words tell you the market",
-        copy: "AMD splits its lines by job. Instinct accelerators use the CDNA architecture, which AMD built for HPC and machine learning; Radeon graphics cards use RDNA, tuned for graphics and lower-latency compute; EPYC is the server CPU family (5th Gen 'Turin', up to 192 Zen 5 cores). In an AI server, Instinct GPUs do the matrix math while a host CPU such as EPYC feeds them.",
+        copy: "AMD splits its lines by job. Instinct accelerators use the CDNA architecture, which AMD built for HPC and machine learning; Radeon graphics cards use RDNA, tuned for graphics and lower-latency compute; EPYC is the server CPU family (5th Gen 'Turin', up to 192 cores). In an AI server, Instinct GPUs do the matrix math while a host CPU such as EPYC feeds them.",
       },
       {
         view: "board", kind: "mi300x", focus: "die", plate: ["MI", "300", "X"], hi: [1],
@@ -550,7 +550,7 @@
     pcie: [["1 GB over Gen5 x16", "≈ 16 ms", "stop"], ["1 GB from HBM", "≈ 0.2 ms"], ["HBM ÷ PCIe", "≈ 80×"]],
     hbm: [["70B weights, BF16", "140 GB"], ["MI300X HBM", "5.3 TB/s"], ["Max tokens/s", "5300 ÷ 140 ≈ 38", "stop"]],
     compute: [["MI300X BF16", "1.3 PFLOP/s"], ["÷ HBM", "5.3 TB/s"], ["Ridge", "≈ 245 FLOP/B", "kv"], ["Decode, batch 1", "≈ 1 FLOP/B", "stop"]],
-    scaleup: [["NVLink 4 · Hopper", "900 GB/s"], ["NVLink 5 · Blackwell", "1.8 TB/s"], ["MI300X", "7 × 128 GB/s"], ["1 GB at 900 GB/s", "≈ 1.1 ms", "kv"]],
+    scaleup: [["NVLink 4 · Hopper", "900 GB/s"], ["NVLink 5 · Blackwell", "1.8 TB/s"], ["MI300X", "7 × 128 GB/s"], ["1 GB at 450 GB/s (one way)", "≈ 2.2 ms", "kv"]],
     scaleout: [["400 Gb/s ÷ 8", "50 GB/s"], ["800 Gb/s ÷ 8", "100 GB/s"], ["1 GB at 50 GB/s", "20 ms", "stop"]],
     power: [["H100 SXM", "700 W"], ["MI300X", "750 W"], ["MI350X · air", "1000 W"], ["MI355X · liquid", "1400 W", "work"]],
   };
@@ -631,7 +631,7 @@
         copy: (c) => ({
           training: "Training keeps the matrix cores busy with huge GEMMs, so compute bites first, then the links: tensor-parallel traffic on scale-up every layer and gradient all-reduce over scale-out every step, all under a sustained power limit. Storage matters at checkpoints and the host at data loading. Start with a timeline to see which one dominates your step.",
           prefill: "Prefill processes the whole prompt at once, so each weight read serves many tokens and compute bites hardest. Scale-up matters if the model is split with tensor parallelism, and scale-out when prefill hands its KV cache to a separate decode pool. HBM, PCIe and storage rarely limit it.",
-          decode: "Decode produces one token per sequence per step, rereading every weight, so HBM bandwidth bites hardest, and the host's launch overhead shows up between tiny kernels. Compute sits mostly idle at small batch. Batching, CUDA or HIP graphs and lower-precision weights are the usual answers (next chapter).",
+          decode: "Decode produces one token per sequence per step, rereading every weight, so HBM bandwidth bites hardest, and the host's launch overhead shows up between tiny kernels. Compute sits mostly idle at small batch. Batching, CUDA or HIP graphs and lower-precision weights are the usual answers (see the next lesson, Choose an optimization).",
         }[c.workload]),
         note: ["Teaching judgement", "Low / medium / high are rules of thumb for a typical large-model job, not measurements. Always confirm with a timeline before changing anything."],
       },
@@ -756,7 +756,7 @@
     () => ["Host overhead", [["Kernel (illus.)", "5 µs"], ["Launch gap (illus.)", "10 µs"], ["Graph replay", "1 launch", "kv"]]],
     () => ["Bytes per token", [["70B weights, BF16", "140 GB"], ["FP8 weights", "70 GB"], ["MI300X max tok/s", "≈ 38 → 76", "kv"]]],
     () => ["Peak math", [["MI355X BF16", "2.5 PFLOPs"], ["MI355X MXFP4", "10.1 PFLOPs"], ["Peak ratio", "≈ 4×", "kv"]]],
-    () => ["Link time for 1 GB", [["NVLink 900 GB/s", "≈ 1.1 ms", "kv"], ["NIC 50 GB/s", "20 ms", "stop"], ["Keep TP on", "NVLink / xGMI"]]],
+    () => ["Link time for 1 GB", [["NVLink 450 GB/s one way", "≈ 2.2 ms", "kv"], ["NIC 50 GB/s", "20 ms", "stop"], ["Keep TP on", "NVLink / xGMI"]]],
     () => ["Training memory", [["Adam states", "16 B / param"], ["70B model", "1.12 TB"], ["FSDP over 8 GPUs", "140 GB / GPU", "kv"]]],
     () => ["Quality gate", [["Baseline", "BF16"], ["Candidate", "FP8 / FP4"], ["Ship if", "delta ≤ threshold", "kv"]]],
     (c) => ["Plan · " + c.goal, [["Classes", "5"], ["Picks", "one per class"], ["Quality gate", "always", "kv"]]],

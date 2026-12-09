@@ -104,9 +104,9 @@ Full notes: [GPU foundations, bottlenecks and industry](GPU-Foundations-Bottlene
 | Order | Learn | Produce |
 | --- | --- | --- |
 | 1 | SMs vs CUs, warps vs wavefronts, SIMT, divergence, occupancy, memory hierarchy (lessons 04–06) | Explain latency hiding without notes and rewrite a divergent branch so a warp stays together. |
-| 2 | Product names and the data path from storage to network (lessons 11, 23) | Decode three product names and name the bottleneck for training, prefill and small-batch decode. |
-| 3 | Optimization trade-offs (lesson 24) | For one bottleneck, list two fixes with what each gains and costs. |
-| 4 | Industry map, benchmarks and customer problems (lessons 28–30) | Read one MLPerf or InferenceX result fairly and map a customer problem to an NVIDIA and an AMD answer. |
+| 2 | Product names and the data path from storage to network (lessons 11, 28) | Decode three product names and name the bottleneck for training, prefill and small-batch decode. |
+| 3 | Optimization trade-offs (lesson 29) | For one bottleneck, list two fixes with what each gains and costs. |
+| 4 | Industry map, benchmarks and customer problems (lessons 33–35) | Read one MLPerf or InferenceX result fairly and map a customer problem to an NVIDIA and an AMD answer. |
 
 ## Track 5 · Hands-on labs and interview practice
 

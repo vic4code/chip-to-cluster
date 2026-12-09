@@ -30,10 +30,11 @@ tags:
 > - Lesson 16：[Model & data parallelism: DP, TP, PP, CP, EP](https://vic4code.github.io/high-performance-computing/#/model-parallelism/1)
 > - Lesson 17：[Pipeline bubbles, from GPipe to DualPipe](https://vic4code.github.io/high-performance-computing/#/pipeline-bubbles/1)
 > - Lesson 18：[Training at scale: NeMo vs Primus](https://vic4code.github.io/high-performance-computing/#/training-optimization/1)
-> - Lesson 19–22：[Prefill & decode](https://vic4code.github.io/high-performance-computing/#/prefill-decode/1) · [Inference serving: TRT-LLM & Dynamo vs ROCm](https://vic4code.github.io/high-performance-computing/#/inference-optimization/1) · [KV cache engineering](https://vic4code.github.io/high-performance-computing/#/kv-cache/1) · [Quantization](https://vic4code.github.io/high-performance-computing/#/quantization/1)
-> - Lesson 23–24：[Where a GPU job waits](https://vic4code.github.io/high-performance-computing/#/bottlenecks/1) · [Choose an optimization: the trade-off map](https://vic4code.github.io/high-performance-computing/#/optimization-playbook/1)
-> - Lesson 25–27：[From data center to one GPU lane](https://vic4code.github.io/high-performance-computing/#/datacenter/1) 與 Clusters & data centers（見 [GPU-Cluster-CUDA-Learning-Map.md](GPU-Cluster-CUDA-Learning-Map.md)）
-> - Lesson 28–30：[Who builds what](https://vic4code.github.io/high-performance-computing/#/vendor-map/1) · [Benchmarks](https://vic4code.github.io/high-performance-computing/#/benchmarks/1) · [Customer problems](https://vic4code.github.io/high-performance-computing/#/customer-problems/1)
+> - Lesson 19–21：[Prefill & decode](https://vic4code.github.io/high-performance-computing/#/prefill-decode/1) · [KV cache engineering](https://vic4code.github.io/high-performance-computing/#/kv-cache/1) · [Quantization](https://vic4code.github.io/high-performance-computing/#/quantization/1)
+> - Lesson 25：[Inference serving: TRT-LLM & Dynamo vs ROCm](https://vic4code.github.io/high-performance-computing/#/inference-optimization/1)
+> - Lesson 28–29：[Where a GPU job waits](https://vic4code.github.io/high-performance-computing/#/bottlenecks/1) · [Choose an optimization: the trade-off map](https://vic4code.github.io/high-performance-computing/#/optimization-playbook/1)
+> - Lesson 30–32：[From data center to one GPU lane](https://vic4code.github.io/high-performance-computing/#/datacenter/1) 與 Clusters & data centers（見 [GPU-Cluster-CUDA-Learning-Map.md](GPU-Cluster-CUDA-Learning-Map.md)）
+> - Lesson 33–35：[Who builds what](https://vic4code.github.io/high-performance-computing/#/vendor-map/1) · [Benchmarks](https://vic4code.github.io/high-performance-computing/#/benchmarks/1) · [Customer problems](https://vic4code.github.io/high-performance-computing/#/customer-problems/1)
 >
 > **適用目標**：建立對 AMD／NVIDIA 產品與數字的工程直覺、吃透大型 HPC／平行運算與訓練／推論軟體堆疊，並對齊 **AMD Field Application Engineer – AI（HPC Centre of Excellence）類職缺**與雲端 AI Infra／SA 面試。
 >
@@ -219,7 +220,7 @@ flowchart TB
 1. **Path 1 — 零改碼框架層遷移（最優先；標準 PyTorch／vLLM／SGLang 模型多半走這條）**：切換官方 ROCm 容器（`rocm/pytorch`、`rocm/vllm`、`rocm/sglang`），模型權重與 Python 腳本幾乎不動。
 2. **Path 2 — Triton / PyTorch Custom Op 層遷移**：檢查 tile size、`num_warps`（因 Wavefront=64，同執行緒數對應的 wavefront 數是 NVIDIA 的一半）與 LDS 上限。
 3. **Path 3 — 原始碼級遷移（`HIPIFY`）**：用 `hipify-perl` / `hipify-clang` 將 `.cu` 轉為 `.hip`（`cudaMalloc` → `hipMalloc`）。
-   - **必查 5 大地雷**：① **Warp Size 寫死 32**；② **Inline PTX 組合語言**（改寫為 CK / hipBLASLt / MFMA）；③ **專有 NVFP4 檢查點**（MI355X 啟用 SGLang + Quark online MXFP4 requantization）；④ **NCCL / NUMA / RoCEv2 設定殘留**；⑤ **HIP Graph 捕獲被動態 shape 或 host sync 中斷**。
+   - **必查 5 大地雷**：① **Warp Size 寫死 32**；② **Inline PTX 組合語言**（改寫為 CK / hipBLASLt / MFMA）；③ **專有 NVFP4 檢查點**（MI355X 原生格式是 MXFP4；「SGLang + Quark 線上轉換 NVFP4」的說法尚未找到官方文件，待查證）；④ **NCCL / NUMA / RoCEv2 設定殘留**；⑤ **HIP Graph 捕獲被動態 shape 或 host sync 中斷**。
 
 ---
 
@@ -374,7 +375,7 @@ flowchart LR
 | **等效每位元大小** | **~4.5 bits / element** | **4.25 bits / element**（每 32 元素多 8 bits） |
 | **離群值（Outlier）抗性** | 較佳：Block 減半＋可微調的 `E4M3` Scale，MSE 誤差更低 | 較容易受離群值影響，實務常搭配 Rotation / SmoothQuant / AutoRound 校準 |
 | **原生硬體支援** | **NVIDIA Blackwell / Rubin**（同時原生支援 NVFP4 與 MXFP4） | **AMD Instinct MI355X (CDNA 4)** 與 **NVIDIA Blackwell / Rubin** |
-| **跨平台相容解法** | NVIDIA 生態檢查點（ModelOpt）預設多輸出 NVFP4 | AMD ROCm 透過 **SGLang + AMD Quark** 在模型載入時執行 **Online Requantization（NVFP4 → MXFP4）**，免離線重轉即可吃滿 MI355X 原生 FP4 算力 |
+| **跨平台相容解法** | NVIDIA 生態檢查點（ModelOpt）預設多輸出 NVFP4 | AMD ROCm 透過 **SGLang + AMD Quark** 量化成 MI355X 原生的 **MXFP4**（「載入時線上把 NVFP4 轉成 MXFP4」的說法尚未找到官方文件，待查證） |
 
 ### 6.2 五大推論加速技術拆解
 
@@ -430,7 +431,7 @@ flowchart LR
 2. **Q2：手寫 CUDA Kernel 用 HIPIFY 搬到 AMD，編譯過卻算錯或效能腰斬，最可能哪三個雷？**
    - ① **Warp 32 vs Wavefront 64**（shuffle / ballot mask）；② **LDS / VGPR / AGPR 配置與 Register Spill** 掉 Occupancy；③ **形狀未對齊 MFMA** 或誤走 fallback 而沒吃到 `hipBLASLt` / `CK` / `AITER`。
 3. **Q3：解釋 NVFP4 與 MXFP4 的差異，為何對 MI355X 部署關鍵？**
-   - 16-elem `E4M3` + FP32 tensor scale（~4.5 b/elem）vs OCP 32-elem `E8M0` 2 的冪次（4.25 b/elem）。MI355X 原生跑 MXFP4；載入 NVIDIA NVFP4 checkpoint 時靠 SGLang + Quark online requantization 並驗證業務準確度。
+   - 16-elem `E4M3` + FP32 tensor scale（~4.5 b/elem）vs OCP 32-elem `E8M0` 2 的冪次（4.25 b/elem）。MI355X 原生跑 MXFP4；NVIDIA NVFP4 checkpoint 要改用 Quark 重新量化成 MXFP4 並驗證業務準確度（線上轉換的說法待查證）。
 4. **Q4：長 Context (64K) 下 Decode 很卡（TPOT 飄高），怎麼拆解？**
    - 區分「Prefill 搶資源（Head-of-Line Blocking）」vs「KV Cache 太大打爆頻寬」→ 前者開 Chunked Prefill 或 **Disaggregated PD（NIXL / Mooncake）**；後者開 FP8 KV、**RadixAttention 前綴複用**、多層級 KV 下放（DRAM/SSD）。
 5. **Q5：訓練 70B Dense 或 600B+ MoE 時，TP / PP / DP-FSDP / CP / EP 怎麼配網路拓樸？**

@@ -10,6 +10,7 @@
   const P = S.P;
 
   const SRC = {
+    tpuIntro: ["Google Cloud · Introduction to Cloud TPU", "https://docs.cloud.google.com/tpu/docs/intro-to-tpu"],
     // Relationships and deals
     amdIntel2009: ["AMD · AMD and Intel settlement and cross-license (2009)", "https://ir.amd.com/news-events/press-releases/detail/321/amd-and-intel-announce-settlement-of-all-antitrust-and-ip-disputes"],
     amd10k: ["AMD · FY2025 Form 10-K (cross-license, TSMC, EPYC)", "https://ir.amd.com/financial-information/sec-filings/content/0000002488-26-000018/amd-20251227.htm"],
@@ -300,7 +301,7 @@
         copy: (c) => c.view === "coop"
           ? "In September 2025 NVIDIA and Intel agreed that Intel will build x86 system-on-chips that integrate NVIDIA RTX GPU chiplets for PCs, plus custom data-center x86 CPUs for NVIDIA's platforms. A GPU rival and a CPU rival become suppliers to each other: Intel gets NVIDIA graphics, NVIDIA gets x86 CPUs that connect over NVLink."
           : "NVIDIA sells data-center GPUs from Hopper to Blackwell (B200, B300) and next Vera Rubin. AMD answers with Instinct: MI300X, then MI355X with 288 GB of HBM3E, and the MI400 series for its Helios rack. Intel sells Gaudi 3 (128 GB HBM2e), which grew out of its 2019 Habana purchase, has announced the Crescent Island inference GPU, and says Jaguar Shores will follow after Falcon Shores became an internal test chip.",
-        note: ["Naming detail", "Intel's FY2024 10-K calls Jaguar Shores its \"first generally programmable GPU AI accelerator\", so Gaudi is best described as an AI accelerator rather than a GPU."],
+        note: ["Naming detail", "Intel's FY2024 10-K calls Jaguar Shores its \"first generally programmable GPU AI accelerator\", so Gaudi is best described as an AI accelerator rather than a GPU. Cloud providers also design their own chips, such as Google's TPU, which Google offers through Google Cloud; the TPU lesson covers it."],
       },
       {
         name: "Networking",
@@ -443,7 +444,7 @@
         why: "Intel controls the x86 instruction set; AMD's 10-K still lists the November 2009 patent cross-license agreement with Intel.",
       },
     ],
-    sources: [SRC.amdIntel2009, SRC.amd10k, SRC.xeon6, SRC.xeonHost, SRC.epyc, SRC.grace, SRC.vera, SRC.dgxH100, SRC.dgxB200, SRC.blackwell, SRC.mi355x, SRC.mi300x, SRC.gaudi, SRC.intel10k, SRC.crescent, SRC.ib, SRC.spectrumx, SRC.pollara, SRC.pensando, SRC.vulcano, SRC.e830, SRC.intelFoundry, SRC.ati, SRC.habana, SRC.mellanox, SRC.armEnd, SRC.xilinx, SRC.pensandoDeal, SRC.silo, SRC.zt, SRC.sanmina, SRC.usGov, SRC.softbank, SRC.nvIntel, SRC.intel8k, SRC.ualink, SRC.fusion, SRC.uec, SRC.helios, SRC.cudax, SRC.rocm, SRC.hipify, SRC.torchHip],
+    sources: [SRC.tpuIntro, SRC.amdIntel2009, SRC.amd10k, SRC.xeon6, SRC.xeonHost, SRC.epyc, SRC.grace, SRC.vera, SRC.dgxH100, SRC.dgxB200, SRC.blackwell, SRC.mi355x, SRC.mi300x, SRC.gaudi, SRC.intel10k, SRC.crescent, SRC.ib, SRC.spectrumx, SRC.pollara, SRC.pensando, SRC.vulcano, SRC.e830, SRC.intelFoundry, SRC.ati, SRC.habana, SRC.mellanox, SRC.armEnd, SRC.xilinx, SRC.pensandoDeal, SRC.silo, SRC.zt, SRC.sanmina, SRC.usGov, SRC.softbank, SRC.nvIntel, SRC.intel8k, SRC.ualink, SRC.fusion, SRC.uec, SRC.helios, SRC.cudax, SRC.rocm, SRC.hipify, SRC.torchHip],
   };
 
   /* ===================================================== B · Benchmarks */

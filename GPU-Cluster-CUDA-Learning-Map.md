@@ -257,7 +257,7 @@ ConstrainRAMSpace=yes
 
 ### 4.3 使用者端：一個 2 節點訓練 job
 
-**寫法 A：每顆 GPU 一個 Slurm task（課程 lesson 26 的畫法）**
+**寫法 A：每顆 GPU 一個 Slurm task（課程 lesson 31 的畫法）**
 
 ```bash
 #!/bin/bash
