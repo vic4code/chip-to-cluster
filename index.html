@@ -439,7 +439,7 @@ footer { margin-top: 17px; }
 .home-browse { display: none; }
 .home-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin: 0; padding: 0; list-style: none; font: 650 .8rem/1.4 ui-monospace, monospace; color: var(--quiet); }
 .home-stats strong { color: var(--ink); }
-.home-scene { width: 100%; max-width: 1180px; margin: 0 auto; }
+.home-scene { --fade: linear-gradient(to bottom, transparent 0, #000 44px, #000 calc(100% - 36px), transparent 100%); width: 100%; max-width: 1180px; margin: 0 auto; padding: 44px 0 36px; --sides: linear-gradient(to right, transparent 0, #000 3%, #000 97%, transparent 100%); -webkit-mask-image: var(--fade), var(--sides); mask-image: var(--fade), var(--sides); -webkit-mask-composite: source-in; mask-composite: intersect; } /* the floor grid spills past the drawing: keep it inside this box and fade its edges, so it never runs under the buttons above or the heading below */
 .home-scene .sa-canvas { padding: 0 !important; border: 0; background: none; box-shadow: none; min-height: 0; }
 .home-scene .sa-scene-tools, .home-scene .scene-state, .home-scene .sa-legend, .home-scene .sa-callouts, .home-scene .sa-step-caption { display: none !important; }
 .home-scene svg { display: block; width: 100%; height: auto; max-height: none; }
