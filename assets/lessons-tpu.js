@@ -72,7 +72,7 @@
       compile: "TorchTPU runs PyTorch operations eagerly by default. For speed, torch.compile captures the graph and compiles it into TPU machine code through OpenXLA; SGLang adds kernels written with Pallas.",
       features: "The SGLang docs list prefix caching, host-memory KV offload, speculative decoding and prefill/decode disaggregation, and say the available combinations depend on the model and topology. Its README says experimental integrations are included.",
       launch: "docker pull lmsysorg/sglang:v0.1.0-tpu",
-      trace: ["docker pull lmsysorg/sglang:v0.1.0-tpu", "# TensorCore: matrix unit + vector unit + scalar unit", "# the matrix unit multiplies bfloat16, sums in FP32", "# HBM holds the weights and every user's KV cache", "# torch.compile -> TorchDynamo -> OpenXLA -> TPU machine code", "# multi-host: tensor and expert parallelism", "docker pull lmsysorg/sglang:v0.1.0-tpu", "python -m benchmark.tpu.launch_server --config recipe/configs/gpt_oss_20b/server.py", "curl http://localhost:30000/v1/chat/completions  # OpenAI-compatible"],
+      trace: ["docker pull lmsysorg/sglang:v0.1.0-tpu", "# TensorCore: matrix unit + vector unit + scalar unit", "# the matrix unit multiplies bfloat16, sums in FP32", "# HBM holds the weights and every user's KV cache", "# torch.compile -> TorchDynamo -> OpenXLA -> TPU machine code", "# multi-host: the model is split across hosts", "docker pull lmsysorg/sglang:v0.1.0-tpu", "python -m benchmark.tpu.launch_server --config recipe/configs/gpt_oss_20b/server.py", "curl http://localhost:30000/v1/chat/completions  # OpenAI-compatible"],
     },
   };
   const TP_STEPS = ["Two designs", "Inside the chip", "Number format", "Memory", "Compiler", "Chip links", "Engine", "First request", "Recap"];

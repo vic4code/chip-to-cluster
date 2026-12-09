@@ -238,7 +238,7 @@ NVIDIA 開發者部落格（2025-10-24），設定：輸入 2048 token、輸出 
 | 尖峰算力 | 918 TFLOPs（BF16）、1,836 TOPs（Int8） | 2,307 TFLOPs（BF16）、4,614 TFLOPs（FP8） | 本表不比快慢：官方沒有同口徑的對照 |
 | 每顆 HBM | 32 GB | 192 GiB（每個 chiplet 96 GiB） | B200 180 GB、MI355X 288 GB |
 | HBM 頻寬（官方表寫 GBps） | 1,638 | 7,380（同頁另寫約 7.37 TB/s） | |
-| 晶片互連 ICI | 4 個埠、每顆 800 GBps、2D torus | 6 條各 200 GBps、每顆 1,200 GBps、3D torus | NVLink 走交換器；TPU 在 cube 內是晶片直接連晶片（銅線），cube 之間經光學鏈路與光學電路交換器（OCS） |
+| 晶片互連 ICI | 4 個埠、每顆 800 GBps、2D torus | 6 條各 200 GBps、每顆 1,200 GBps、3D torus | NVLink 走交換器；TPU7x 在 cube 內是晶片直接連晶片（銅線），cube 之間經光學鏈路與光學電路交換器（OCS） |
 | 一個 pod | 256 顆 | 9,216 顆（144 個 4×4×4 cube） | |
 
 - **TensorCore**：矩陣乘法單元（MXU，v6e 與 TPU7x 是 256×256 的 systolic array）＋向量單元＋純量單元。乘法吃 bfloat16，累加用 FP32。
