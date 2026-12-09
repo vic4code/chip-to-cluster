@@ -46,7 +46,7 @@
 | --- | --- | --- |
 | 晶片 | **GB10 Grace Blackwell Superchip** | CPU + GPU 在同一個封裝，用 NVLink-C2C 相連 |
 | GPU | Blackwell 架構、第 5 代 Tensor Core（支援 FP4）、6,144 CUDA cores | 和資料中心 Blackwell 同代，支援 NVFP4 |
-| AI 算力 | 最高 **1 PFLOP FP4（含稀疏）**、約 1,000 TOPS | 「含稀疏」代表要 2:4 結構化稀疏才達得到，dense 約一半 |
+| AI 算力 | 最高 **1 PFLOP FP4（含稀疏）**、約 1,000 TOPS | 官方只寫「含稀疏」，沒有公布 dense 數字；dense 一定低於 1 PFLOP |
 | CPU | 20 核 Arm（10 × Cortex-X925 + 10 × Cortex-A725） | 大小核；是 Arm，不是 x86，有些軟體要 aarch64 版本 |
 | 記憶體 | **128 GB LPDDR5x 統一記憶體**，256-bit、**273 GB/s** | CPU 和 GPU 共用，不用在 RAM 和 VRAM 之間複製；頻寬是限制 |
 | 儲存 | 1 TB 或 4 TB NVMe M.2（自我加密） | |
@@ -108,7 +108,7 @@ NVIDIA 開發者部落格（2025-10-24），設定：輸入 2048 token、輸出 
 
 讀法：
 
-- **Prefill 快**（吃算力），**decode 慢**（吃頻寬），這正好是互動課 [Prefill and decode](https://vic4code.github.io/high-performance-computing/#/prefill-decode/1) 講的差別。但 prefill 也沒有吃滿峰值：Llama 8B 的 10,257 tok/s × 每 token 約 2 × 8B FLOP ≈ 164 TFLOP/s，只有 1 PFLOP（稀疏）的約 16%、dense 峰值（約 0.5 PFLOP）的約 33%（示意計算）。
+- **Prefill 快**（吃算力），**decode 慢**（吃頻寬），這正好是互動課 [Prefill and decode](https://vic4code.github.io/high-performance-computing/#/prefill-decode/1) 講的差別。但 prefill 也沒有吃滿峰值：Llama 8B 的 10,257 tok/s × 每 token 約 2 × 8B FLOP ≈ 164 TFLOP/s，只有 1 PFLOP（稀疏）的約 16%（示意計算；官方沒有公布 dense 峰值）。
 - GPT-OSS-120B 的 decode（55.4）比 dense 的 Qwen3 14B（22.7）還快，對照 §3.2 的 MoE 結論。
 - 之後的軟體更新：NVIDIA 說 llama.cpp 平均再快約 35%（2026-01）、vLLM 用 NVFP4 + MTP 讓 Qwen3.6-35B 最多快 2.6 倍（2026-06）[官方自報]。產品頁寫的是「最多 1.9 倍」，兩個數字的測法不同。
 
@@ -217,7 +217,7 @@ NVIDIA 開發者部落格（2025-10-24），設定：輸入 2048 token、輸出 
 | --- | --- | --- |
 | **Google TPU Ironwood（第 7 代）** | GA | 每 pod 9,216 顆、42.5 EF |
 | Google TPU 第 8 代（8t、8i、8tx、8i Max） | 官方頁仍標「Coming soon」 | 8i：288 GB HBM + 384 MB 晶片內 SRAM |
-| **AWS Trainium3（Trn3 UltraServer）** | GA | 最多 144 顆；每顆 2.52 PF FP8、144 GB HBM3e、4.9 TB/s |
+| **AWS Trainium3（Trn3 UltraServer）** | GA | 最多 144 顆；每顆 2.52 PF FP8、144 GiB HBM3e、4.9 TB/s |
 | AWS Trainium3SR | 限量預覽（2026-12-01） | SRAM 很大的推論晶片 |
 | AWS Trainium4 | 2027 | 官方稱算力是 Trainium3 的 10 倍 [官方自報] |
 

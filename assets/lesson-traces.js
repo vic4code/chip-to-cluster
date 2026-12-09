@@ -72,7 +72,7 @@ const lessonTraces = {
   ],
   "inference-optimization": [
     c => c.qfmt === "nvfp4"
-      ? (c.vendor === "amd" ? "quark.requantize_online(NVFP4 → MXFP4)" : "modelopt.quantize(NVFP4, block=16, scale=E4M3)")
+      ? (c.vendor === "amd" ? "quark.quantize(MXFP4, block=32, scale=E8M0)" : "modelopt.quantize(NVFP4, block=16, scale=E4M3)")
       : (c.vendor === "amd" ? "quark.quantize(MXFP4, block=32, scale=E8M0)" : "modelopt.quantize(MXFP4, block=32, scale=E8M0)"),
     c => c.vendor === "amd" ? "sglang.load(aiter_ck_fused, hip_graph=True)" : "trt_llm.build(fused_mla_moe, cuda_graph=True)",
     c => c.vendor === "amd" ? "batch.add_inflight(); radix_kv.reuse_prefix()" : "batch.add_inflight(); paged_kv.reuse_prefix()",

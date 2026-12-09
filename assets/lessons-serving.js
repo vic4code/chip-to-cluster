@@ -77,7 +77,7 @@
       kv: "paged, 64-token blocks", kvNote: "vLLM 0.34 raised the default block size from 16 to 64 tokens (still 16 on ROCm), turned on the extensible KV cache and set gpu_memory_utilization to 1.0 by default. vLLM reports MiniMax-M3 on H200 going from 433K to 672K cacheable tokens, with TPOT 6–18 % slower on some models (vendor-reported).",
       prefix: "automatic prefix caching", prefixNote: "vLLM hashes each full block together with every token before it, so a new request with the same opening finds those blocks and skips their prefill.",
       decode: "Model Runner V2 is now vLLM's only execution core. For Qwen3.5, 0.34 adds breakable CUDA graphs without torch.compile and reports 3.0–8.8 % lower inter-token latency (vendor-reported).",
-      trace: ["vllm serve meta-llama/Llama-3.1-8B-Instruct", "router.pick(replicas, policy='cache_aware')", "VLLM_USE_RUST_FRONTEND=1  # experimental", "--max-num-active-seqs 256", "--long-prefill-token-threshold auto", "--block-size 64  # 0.34 default on CUDA", "--enable-prefix-caching", "stream = client.chat.completions.create(..., stream=True)"],
+      trace: ["vllm serve meta-llama/Llama-3.1-8B-Instruct", "router.pick(replicas, policy='cache_aware')", "VLLM_USE_RUST_FRONTEND=1  # experimental", "--max-num-active-seqs 256", "--long-prefill-token-threshold 2048  # an integer token count", "--block-size 64  # 0.34 default on CUDA", "--enable-prefix-caching", "stream = client.chat.completions.create(..., stream=True)"],
     },
     sglang: {
       name: "SGLang 1.0", short: "SGLang", router: "sgl-router", routerNote: "sgl-router, a lean Rust router that replaced sgl-model-gateway in SGLang 1.0",
@@ -384,7 +384,7 @@
       xfer: "Dynamo moves KV with NIXL, NVIDIA's inference transfer library, over NVLink, RDMA or storage.",
       tiers: "Dynamo deprecated its own KV Block Manager (KVBM) in 1.5 and stopped shipping it in 1.7: offload now uses each engine's native tiers (vLLM tiered offloading, SGLang HiCache) or LMCache and Mooncake.",
       ep: "Dynamo runs Wide-EP through the engine underneath (vLLM, SGLang or TensorRT-LLM).",
-      trace: ["dynamo serve graph.yaml  # aggregated: one worker type", "planner.scale(prefill=4, decode=8)  # SLA targets", "nixl.write(kv_blocks, decode_worker)  # NVLink / RDMA", "router.pick(workers, kv_overlap_score, load)", "vllm serve ... --data-parallel-size 32 --enable-expert-parallel --enable-eplb", "kv: engine-native tiers (KVBM deprecated in 1.5, gone in 1.7)", "vllm: elastic EP scale 16 -> 20 GPUs (NIXL EP)", "dynamo: router + planner + NIXL over vLLM / SGLang / TRT-LLM"],
+      trace: ["python3 -m dynamo.frontend --http-port 8000; python3 -m dynamo.vllm --model <model>  # aggregated: one worker type", "planner.scale(prefill=4, decode=8)  # SLA targets", "nixl.write(kv_blocks, decode_worker)  # NVLink / RDMA", "router.pick(workers, kv_overlap_score, load)", "vllm serve ... --data-parallel-size 32 --enable-expert-parallel --enable-eplb", "kv: engine-native tiers (KVBM deprecated in 1.5, gone in 1.7)", "vllm: elastic EP scale 16 -> 20 GPUs (NIXL EP)", "dynamo: router + planner + NIXL over vLLM / SGLang / TRT-LLM"],
     },
     llmd: {
       name: "llm-d 1.1", short: "llm-d", router: "prefix-aware picker",
@@ -393,7 +393,7 @@
       xfer: "llm-d uses the engine's KV connector; vLLM's peer-to-peer tier moves KV over RDMA through NIXL, and the router (such as llm-d) decides which peer to pull from.",
       tiers: "llm-d supports tiered KV offload; in vLLM all offloaded KV flows through host DRAM first, then on to file systems, object storage or peers.",
       ep: "llm-d's well-lit paths include P/D disaggregation with Wide-EP for large MoE models.",
-      trace: ["kubectl apply -f model-server.yaml  # one pool", "helm install llm-d ... --set prefill.replicas=4,decode.replicas=8", "kv_transfer_config = {'kv_connector': 'NixlConnector'}", "epp.pick(pods, scorers=['prefix-cache', 'load'])", "decode: --data-parallel-size 32 --enable-expert-parallel --enable-eplb", "vllm: TieringOffloadingSpec(cpu_bytes_to_use, secondary_tiers)", "vllm: elastic EP scale 16 -> 20 GPUs (NIXL EP)", "llm-d: gateway + endpoint picker + P/D pools on Kubernetes"],
+      trace: ["kubectl apply -f model-server.yaml  # one pool", "kubectl apply -n <ns> -k guides/pd-disaggregation/modelserver/...  # prefill and decode roles, replicas set per role", "kv_transfer_config = {'kv_connector': 'NixlConnector'}", "epp.pick(pods, scorers=['prefix-cache', 'load'])", "decode: --data-parallel-size 32 --enable-expert-parallel --enable-eplb", "vllm: TieringOffloadingSpec(cpu_bytes_to_use, secondary_tiers)", "vllm: elastic EP scale 16 -> 20 GPUs (NIXL EP)", "llm-d: gateway + endpoint picker + P/D pools on Kubernetes"],
     },
   };
   const TRAFFIC = {

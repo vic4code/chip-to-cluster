@@ -316,11 +316,11 @@
         copy: (c) => {
           const o = occ(c);
           return c.vendor === "amd"
-            ? `Every resident wavefront keeps its own registers in the CU's 512 KiB vector register (VGPR) file. At ${o.r} VGPRs per thread one wavefront needs 64 × ${o.r} × 4 B = ${o.per} KiB, so the register file holds at most ${o.n} wavefronts. LDS is shared per block: with 64 KB per CU, blocks that use 32 KB each leave room for only two. More resident wavefronts give the scheduler more choices while others wait on memory (next lesson).`
-            : `Every resident warp keeps its own registers in the SM's 256 KB register file (64K 32-bit registers). At ${o.r} registers per thread one warp needs 32 × ${o.r} × 4 B = ${o.per} KB, so at most ${o.n} warps fit: ${o.pct}% of the 64-warp maximum, the SM's occupancy. Shared memory (up to 228 KB per SM) limits blocks the same way. More resident warps give the scheduler more choices while others wait on memory (next lesson).`;
+            ? `Every resident wavefront keeps its own registers in the CU's 512 KiB vector register (VGPR) file. At ${o.r} VGPRs per thread one wavefront needs 64 × ${o.r} × 4 B = ${o.per} KiB, so the register file holds at most ${o.n} wavefronts. LDS is shared per block: with 64 KB per CU, blocks that use 32 KB each leave room for only two. More resident wavefronts give the scheduler more choices while others wait on memory (see GPU memory: hiding the wait).`
+            : `Every resident warp keeps its own registers in the SM's 256 KB register file (64K 32-bit registers). At ${o.r} registers per thread one warp needs 32 × ${o.r} × 4 B = ${o.per} KB, so at most ${o.n} warps fit: ${o.pct}% of the 64-warp maximum, the SM's occupancy. Shared memory (up to 228 KB per SM) limits blocks the same way. More resident warps give the scheduler more choices while others wait on memory (see GPU memory: hiding the wait).`;
         },
         note: (c) => (c.vendor === "amd"
-          ? ["Simplified arithmetic", "Ignores allocation granularity and other limits. AMD's documents disagree on the maximum waves per SIMD, so no percentage is shown. The 32 KB LDS blocks are an example."]
+          ? ["Simplified arithmetic", "Ignores allocation granularity and other limits. AMD's HIP documentation gives up to 10 wavefronts per pool (8 on CDNA 2), so in theory up to 40 per CU; no percentage is shown here. The 32 KB LDS blocks are an example."]
           : ["Simplified arithmetic", "Ignores allocation granularity and other limits. Higher is not always faster: NVIDIA notes lower occupancy leaves more registers per thread and less spilling."]),
       },
       {
@@ -624,7 +624,7 @@
           ? "Registers hold the values a thread is working on right now: loop counters, a few inputs, partial sums. They are private to each thread, and the CU's 512 KiB vector register (VGPR) file is divided among all resident wavefronts. When a kernel needs more registers than it can get, the compiler spills values to off-chip memory, and every access to them becomes a slow memory trip."
           : "Registers hold the values a thread is working on right now: loop counters, a few inputs, partial sums. They are private to each thread, and the SM's 256 KB register file is divided among all resident warps. When a kernel needs more registers than it can get, the compiler spills values to “local memory”, which, despite its name, is off-chip and as slow as global memory."),
         note: (c) => (c.vendor === "amd"
-          ? ["Interview detail", "Register pressure is a trade-off: more registers per thread means fewer resident wavefronts (previous lesson), fewer means spills. Profilers show both."]
+          ? ["Interview detail", "Register pressure is a trade-off: more registers per thread means fewer resident wavefronts (see Inside a GPU, step 7), fewer means spills. Profilers show both."]
           : ["Official wording", "“Local memory is so named because its scope is local to the thread, not because of its physical location. In fact, local memory is off-chip.” (CUDA Best Practices Guide)"]),
       },
       {

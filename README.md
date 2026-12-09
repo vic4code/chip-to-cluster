@@ -5,7 +5,7 @@ A free interactive course that follows one prompt from a CPU core to a 72-GPU ra
 
 <p align="center">
   <a href="https://vic4code.github.io/high-performance-computing/"><b>Open the course →</b></a>
-  &nbsp;·&nbsp; 38 lessons &nbsp;·&nbsp; 10 chapters &nbsp;·&nbsp; NVIDIA + AMD side by side &nbsp;·&nbsp; no sign-up, no build step
+  &nbsp;·&nbsp; 38 lessons &nbsp;·&nbsp; 11 chapters &nbsp;·&nbsp; NVIDIA, AMD and Google TPU side by side &nbsp;·&nbsp; no sign-up, no build step
 </p>
 
 <p align="center">
@@ -17,7 +17,7 @@ If it helps you, a ⭐ helps the next person find it.
 ## Why this course
 
 - **You watch it happen.** Every lesson is a small isometric machine you step through. Packets move, meters slide, and each step says what changed.
-- **NVIDIA and AMD together.** Flip one switch to compare CUDA with ROCm, warps with wavefronts, NVL72 with Helios.
+- **NVIDIA and AMD together, Google TPU next to them.** Flip one switch to compare CUDA with ROCm, warps with wavefronts, NVL72 with Helios; the home page puts CPU, GPU and TPU side by side.
 - **Numbers have sources.** Specs link to official vendor pages; anything illustrative is labelled as such.
 - **From one core to a data hall.** CPU, OS, GPU, memory, training, inference, serving engines, Slurm clusters, and the 2026 hardware map.
 
@@ -31,13 +31,14 @@ If it helps you, a ⭐ helps the next person find it.
 | --- | --- |
 | Begin at the beginning | [Lesson 01 · What is inside a computer](https://vic4code.github.io/high-performance-computing/#/machine/1) |
 | Understand LLM inference | [Lesson 19 · Prefill and decode](https://vic4code.github.io/high-performance-computing/#/prefill-decode/1) |
-| See how vLLM and SGLang work | [Lesson 31 · Inside a serving engine](https://vic4code.github.io/high-performance-computing/#/serving-engines/1) |
-| Find a bottleneck | [Lesson 23 · Where a GPU job waits](https://vic4code.github.io/high-performance-computing/#/bottlenecks/1) |
+| See how vLLM and SGLang work | [Lesson 22 · Inside a serving engine](https://vic4code.github.io/high-performance-computing/#/serving-engines/1) |
+| Find a bottleneck | [Lesson 28 · Where a GPU job waits](https://vic4code.github.io/high-performance-computing/#/bottlenecks/1) |
+| Compare a GPU with a Google TPU | [Lesson 38 · Google TPU next to GPUs](https://vic4code.github.io/high-performance-computing/#/tpu/1) |
 | Look up a term | [Glossary](https://vic4code.github.io/high-performance-computing/#/glossary) |
 
 Keys inside a lesson: ← → step · R replay · Space pause. Works on a phone. To study offline, open `index.html` in a browser and keep the `assets` folder next to it.
 
-## All 38 lessons in 10 chapters
+## All 38 lessons in 11 chapters
 
 ### Chapter 1 · Foundations: inside the machine
 
@@ -75,37 +76,40 @@ Keys inside a lesson: ← → step · R replay · Space pause. Works on a phone.
 ### Chapter 6 · LLM inference engineering
 
 19. [Prefill and decode](https://vic4code.github.io/high-performance-computing/#/prefill-decode/1) — KV cache positions, time to first token, time between tokens
-20. [Inference serving: TRT-LLM & Dynamo vs ROCm](https://vic4code.github.io/high-performance-computing/#/inference-optimization/1) — NVFP4 vs MXFP4 quantization, fused engines, continuous batching, disaggregated Prefill–Decode, and KV-aware routing
-21. [KV cache engineering](https://vic4code.github.io/high-performance-computing/#/kv-cache/1) — KV cache size, paging, prefix reuse, offload and quantized caches
-22. [Quantization](https://vic4code.github.io/high-performance-computing/#/quantization/1) — what to quantize (weights, activations, KV cache), scaling granularity, FP8/FP4 formats and accuracy checks
+20. [KV cache engineering](https://vic4code.github.io/high-performance-computing/#/kv-cache/1) — KV cache size, paging, prefix reuse, offload and quantized caches
+21. [Quantization](https://vic4code.github.io/high-performance-computing/#/quantization/1) — what to quantize (weights, activations, KV cache), scaling granularity, FP8/FP4 formats and accuracy checks
 
-### Chapter 7 · Find & fix bottlenecks
+### Chapter 7 · LLM serving engines
 
-23. [Where a GPU job waits](https://vic4code.github.io/high-performance-computing/#/bottlenecks/1) — storage, CPU, PCIe, HBM, compute, scale-up links, network, power: which one bites for training, prefill and decode
-24. [Choose an optimization: the trade-off map](https://vic4code.github.io/high-performance-computing/#/optimization-playbook/1) — measure first, then pick fixes for host, memory, compute, communication and capacity limits, with the cost of each
+22. [Inside a serving engine: vLLM, SGLang, TensorRT-LLM](https://vic4code.github.io/high-performance-computing/#/serving-engines/1)
+23. [Serving at rack scale: P/D split, wide EP and KV tiers](https://vic4code.github.io/high-performance-computing/#/disaggregated-serving/1)
+24. [Speculative decoding: guess cheaply, verify in one pass](https://vic4code.github.io/high-performance-computing/#/speculative-decoding/1)
+25. [Inference serving: TRT-LLM & Dynamo vs ROCm](https://vic4code.github.io/high-performance-computing/#/inference-optimization/1) — NVFP4 vs MXFP4 quantization, fused engines, continuous batching, disaggregated Prefill–Decode, and KV-aware routing
+26. [Choosing an inference tool: llama.cpp, vLLM and three look-alikes](https://vic4code.github.io/high-performance-computing/#/inference-runtimes/1)
+27. [Rust in the serving path: routers, tokenizers and frontends](https://vic4code.github.io/high-performance-computing/#/rust-serving/1)
 
-### Chapter 8 · Clusters & data centers
+### Chapter 8 · Find & fix bottlenecks
 
-25. [From data center to one GPU lane](https://vic4code.github.io/high-performance-computing/#/datacenter/1) — zoom from a data hall to a rack (GB200 NVL72 vs Helios), a compute tray, a GPU package and one SM/CU; click an object to zoom in
-26. [Deploy a training job on a Slurm GPU cluster](https://vic4code.github.io/high-performance-computing/#/slurm-cluster/1) — sbatch, GRES and topology, srun ranks, NCCL/RCCL over the fabric, health checks and requeue
-27. [Optimize a multi-node GPU job](https://vic4code.github.io/high-performance-computing/#/cluster-optimization/1) — CPU/GPU/NIC affinity, rail-optimized fabric, nccl-tests/rccl-tests busbw, compute–communication overlap, stragglers and checkpoint interval
+28. [Where a GPU job waits](https://vic4code.github.io/high-performance-computing/#/bottlenecks/1) — storage, CPU, PCIe, HBM, compute, scale-up links, network, power: which one bites for training, prefill and decode
+29. [Choose an optimization: the trade-off map](https://vic4code.github.io/high-performance-computing/#/optimization-playbook/1) — measure first, then pick fixes for host, memory, compute, communication and capacity limits, with the cost of each
 
-### Chapter 9 · Industry, benchmarks & customers
+### Chapter 9 · Clusters & data centers
 
-28. [Intel, AMD and NVIDIA: who builds what](https://vic4code.github.io/high-performance-computing/#/vendor-map/1) — CPUs, GPUs, networking, foundry, deals and open standards, where they compete and cooperate
-29. [Read the scoreboards: benchmarks and leaderboards](https://vic4code.github.io/high-performance-computing/#/benchmarks/1) — MLPerf, InferenceX, TOP500/Green500/HPCG/HPL-MxP, SPEC and STREAM, and how to read them fairly
-30. [Real customer problems, NVIDIA and AMD answers](https://vic4code.github.io/high-performance-computing/#/customer-problems/1) — porting, capacity, utilization, inference cost, failures, network, sharing: each vendor's solution and how to prove it
+30. [From data center to one GPU lane](https://vic4code.github.io/high-performance-computing/#/datacenter/1) — zoom from a data hall to a rack (GB200 NVL72 vs Helios), a compute tray, a GPU package and one SM/CU; click an object to zoom in
+31. [Deploy a training job on a Slurm GPU cluster](https://vic4code.github.io/high-performance-computing/#/slurm-cluster/1) — sbatch, GRES and topology, srun ranks, NCCL/RCCL over the fabric, health checks and requeue
+32. [Optimize a multi-node GPU job](https://vic4code.github.io/high-performance-computing/#/cluster-optimization/1) — CPU/GPU/NIC affinity, rail-optimized fabric, nccl-tests/rccl-tests busbw, compute–communication overlap, stragglers and checkpoint interval
 
-### Chapter 10 · Serving & hardware in 2026
+### Chapter 10 · Industry, benchmarks & customers
 
-31. [Inside a serving engine: vLLM, SGLang, TensorRT-LLM](https://vic4code.github.io/high-performance-computing/#/serving-engines/1)
-32. [Serving at rack scale: P/D split, wide EP and KV tiers](https://vic4code.github.io/high-performance-computing/#/disaggregated-serving/1)
-33. [Speculative decoding: guess cheaply, verify in one pass](https://vic4code.github.io/high-performance-computing/#/speculative-decoding/1)
-34. [Choosing an inference tool: llama.cpp, vLLM and three look-alikes](https://vic4code.github.io/high-performance-computing/#/inference-runtimes/1)
-35. [Rust in the serving path: routers, tokenizers and frontends](https://vic4code.github.io/high-performance-computing/#/rust-serving/1)
+33. [Intel, AMD and NVIDIA: who builds what](https://vic4code.github.io/high-performance-computing/#/vendor-map/1) — CPUs, GPUs, networking, foundry, deals and open standards, where they compete and cooperate
+34. [Read the scoreboards: benchmarks and leaderboards](https://vic4code.github.io/high-performance-computing/#/benchmarks/1) — MLPerf, InferenceX, TOP500/Green500/HPCG/HPL-MxP, SPEC and STREAM, and how to read them fairly
+35. [Real customer problems, NVIDIA and AMD answers](https://vic4code.github.io/high-performance-computing/#/customer-problems/1) — porting, capacity, utilization, inference cost, failures, network, sharing: each vendor's solution and how to prove it
+
+### Chapter 11 · Hardware in 2026: desk, rack & TPU
+
 36. [DGX Spark: a data center on your desk](https://vic4code.github.io/high-performance-computing/#/dgx-spark/1)
 37. [AI hardware in 2026: racks, HBM4 and inference chips](https://vic4code.github.io/high-performance-computing/#/ai-hardware-2026/1)
-38. [Google TPU next to GPUs: the chip, the pod and SGLang](https://vic4code.github.io/high-performance-computing/#/tpu/1)
+38. [Google TPU next to GPUs: the chip, the pod and SGLang](https://vic4code.github.io/high-performance-computing/#/tpu/1) — TensorCores and matrix units, HBM, the XLA compiler, the torus between chips, and SGLang's JAX and PyTorch backends
 
 Older links keep working: the former lesson 07 address (`#/gpu-technologies/n`) opens the matching step of lessons 12, 13 and 19, the retired hand-drawn CPU lessons (`#/cpu`, `#/context-switch`) open lesson 03 "What the operating system does", links to the retired Security lessons open lesson 01, and saved progress carries over.
 

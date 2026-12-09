@@ -424,7 +424,7 @@
       title: "The operating system decides who runs and who owns the hardware",
       copy: (c) => "The operating system is the kitchen manager. Its kernel's scheduler decides which thread runs on which core and for how long; virtual memory gives each program its own private view of RAM; drivers are the code that talks to the GPU, SSD and NIC; and the page cache keeps recently read files in RAM. Apps never touch the hardware themselves: they ask the kernel through system calls, which keeps programs from trampling each other. "
         + ({ laptop: "AMD lists this laptop CPU for Windows 11 and Ubuntu.", nvidia: "The DGX B200 ships with NVIDIA DGX OS / Ubuntu.", amd: "MI355X servers run Linux with AMD's ROCm software stack." })[c.machine],
-      note: ["Interview detail", "Linux began moving its scheduler to EEVDF in kernel 6.6. The “cores busy” meter is illustrative; lessons 02 and 03 open one CPU core and the OS in detail."],
+      note: ["Interview detail", "Linux began moving its scheduler to EEVDF in kernel 6.6. The “cores busy” meter is illustrative; the next two lessons open one CPU core and the OS in detail."],
     },
     {
       name: "Bottleneck",

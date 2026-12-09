@@ -44,6 +44,7 @@
     helios: ["AMD blog · Helios rack-scale launch (2.9 EF dense FP4, 260 TB/s scale-up)", "https://www.amd.com/en/blogs/2026/amd-launches-helios-the-highest-performing-rackscale-ai-infrastructure-solution.html"],
     amdQ3: ["AMD · Q3 2026 financial results (MI450 series launch, Helios ramp)", "https://ir.amd.com/news-events/press-releases/detail/1303/amd-reports-third-quarter-2026-financial-results"],
     tpu: ["Google Cloud · TPU (Ironwood: 9,216 chips per pod, 42.5 EF, GA)", "https://cloud.google.com/tpu"],
+    tpu7x: ["Google Cloud · TPU7x (Ironwood) specifications (192 GiB HBM per chip)", "https://docs.cloud.google.com/tpu/docs/tpu7x"],
     next26: ["Google Cloud blog · AI infrastructure at Next '26 (TPU 8t, TPU 8i)", "https://cloud.google.com/blog/products/compute/ai-infrastructure-at-next26"],
     tpu8max: ["Google · TPU 8i Max and 8tx (2026-11-09)", "https://blog.google/innovation-and-ai/infrastructure-and-cloud/global-network/tpu-8i-max-and-8tx/"],
     trn3: ["AWS · EC2 Trn3 UltraServers (Trainium3)", "https://aws.amazon.com/ec2/instance-types/trn3/"],
@@ -108,7 +109,7 @@
       name: "Analogy", tag: "Intuition",
       title: "A big fridge with a medium stove",
       copy: "Picture a kitchen. A gaming graphics card is a hot stove with a small fridge: lots of compute, little memory. DGX Spark is the opposite: a big fridge (128 GB that holds large models), a medium stove (up to 1 PFLOP of FP4, counting sparsity) and an ordinary corridor between them (273 GB/s). Work that keeps walking back to the fridge, such as generating tokens one at a time, is limited by the corridor, not by the stove.",
-      note: ["Read the spec honestly", "1 PFLOP FP4 is a sparse figure: it assumes 2:4 structured sparsity. Dense FP4 is about half, roughly 0.5 PFLOP."],
+      note: ["Read the spec honestly", "1 PFLOP FP4 is a 'with sparsity' figure. NVIDIA does not publish a dense FP4 number for DGX Spark; expect less than 1 PFLOP."],
     },
     {
       name: "GB10", tag: "Hardware",
@@ -175,11 +176,11 @@
     const m = r.m;
     switch (c.step) {
       case 0: return ["DGX Spark", [["Chip", "GB10 Grace Blackwell"], ["Memory", "128 GB unified"], ["Size", "150 × 150 × 50.5 mm"], ["Power", "240 W adapter"], ["Software", "DGX OS · CUDA · NGC", "pass"]]];
-      case 1: return ["The kitchen", [["Fridge (memory)", "128 GB"], ["Stove (FP4, sparse)", "1 PFLOP"], ["Stove (FP4, dense)", "≈ 0.5 PFLOP"], ["Corridor", "273 GB/s", "stop"]]];
+      case 1: return ["The kitchen", [["Fridge (memory)", "128 GB"], ["Stove (FP4, sparse)", "1 PFLOP"], ["Stove (FP4, dense)", "not published"], ["Corridor", "273 GB/s", "stop"]]];
       case 2: return ["GB10 Superchip", [["CPU", "20 Arm cores"], ["GPU", "Blackwell · 6,144 CUDA"], ["Link", "NVLink-C2C"], ["Memory", "128 GB LPDDR5x"], ["Bus", "256-bit · 273 GB/s", "kv"]]];
       case 3: return ["Weights = params × bytes", [["Model", m.name], ["FP4", m.math], ["Weights", "≈ " + gb(m.weights)], [r.fits ? "128 − " + m.weights : "Short by", r.fits ? "= " + gb(r.left) + " left" : gb(-r.left), r.fits ? "pass" : "stop"]]];
       case 4: return ["Decode ceiling, batch 1", [["Read per token", r.fits ? gb(m.read) : "does not fit"], ["Bandwidth", "273 GB/s"], ["Ceiling", r.fits ? "≈ " + tok(r.ceiling) + " tok/s" : "—", r.fits ? "kv" : "stop"], ["MoE GPT-OSS-120B", "2.7 GB → ≈ 101"]]];
-      case 5: return ["Prefill vs peak", [["Llama 3.1 8B prefill", "10,257 tok/s"], ["× 2 × 8B FLOP", "≈ 164 TFLOP/s"], ["÷ 1 PFLOP sparse", "≈ 16%", "work"], ["÷ ≈ 0.5 PFLOP dense", "≈ 33%"]]];
+      case 5: return ["Prefill vs peak", [["Llama 3.1 8B prefill", "10,257 tok/s"], ["× 2 × 8B FLOP", "≈ 164 TFLOP/s"], ["÷ 1 PFLOP sparse", "≈ 16%", "work"]]];
       case 6: return ["Link arithmetic", [["Inside a unit", "273 GB/s"], ["ConnectX-7 200 GbE", "≈ 25 GB/s", "stop"], ["Units · pooled", r.units + " · " + r.pool + " GB"], [m.name, r.fits ? (r.units > 1 ? "≈ " + gb(m.weights / r.units) + " per unit" : "fits on one") : "does not fit", r.fits ? "pass" : "stop"]]];
       case 7: return ["Price history", [["Launch", "US$3,999"], ["From 2026-02", "US$4,699"], ["List price, 2026-12", "US$6,950", "work"], ["64 GB model (OEM)", "from US$4,999"]]];
       default: return ["Takeaways", [["Fit", "params × bytes ≤ 128 GB"], ["Decode", "273 ÷ bytes per token", "kv"], ["Prefill", "≈ 16% of sparse peak"], ["Too big", "link units, pipeline"], ["Role", "desk copy of the DC", "pass"]]];
@@ -412,11 +413,11 @@
     },
     aws: {
       short: "AWS Trainium", system: "Trn3 UltraServer", tag: "UltraServer", kind: "rack", chip: "Trainium3", chips: "up to 144 Trainium3 chips",
-      hbm: 144, hbmText: "144 GB HBM3e · 4.9 TB/s", rackMem: "20.7 TB HBM3e · 706 TB/s",
-      compute: "362 PF FP8 (sparsity unstated)", computeNote: "2.52 PF MXFP8 per chip (AWS Neuron docs: 2,517 TFLOPS), 362 PF per UltraServer; AWS does not say dense or sparse",
+      hbm: 144, hbmText: "144 GiB HBM3e · 4.9 TB/s", rackMem: "20.7 TB HBM3e · 706 TB/s",
+      compute: "362 PF FP8 (sparsity unstated)", computeNote: "2.52 PF MXFP8 per chip (AWS Neuron docs: 2,517 TFLOPS), 362 PF per UltraServer; listed without a sparse label (AWS labels its sparse figures separately)",
       up: "2 TB/s per chip · up to 144", fabric: "NeuronLink-v4", switchName: "NeuronSwitch",
       status: "Trn3 GA; Trainium4 planned for 2027",
-      key: ["20.7 TB · 706 TB/s", "144 GB · 4.9 TB/s", "2.52 PF MXFP8 per chip", "2 TB/s per chip", "SRAM chip + Trainium3"],
+      key: ["20.7 TB · 706 TB/s", "144 GiB · 4.9 TB/s", "2.52 PF MXFP8 per chip", "2 TB/s per chip", "SRAM chip + Trainium3"],
       prefill: "Trainium3", decode: "Trainium3SR", decodeLabel: ["Trainium", "3SR"], decodeWhat: "Trn3 + SRAM-based chip", decodeStatus: "preview, 2026-12-01",
     },
   };
@@ -450,8 +451,8 @@
     {
       name: "HBM", tag: "Memory",
       title: "HBM per chip sets how big a model shard and KV cache can be",
-      copy: (c) => `Each accelerator sits next to stacks of high-bandwidth memory. In 2026 per-chip capacity ranges from 144 GB (Trainium3, HBM3e) to 432 GB (MI455X, HBM4), and HBM4 pushes per-chip bandwidth to 19.2 TB/s (Rubin) and 23.3 TB/s (MI455X). ${HW[c.vendor].chip}: ${HW[c.vendor].hbmText}. Capacity decides how many GPUs one model needs; bandwidth decides how fast each decode step can read weights and KV cache.`,
-      note: ["Schematic package", "The drawing shows a die with HBM stacks around it, not the real stack count (MI455X lists 12 stacks). The Google row uses TPU 8i; lesson 38 covers Ironwood (TPU7x), whose spec page lists 192 GiB of HBM per chip. AMD's MI455X page compares against \"Vera Rubin 288GB · 22.0 TB/s\", while NVIDIA's own page lists 19.2 TB/s; this lesson uses NVIDIA's figure for NVIDIA's part."],
+      copy: (c) => `Each accelerator sits next to stacks of high-bandwidth memory. In 2026 per-chip capacity ranges from 144 GiB (Trainium3, HBM3e) to 432 GB (MI455X, HBM4), and HBM4 pushes per-chip bandwidth to 19.2 TB/s (Rubin) and 23.3 TB/s (MI455X). ${HW[c.vendor].chip}: ${HW[c.vendor].hbmText}. Capacity decides how many GPUs one model needs; bandwidth decides how fast each decode step can read weights and KV cache.`,
+      note: ["Schematic package", "The drawing shows a die with HBM stacks around it, not the real stack count (MI455X lists 12 stacks). The Google row uses TPU 8i; the TPU lesson covers Ironwood (TPU7x), whose spec page lists 192 GiB of HBM per chip. AMD's MI455X page compares against \"Vera Rubin 288GB · 22.0 TB/s\", while NVIDIA's own page lists 19.2 TB/s; this lesson uses NVIDIA's figure for NVIDIA's part."],
     },
     {
       name: "FLOPS", tag: "Read the label",
@@ -481,7 +482,7 @@
         const t = {
           nvidia: "NVIDIA pairs Vera Rubin racks with Groq 3 LPX (256 LP30 LPUs per rack, in full production since 2026-08): Rubin GPUs handle large-context processing (prefill) while LPX accelerates latency-sensitive decode. Nebius adopted it first, and Dynamo 1.6 supports it.",
           amd: "Our sources list no separate AMD decode chip: Helios racks run both prefill and decode, and software (P/D disaggregation across GPU pools) does the split.",
-          google: "Google's TPU 8i is built for inference and reinforcement learning, with 288 GB of HBM and 384 MB of on-chip SRAM to keep large KV caches on silicon. It is listed as coming soon; Ironwood is the general-purpose TPU available today.",
+          google: "Google's TPU 8i is built for inference and reinforcement learning, with 288 GB of HBM and 384 MB of on-chip SRAM to keep large KV caches on silicon. It is listed as coming soon; Ironwood, which covers both training and inference, is the TPU available today.",
           aws: "AWS's Trainium3SR (limited preview since 2026-12-01) pairs Trainium3 with a new SRAM-based chip, because even the fastest HBM limits how fast a model can generate tokens.",
         }[c.vendor];
         return `Prefill is compute-bound and decode is bandwidth-bound, so serving software already runs them on separate GPU pools. 2026 hardware does the same: big on-chip SRAM or special decode silicon for token generation, big compute for the prompt. ${t}`;
@@ -513,7 +514,7 @@
     switch (c.step) {
       case 0: return ["GB300 NVL72", [["GPUs + CPUs", "72 + 36 Grace"], ["HBM3e", "20 TB · 576 TB/s"], ["NVLink", "130 TB/s"], ["FP4 sparse", "1,440 PF", "stop"], ["FP4 dense", "1,080 PF", "pass"]]];
       case 1: return [v.system, [["Domain", v.chips], ["Memory", v.rackMem], ["Compute", v.compute, "pass"], ["Status", v.status.split(";")[0]]]];
-      case 2: return ["HBM per chip · " + v.chip, [["Capacity", v.hbm + " GB", "kv"], ["Detail", v.hbmText.replace(/^TPU 8i: /, "")], ["vs GB300 NVL72", "20 TB per rack"]]];
+      case 2: return ["HBM per chip · " + v.chip, [["Capacity", v.hbm + " GB", "kv"], ["Detail", v.hbmText.replace(/^TPU 8i: /, "")], v.short === "Google TPU" ? ["Ironwood today (TPU7x)", "192 GiB per chip"] : ["vs GB300 NVL72", "20 TB per rack"]]];
       case 3: return ["Dense vs dense (FP4)", [["Rubin NVL72 sparse", "3,600 PF", "stop"], ["Rubin NVL72 dense", "2,520 PF"], ["Helios dense", "2,900 PF", "pass"], ["Helios ÷ Rubin (dense)", "≈ 1.15×"]]];
       case 4: return ["Scale-up · " + v.fabric, [["Per chip / domain", v.up, "pass"], ["GB300 NVL72", "≈ 1.8 TB/s · 130 TB/s"], ["Scale-out", "much slower", "work"]]];
       case 5: return ["Split by phase", [["Prefill (compute)", v.prefill], ["Decode (bandwidth)", v.decode ?? "same GPUs", v.decode ? "kv" : "work"], ["What", v.decodeWhat], ...(v.decodeStatus ? [["Status", v.decodeStatus]] : [])]];
@@ -690,7 +691,7 @@
         why: "Different precision (FP64 vs FP4) and measured vs peak. LineShine uses 304-core LX2 CPUs, no GPUs.",
       },
     ],
-    sources: [SRC.gb300, SRC.rubin, SRC.nvQ3, SRC.lpx, SRC.dynamo16, SRC.mi455x, SRC.mi400, SRC.helios, SRC.amdQ3, SRC.tpu, SRC.next26, SRC.tpu8max, SRC.trn3, SRC.trn3chip, SRC.trn3sr, SRC.top500, SRC.station, SRC.mac, SRC.strix, SRC.sparkHw],
+    sources: [SRC.gb300, SRC.rubin, SRC.nvQ3, SRC.lpx, SRC.dynamo16, SRC.mi455x, SRC.mi400, SRC.helios, SRC.amdQ3, SRC.tpu, SRC.tpu7x, SRC.next26, SRC.tpu8max, SRC.trn3, SRC.trn3chip, SRC.trn3sr, SRC.top500, SRC.station, SRC.mac, SRC.strix, SRC.sparkHw],
   };
 
   /* ================================================================== Rust in the serving path */
@@ -988,7 +989,7 @@
       ideas: [
         "A 72-GPU rack with one NVLink domain behaves like one computer; GB300 NVL72 is the baseline.",
         "Vera Rubin NVL72, Helios, Ironwood pods and Trn3 UltraServers are 2026's scale-up systems.",
-        "HBM per chip ranges from 144 GB to 432 GB; HBM4 reaches 19.2 to 23.3 TB/s per chip.",
+        "HBM per chip ranges from 144 GiB to 432 GB; HBM4 reaches 19.2 to 23.3 TB/s per chip.",
         "Rubin's 3,600 PF is sparse; compare its 2,520 PF dense with Helios's 2.9 EF dense.",
         "Scale-up bandwidth sets where tensor and expert parallelism can run; scale-out is far slower.",
         "Groq 3 LPX, Trainium3SR and TPU 8i give decode its own silicon, like software P/D disaggregation.",
