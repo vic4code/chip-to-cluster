@@ -439,7 +439,7 @@ footer { margin-top: 17px; }
 .home-browse { display: none; }
 .home-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin: 0; padding: 0; list-style: none; font: 650 .8rem/1.4 ui-monospace, monospace; color: var(--quiet); }
 .home-stats strong { color: var(--ink); }
-.home-scene { width: 100%; max-width: 1180px; margin: 0 auto; }
+.home-scene { --fade: linear-gradient(to bottom, transparent 0, #000 44px, #000 calc(100% - 36px), transparent 100%); width: 100%; max-width: 1180px; margin: 0 auto; padding: 44px 0 36px; --sides: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); -webkit-mask-image: var(--fade), var(--sides); mask-image: var(--fade), var(--sides); -webkit-mask-composite: source-in; mask-composite: intersect; } /* the floor grid spills past the drawing: keep it inside this box and fade its edges, so it never runs under the buttons above or the heading below */
 .home-scene .sa-canvas { padding: 0 !important; border: 0; background: none; box-shadow: none; min-height: 0; }
 .home-scene .sa-scene-tools, .home-scene .scene-state, .home-scene .sa-legend, .home-scene .sa-callouts, .home-scene .sa-step-caption { display: none !important; }
 .home-scene svg { display: block; width: 100%; height: auto; max-height: none; }
@@ -471,7 +471,7 @@ footer { margin-top: 17px; }
 /* Very narrow phones: the wordmark already links home, so drop the Home tab to fit Glossary next to Contents. */
 @media (max-width: 360px) { .top-links a[data-route="home"] { display: none; } }
 </style>
-<link rel="stylesheet" href="assets/scenes.css?v=20261209b"><link rel="stylesheet" href="assets/notebook.css?v=20261209b"></head>
+<link rel="stylesheet" href="assets/scenes.css?v=20261209c"><link rel="stylesheet" href="assets/notebook.css?v=20261209c"></head>
 <body><div class="wrap">
 <a class="skip-link" id="skip-link" href="#main">Skip to lesson</a>
 <header class="course-top">
@@ -555,28 +555,28 @@ footer { margin-top: 17px; }
 <nav class="footnav" id="lesson-navigation" aria-label="Previous and next chapter"><a id="prev-chapter"></a><a id="next-chapter"></a></nav>
 <footer>Hardware positions and timing are teaching illustrations. <a href="https://github.com/wheresryan22/anatomy">Anatomy toolkit</a><a href="https://byte-sized-algorithms.vercel.app/">Lesson inspiration: Algo Lab</a><a href="https://github.com/vic4code/high-performance-computing">Source repository</a></footer>
 </main></div></div>
-<script src="assets/lesson-meta.js?v=20261209b"></script>
-<script src="assets/lesson-traces.js?v=20261209b"></script>
-<script src="assets/scene-floor.js?v=20261209b"></script>
-<script src="assets/scenes.js?v=20261209b"></script>
-<script src="assets/lessons-gpu.js?v=20261209b"></script>
-<script src="assets/lessons-ai-stack.js?v=20261209b"></script>
-<script src="assets/lessons-cluster.js?v=20261209b"></script>
-<script src="assets/lessons-datacenter.js?v=20261209b"></script>
-<script src="assets/lessons-machine.js?v=20261209b"></script>
-<script src="assets/lessons-cpu.js?v=20261209b"></script>
-<script src="assets/lessons-os.js?v=20261209b"></script>
-<script src="assets/lessons-gpu-basics.js?v=20261209b"></script>
-<script src="assets/lessons-sm.js?v=20261209b"></script>
-<script src="assets/lessons-kvcache.js?v=20261209b"></script>
-<script src="assets/lessons-quant.js?v=20261209b"></script>
-<script src="assets/lessons-pipeline.js?v=20261209b"></script>
-<script src="assets/glossary.js?v=20261209b"></script>
-<script src="assets/lessons-diagnose.js?v=20261209b"></script>
-<script src="assets/lessons-industry.js?v=20261209b"></script>
-<script src="assets/lessons-serving.js?v=20261209b"></script>
-<script src="assets/lessons-runtimes.js?v=20261209b"></script>
-<script src="assets/lessons-local-ai.js?v=20261209b"></script>
+<script src="assets/lesson-meta.js?v=20261209c"></script>
+<script src="assets/lesson-traces.js?v=20261209c"></script>
+<script src="assets/scene-floor.js?v=20261209c"></script>
+<script src="assets/scenes.js?v=20261209c"></script>
+<script src="assets/lessons-gpu.js?v=20261209c"></script>
+<script src="assets/lessons-ai-stack.js?v=20261209c"></script>
+<script src="assets/lessons-cluster.js?v=20261209c"></script>
+<script src="assets/lessons-datacenter.js?v=20261209c"></script>
+<script src="assets/lessons-machine.js?v=20261209c"></script>
+<script src="assets/lessons-cpu.js?v=20261209c"></script>
+<script src="assets/lessons-os.js?v=20261209c"></script>
+<script src="assets/lessons-gpu-basics.js?v=20261209c"></script>
+<script src="assets/lessons-sm.js?v=20261209c"></script>
+<script src="assets/lessons-kvcache.js?v=20261209c"></script>
+<script src="assets/lessons-quant.js?v=20261209c"></script>
+<script src="assets/lessons-pipeline.js?v=20261209c"></script>
+<script src="assets/glossary.js?v=20261209c"></script>
+<script src="assets/lessons-diagnose.js?v=20261209c"></script>
+<script src="assets/lessons-industry.js?v=20261209c"></script>
+<script src="assets/lessons-serving.js?v=20261209c"></script>
+<script src="assets/lessons-runtimes.js?v=20261209c"></script>
+<script src="assets/lessons-local-ai.js?v=20261209c"></script>
 <script>const trace={"duration":1200,"core":[[0,20,"w1"],[110,200,"b"],[300,350,"b"],[470,500,"b"],[500,520,"w2"],[520,530,"tool"],[550,620,"tool"],[640,650,"w2"],[730,790,"b"],[900,905,"w1"],[1195,1200,"w2"]],"net":[[20,30,"net"],[476,490,"net"],[640,650,"net"],[889,900,"net"],[1182,1195,"net"]],"cloudWork":[[50,476,"cloud"],[670,889,"cloud"],[901,1182,"cloud"]],"diskWork":[[530,550,"tool"]],"control":{"terminal":[0,0],"cpu":[113.18529962702826,29.25374741246614],"ram":[219.4690565938718,56.72372973880621],"disk":[325.7528135607154,84.19371206514634],"network":[440.31842171978053,113.80421249483763],"cloud":[596.2932858399536,154.11730344128486]}};
 const $ = (id) => document.getElementById(id);
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -1891,6 +1891,6 @@ routeChapter();
 window.__hpcBooted = true;
 
 </script>
-<script src="assets/glossary-ui.js?v=20261209b"></script>
+<script src="assets/glossary-ui.js?v=20261209c"></script>
 <script>document.documentElement.classList.remove("booting");if(!window.__hpcBooted)document.documentElement.classList.add("boot-failed");</script>
 </body></html>

@@ -2041,6 +2041,7 @@
         box = [v0 * ROT.u - 30, u0 * ROT.v - 20, h * ROT.u + 60, w * ROT.v + 40].map(Math.round).join(" ");
       }
       box = String(resolve(box, c));
+      scene.declaredBox = box;
       scene.svgEl.setAttribute("viewBox", box);
       if (scene.compact) sceneHost.classList.add("sa-compact");
       else sceneHost.classList.remove("sa-compact");
@@ -2245,7 +2246,10 @@
       if (!sceneHost.clientWidth) return;
       const { narrow, compact } = modes();
       const scale = sceneScale();
-      if (narrow !== scene.narrow || compact !== scene.compact || !scene.drawnScale || Math.abs(scale - scene.drawnScale) > scene.drawnScale * 0.01) {
+      // A decorative drawing picks its own view from the window width, and a sidebar collapse can
+      // leave the drawing's width, and so the scale, unchanged: compare the view it asks for too.
+      const reframed = def.plain && String(resolve(def.viewBox, ctx())) !== scene.declaredBox;
+      if (reframed || narrow !== scene.narrow || compact !== scene.compact || !scene.drawnScale || Math.abs(scale - scene.drawnScale) > scene.drawnScale * 0.01) {
         scene.narrow = narrow;
         scene.compact = compact;
         render(false);
