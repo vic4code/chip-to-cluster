@@ -451,7 +451,7 @@
       name: "HBM", tag: "Memory",
       title: "HBM per chip sets how big a model shard and KV cache can be",
       copy: (c) => `Each accelerator sits next to stacks of high-bandwidth memory. In 2026 per-chip capacity ranges from 144 GB (Trainium3, HBM3e) to 432 GB (MI455X, HBM4), and HBM4 pushes per-chip bandwidth to 19.2 TB/s (Rubin) and 23.3 TB/s (MI455X). ${HW[c.vendor].chip}: ${HW[c.vendor].hbmText}. Capacity decides how many GPUs one model needs; bandwidth decides how fast each decode step can read weights and KV cache.`,
-      note: ["Schematic package", "The drawing shows a die with HBM stacks around it, not the real stack count (MI455X lists 12 stacks). Ironwood's per-chip HBM is not in our sources, so the Google row uses TPU 8i. AMD's MI455X page compares against \"Vera Rubin 288GB · 22.0 TB/s\", while NVIDIA's own page lists 19.2 TB/s; this lesson uses NVIDIA's figure for NVIDIA's part."],
+      note: ["Schematic package", "The drawing shows a die with HBM stacks around it, not the real stack count (MI455X lists 12 stacks). The Google row uses TPU 8i; lesson 38 covers Ironwood (TPU7x), whose spec page lists 192 GiB of HBM per chip. AMD's MI455X page compares against \"Vera Rubin 288GB · 22.0 TB/s\", while NVIDIA's own page lists 19.2 TB/s; this lesson uses NVIDIA's figure for NVIDIA's part."],
     },
     {
       name: "FLOPS", tag: "Read the label",

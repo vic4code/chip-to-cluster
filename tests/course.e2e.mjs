@@ -15,8 +15,8 @@ if (!base) {
   base = `http://127.0.0.1:${server.address().port}/`;
 }
 
-const NEW = ["machine", "cpu-core", "os-basics", "gpu-cores", "gpu-sm", "gpu-memory", "stack", "product-names", "memory-precision", "gpu-links", "gpu-packages", "ai-software-stack", "model-parallelism", "pipeline-bubbles", "training-optimization", "prefill-decode", "inference-optimization", "kv-cache", "quantization", "bottlenecks", "optimization-playbook", "datacenter", "slurm-cluster", "cluster-optimization", "vendor-map", "benchmarks", "customer-problems", "serving-engines", "disaggregated-serving", "speculative-decoding", "inference-runtimes", "rust-serving", "dgx-spark", "ai-hardware-2026"];
-const ALL = ["machine", "cpu-core", "os-basics", "gpu-cores", "gpu-sm", "gpu-memory", "openbot", "gpu", "stack", "products", "product-names", "memory-precision", "gpu-links", "gpu-packages", "ai-software-stack", "model-parallelism", "pipeline-bubbles", "training-optimization", "prefill-decode", "inference-optimization", "kv-cache", "quantization", "bottlenecks", "optimization-playbook", "datacenter", "slurm-cluster", "cluster-optimization", "vendor-map", "benchmarks", "customer-problems", "serving-engines", "disaggregated-serving", "speculative-decoding", "inference-runtimes", "rust-serving", "dgx-spark", "ai-hardware-2026"];
+const NEW = ["machine", "cpu-core", "os-basics", "gpu-cores", "gpu-sm", "gpu-memory", "stack", "product-names", "memory-precision", "gpu-links", "gpu-packages", "ai-software-stack", "model-parallelism", "pipeline-bubbles", "training-optimization", "prefill-decode", "inference-optimization", "kv-cache", "quantization", "bottlenecks", "optimization-playbook", "datacenter", "slurm-cluster", "cluster-optimization", "vendor-map", "benchmarks", "customer-problems", "serving-engines", "disaggregated-serving", "speculative-decoding", "inference-runtimes", "rust-serving", "dgx-spark", "ai-hardware-2026", "tpu"];
+const ALL = ["machine", "cpu-core", "os-basics", "gpu-cores", "gpu-sm", "gpu-memory", "openbot", "gpu", "stack", "products", "product-names", "memory-precision", "gpu-links", "gpu-packages", "ai-software-stack", "model-parallelism", "pipeline-bubbles", "training-optimization", "prefill-decode", "inference-optimization", "kv-cache", "quantization", "bottlenecks", "optimization-playbook", "datacenter", "slurm-cluster", "cluster-optimization", "vendor-map", "benchmarks", "customer-problems", "serving-engines", "disaggregated-serving", "speculative-decoding", "inference-runtimes", "rust-serving", "dgx-spark", "ai-hardware-2026", "tpu"];
 const results = [];
 const engine = process.env.COURSE_BROWSER === "webkit" ? webkit : chromium;
 const browser = await engine.launch();
@@ -212,16 +212,16 @@ await check("Notebook pseudocode follows deep links, models, and vendor toggles"
 });
 
 // A · Engineering
-await check("A1 lesson count: 37 lessons in 10 chapters, numbered, Cookbook stays in Reference", async (page) => {
+await check("A1 lesson count: 38 lessons in 10 chapters, numbered, Cookbook stays in Reference", async (page) => {
   await open(page, "machine/1");
   const meta = await page.$$eval("[data-lesson] .lesson-meta", (els) => els.map((e) => e.textContent));
-  assert(meta.filter((m) => /Lesson \d\d \/ 37/.test(m)).length === 37, "expected 37 numbered lessons, got " + meta.join(";"));
+  assert(meta.filter((m) => /Lesson \d\d \/ 38/.test(m)).length === 38, "expected 38 numbered lessons, got " + meta.join(";"));
   // Read only the group name (the summary also holds a "0/3" progress counter).
   const groups = await page.$$eval(".course-group", (gs) => gs.map((g) => g.querySelector("summary > span").textContent + ":" + g.querySelectorAll("a").length));
-  const want = ["Start here:2", "Foundations: inside the machine:3", "GPU fundamentals:3", "From a prompt to the GPU:3", "Reading GPU hardware:5", "AI software & training at scale:4", "LLM inference engineering:4", "Find & fix bottlenecks:2", "Clusters & data centers:3", "Industry, benchmarks & customers:3", "Serving & hardware in 2026:7", "Study paths:3", "Reference:10"];
+  const want = ["Start here:2", "Foundations: inside the machine:3", "GPU fundamentals:3", "From a prompt to the GPU:3", "Reading GPU hardware:5", "AI software & training at scale:4", "LLM inference engineering:4", "Find & fix bottlenecks:2", "Clusters & data centers:3", "Industry, benchmarks & customers:3", "Serving & hardware in 2026:8", "Study paths:3", "Reference:10"];
   const got = groups;
   assert(JSON.stringify(got) === JSON.stringify(want), "groups " + got.join(" | "));
-  assert((await page.textContent(".course-progress")).includes("0 / 37"), "progress total");
+  assert((await page.textContent(".course-progress")).includes("0 / 38"), "progress total");
 });
 
 await check("A1 direct step URLs open the right step with matching text", async (page) => {
@@ -293,10 +293,10 @@ await check("A4 saved completion survives and new lessons count", async (page) =
   await page.goto(base + "#/inference-optimization/1");
   await page.reload();
   await page.waitForFunction(() => document.querySelector(".course-progress"));
-  assert((await page.textContent(".course-progress")).includes("3 / 37"), "carried progress: " + await page.textContent(".course-progress"));
+  assert((await page.textContent(".course-progress")).includes("3 / 38"), "carried progress: " + await page.textContent(".course-progress"));
   assert(await page.$eval('a[href="#/memory-precision/1"]', (a) => a.dataset.complete) === "true", "legacy id mapped");
   await page.locator(".complete-button").click();
-  assert((await page.textContent(".course-progress")).includes("4 / 37"), "new lesson counts");
+  assert((await page.textContent(".course-progress")).includes("4 / 38"), "new lesson counts");
   await open(page, "cookbook");
   assert(await page.$eval(".complete-button", (b) => b.hidden), "cookbook not counted");
 });
@@ -574,7 +574,7 @@ await check("Sweep: every label ≥ 11 px, no stacked markers, no label running 
 }, { viewport: { width: 900, height: 844 } });
 
 for (const viewport of [[1024, 768], [1100, 800], [1200, 800], [1280, 800], [1366, 768], [1440, 900], [1680, 1050], [1920, 1080]].map(([width, height]) => ({ width, height }))) {
-  await check(`Desktop ${viewport.width}×${viewport.height}: every label ≥ 11 px and on its block, every step of lessons 01–37`, async (page) => {
+  await check(`Desktop ${viewport.width}×${viewport.height}: every label ≥ 11 px and on its block, every step of lessons 01–38`, async (page) => {
     const bad = [];
     for (const id of ALL) {
       await open(page, id + "/1");
@@ -725,7 +725,7 @@ await check("Labels stay at 11 px after widening, a step change, then shrinking 
 }, { viewport: { width: 332, height: 844 } });
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 667, height: 375 }, { width: 844, height: 390 }]) {
-  await check(`Phone ${viewport.width}×${viewport.height}: after Next and after Back, ≥ 80% of the diagram is visible above the sticky bar in all 37 lessons`, async (page) => {
+  await check(`Phone ${viewport.width}×${viewport.height}: after Next and after Back, ≥ 80% of the diagram is visible above the sticky bar in all 38 lessons`, async (page) => {
     const hidden = [];
     const share = (id) => page.$eval(`#${id} .visual-cell`, (cell) => {
       const box = (cell.querySelector("svg") ?? cell).getBoundingClientRect();

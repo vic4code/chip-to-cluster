@@ -228,6 +228,33 @@ NVIDIA 開發者部落格（2025-10-24），設定：輸入 2048 token、輸出 
 
 ---
 
+### 8.1 Google TPU 與 GPU 對照，以及用 SGLang 在 TPU 上推論（課程第 38 課）
+
+**比喻**：GPU 像一間大工坊，幾千個什麼都會做的工人，各自去架上拿零件；TPU 像一條只做「矩陣乘法」的生產線，零件從一頭進去、一站傳一站。Google 官方架構頁的說法是：GPU 仍是通用處理器，每次計算都要讀寫暫存器或共享記憶體；TPU 的矩陣單元在相乘過程中不需要存取記憶體。
+
+| 面向 | TPU v6e（Trillium） | TPU7x（Ironwood） | GPU 對照（課程內已有來源） |
+|---|---|---|---|
+| 晶片內部 | 1 個 TensorCore、2 個 SparseCore | 2 個 TensorCore、4 個 SparseCore（兩個 chiplet，軟體看成 2 個裝置） | NVIDIA 的 SM、AMD 的 CU，裡面有 Tensor Core / Matrix Core |
+| 尖峰算力 | 918 TFLOPs（BF16）、1,836 TOPs（Int8） | 2,307 TFLOPs（BF16）、4,614 TFLOPs（FP8） | 本表不比快慢：官方沒有同口徑的對照 |
+| 每顆 HBM | 32 GB | 192 GiB（每個 chiplet 96 GiB） | B200 180 GB、MI355X 288 GB |
+| HBM 頻寬（官方表寫 GBps） | 1,638 | 7,380（同頁另寫約 7.37 TB/s） | |
+| 晶片互連 ICI | 4 個埠、每顆 800 GBps、2D torus | 6 條各 200 GBps、每顆 1,200 GBps、3D torus | NVLink 走交換器；TPU7x 在 cube 內是晶片直接連晶片（銅線），cube 之間經光學鏈路與光學電路交換器（OCS） |
+| 一個 pod | 256 顆 | 9,216 顆（144 個 4×4×4 cube） | |
+
+- **TensorCore**：矩陣乘法單元（MXU，v6e 與 TPU7x 是 256×256 的 systolic array）＋向量單元＋純量單元。乘法吃 bfloat16，累加用 FP32。
+- **一定要經過編譯器**：TPU 的程式必須由 XLA（JIT 編譯器）編成 TPU 機器碼。代價是第一次執行要編譯，tensor 形狀一變就要重編，所以推論引擎會固定形狀並把編譯結果存成快取。
+- **PyTorch 的路線**：2026-10-20 的 release notes 寫明 TorchTPU 取代已停用的 PyTorch/XLA。TPU7x 支援 JAX 與 PyTorch，不支援 TensorFlow。
+- **推論引擎**：Google 推論文件列出 vLLM 與 SGLang，兩者都有 JAX 與 PyTorch 兩種後端。
+  - **SGLang-JAX**（SGL-JAX）：適用 TPU v6e 與 v7。`uv pip install "sglang-jax[tpu]"`，用 `python -m sgl_jax.launch_server --device=tpu --dtype=bfloat16 --tp-size=4 …` 啟動。
+  - **SGLang-TorchTPU**：開發與測試聚焦 TPU7x；從 `lmsysorg/sglang:v0.1.0-tpu` 映像檔開始，一台主機是 4 顆晶片、8 個 TensorCore。
+- **最容易踩的坑**：SGLang-JAX 要設 `JAX_COMPILATION_CACHE_DIR`。專案的 Qwen3 指南說這是必要的，沒設的話第一個請求會卡約 4 分鐘重新編譯。
+- **數字怎麼讀**：同一份指南列出 Qwen3-8B 在一台 4 顆 TPU7x 主機上 8,521 output tok/s（ISL/OSL 1024、同時 128 個請求、mean TTFT 943 ms）。這是**專案自己量的**，沒有官方來源拿它跟 GPU 同條件比較，不能當排名用。
+- **怎麼取得**：TPU 透過 Google Cloud 提供（Compute Engine、GKE、Vertex AI）。Ironwood 與 Trillium 已 GA，第 8 代仍標「Coming soon」。
+
+來源（2026-12-09 查核）：[TPU 架構](https://docs.cloud.google.com/tpu/docs/system-architecture-tpu-vm)、[Intro to Cloud TPU](https://docs.cloud.google.com/tpu/docs/intro-to-tpu)、[TPU v6e](https://docs.cloud.google.com/tpu/docs/v6e)、[TPU7x](https://docs.cloud.google.com/tpu/docs/tpu7x)、[Inference on Cloud TPU](https://docs.cloud.google.com/tpu/docs/tpu-inference)、[PyTorch on Cloud TPU](https://docs.cloud.google.com/tpu/docs/pytorch-on-tpu)、[Release notes](https://docs.cloud.google.com/tpu/docs/release-notes)、[SGLang TPU 文件](https://docs.sglang.io/docs/hardware-platforms/tpu)、[sglang-jax](https://github.com/sgl-project/sglang-jax)、[sglang-jax Qwen3 指南](https://github.com/sgl-project/sglang-jax/blob/main/docs/cookbook/autoregressive/Qwen/Qwen3.md)、[sglang-torchtpu](https://github.com/sgl-project/sglang-torchtpu)。
+
+**小問題**：同樣是把模型切到多顆晶片跑 tensor parallelism，NVL72 機櫃和 TPU pod 在「晶片怎麼互連」上差在哪裡？
+
 ## 9. TOP500：2026 年 11 月
 
 | 名次 | 系統 | HPL | 備註 |
