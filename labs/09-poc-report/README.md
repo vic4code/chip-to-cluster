@@ -23,7 +23,7 @@ Turn the numbers you measured in the earlier labs into a POC report that both th
 
 ```sh
 python3 tco.py                        # Built-in example (the numbers are made up)
-cp example.json my_rfp.json           # Copy the example JSON and replace it with real numbers from the bid desk and the POC
+cp example.json my_rfp.json           # Copy the example JSON and replace its numbers with real ones from the bid desk and the POC
 python3 tco.py --config my_rfp.json
 ```
 

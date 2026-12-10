@@ -10,7 +10,7 @@ This is the **master index** for the whole course and all the notes: from a sing
 > **Number rule:** Versions and specs under "Latest in 2026" were checked against official sources (checked on 2026-12-07); details and links are in each in-depth note. Anything marked **illustrative** is a teaching estimate.
 
 **Four new notes from 2026-12:**
-- [Latest LLM serving technology: vLLM, SGLang, TensorRT-LLM, Dynamo, llm-d](LLM-Serving-State-of-the-Art.md)
+- [LLM serving state of the art: vLLM, SGLang, TensorRT-LLM, Dynamo, llm-d](LLM-Serving-State-of-the-Art.md)
 - [Rust and HPC languages: from inference routers to GPU kernels](Rust-and-HPC-Languages.md)
 - [AI hardware 2026: DGX Spark, desktop AI computers, and the data center roadmap](AI-Hardware-2026-DGX-Spark.md)
 - This note: the complete knowledge map
@@ -123,7 +123,7 @@ flowchart TB
 - **Core concepts:** prefill vs decode, KV cache, continuous batching, chunked prefill, paged KV, prefix caching, P/D disaggregation, Wide-EP, speculative decoding, quantization, KV cache tiering, KV-aware routing.
 - **Latest in 2026:** vLLM 0.34 (Model Runner V2 is the only runner), SGLang 1.0, TensorRT-LLM 1.3 (only the PyTorch backend remains), Dynamo 1.7, llm-d 1.1; new drafters such as DFlash / DSpark; 4-bit KV; Rust front ends and routers; workloads shifting toward agents (InferenceX AgentX, MLPerf v6.1).
 - **Formula:** KV bytes / token = 2 × layers × KV heads × head_dim × bytes; batch-1 decode ceiling ≈ bandwidth ÷ bytes read per token.
-- **Where to learn it:** interactive lessons [Prefill and decode](https://vic4code.github.io/high-performance-computing/#/prefill-decode/1), [Inference optimization](https://vic4code.github.io/high-performance-computing/#/inference-optimization/1), [KV cache](https://vic4code.github.io/high-performance-computing/#/kv-cache/1); notes [Latest LLM serving technology](LLM-Serving-State-of-the-Art.md).
+- **Where to learn it:** interactive lessons [Prefill and decode](https://vic4code.github.io/high-performance-computing/#/prefill-decode/1), [Inference optimization](https://vic4code.github.io/high-performance-computing/#/inference-optimization/1), [KV cache](https://vic4code.github.io/high-performance-computing/#/kv-cache/1); notes [LLM serving state of the art](LLM-Serving-State-of-the-Art.md).
 
 ## 10. Performance analysis
 

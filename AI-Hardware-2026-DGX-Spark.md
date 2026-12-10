@@ -7,7 +7,7 @@ These notes come in two halves:
 
 Companion interactive lessons: [Memory and precision](https://vic4code.github.io/high-performance-computing/#/memory-precision/1), [GPU links](https://vic4code.github.io/high-performance-computing/#/gpu-links/1), [GPU packages](https://vic4code.github.io/high-performance-computing/#/gpu-packages/1), [Decode a GPU product name](https://vic4code.github.io/high-performance-computing/#/product-names/1).
 
-> **Rules for numbers:** Specs come from official product pages, official docs, official press releases, or blogs (checked 2026-12-07). Product pages carry no date, so the check date applies. **[vendor-reported]** marks performance measured by the vendor itself and not independently reproduced; **illustrative** marks teaching estimates; **[unconfirmed]** marks items with no primary source found. Prices and availability change fast, so check the official page again before buying.
+> **Rules for numbers:** Specs come from official product pages, official docs, official press releases, or blogs (checked 2026-12-07). Product pages carry no date, so the check date applies. **[self-reported]** marks performance measured by the vendor itself and not independently reproduced; **illustrative** marks teaching estimates; **[unconfirmed]** marks items with no primary source found. Prices and availability change fast, so check the official page again before buying.
 
 Related notes: [LLM serving state of the art](LLM-Serving-State-of-the-Art.md), [Rust and high-performance languages](Rust-and-HPC-Languages.md), [GPU fundamentals and industry map](GPU-Foundations-Bottlenecks-Industry.md), [NVIDIA vs AMD AI stack](NVIDIA-AMD-AI-Stack-Notes.md), [Full knowledge map](HPC-Knowledge-Map-2026.md).
 
@@ -53,7 +53,7 @@ Related notes: [LLM serving state of the art](LLM-Serving-State-of-the-Art.md), 
 | Networking | 10 GbE, **ConnectX-7 (2 × QSFP, 200 GbE)**, Wi-Fi 7 | ConnectX-7 is for connecting a second unit (or more) |
 | Power | 240 W external power supply; GB10 SoC TDP 140 W | Works on a normal wall outlet |
 | Size | 150 × 150 × 50.5 mm, 1.2 kg | |
-| Official model limit | About 200B parameters on one unit; about 405B on two | Officially only "up to 200B parameters"; by the §3.1 mental math, it only fits with roughly 4-bit quantization (inference) |
+| Official model limit | About 200B parameters on one unit; about 405B on two | Officially only "up to 200B parameters"; by the §3.1 mental math, it only fits with roughly 4-bit quantization (my inference) |
 
 **Compared with a data center GPU (illustrative, numbers in §8):**
 
@@ -77,7 +77,7 @@ weight size ≈ parameter count × bytes per parameter   (BF16 = 2, FP8 = 1, FP4
 
 - 70B, FP8 → 70 GB: fits, with about 50 GB left for KV cache and the system.
 - 120B, FP4 → about 60 GB: fits.
-- 200B, FP4 → about 100 GB: just fits, with very little room for KV cache (the official 200B limit is probably calculated this way; inference).
+- 200B, FP4 → about 100 GB: just fits, with very little room for KV cache (the official 200B limit is probably calculated this way; my inference).
 - 405B, FP4 → about 200 GB: needs two units.
 
 ### 3.2 Decode speed ceiling (illustrative)
@@ -94,7 +94,7 @@ tokens/s ceiling at batch = 1 ≈ 273 GB/s ÷ weight bytes read per token
 
 **Takeaway: on DGX Spark, MoE models are much faster than dense models of the same size**, because each token only reads the active experts.
 
-### 3.3 Measurements published by NVIDIA [vendor-reported]
+### 3.3 Measurements published by NVIDIA [self-reported]
 
 NVIDIA developer blog (2025-10-24), setup: 2048 input tokens, 128 output tokens, batch 1.
 
@@ -110,7 +110,7 @@ How to read it:
 
 - **Prefill is fast** (compute-bound), **decode is slow** (bandwidth-bound), which is exactly the difference covered in the interactive lesson [Prefill and decode](https://vic4code.github.io/high-performance-computing/#/prefill-decode/1). But prefill doesn't hit peak either: Llama 8B's 10,257 tok/s × about 2 × 8B FLOP per token ≈ 164 TFLOP/s, only about 16% of 1 PFLOP (sparse) (illustrative calculation; no official dense peak is published).
 - GPT-OSS-120B's decode (55.4) is faster than the dense Qwen3 14B (22.7), matching the MoE takeaway in §3.2.
-- Later software updates: NVIDIA says llama.cpp got about 35% faster on average (2026-01), and vLLM with NVFP4 + MTP made Qwen3.6-35B up to 2.6× faster (2026-06) [vendor-reported]. The product page says "up to 1.9×"; the two numbers were measured differently.
+- Later software updates: NVIDIA says llama.cpp got about 35% faster on average (2026-01), and vLLM with NVFP4 + MTP made Qwen3.6-35B up to 2.6× faster (2026-06) [self-reported]. The product page says "up to 1.9×"; the two numbers were measured differently.
 
 ---
 
@@ -130,7 +130,7 @@ How to read it:
 - Scale: the playbook says 2–4 units; on 2026-12-01 NVIDIA announced Sync supports clusters of **up to 8 units**.
 - Once connected, you run **true distributed inference** (tensor / pipeline parallel over NCCL), so a large model that doesn't fit on one unit can be split across several.
 - Another tool, **NVIDIA PAIR**, is different: it spreads **different requests** across machines and **does not pool memory**, so it can't run a model that doesn't fit on one unit.
-- Think in terms of the interactive lesson [GPU links](https://vic4code.github.io/high-performance-computing/#/gpu-links/1): 200 GbE ≈ 25 GB/s, an order of magnitude slower than the 273 GB/s inside one unit. So when clustering, pipeline parallel (only a small activation passes between layers) is usually a better deal than tensor parallel (communication at every layer) (inference).
+- Think in terms of the interactive lesson [GPU links](https://vic4code.github.io/high-performance-computing/#/gpu-links/1): 200 GbE ≈ 25 GB/s, an order of magnitude slower than the 273 GB/s inside one unit. So when clustering, pipeline parallel (only a small activation passes between layers) is usually a better deal than tensor parallel (communication at every layer) (my inference).
 
 ---
 
@@ -145,7 +145,7 @@ How to read it:
 | RTX Spark (Windows on Arm) | 128 GB | Price not yet announced | NVIDIA product page |
 
 - The 64 GB version is the same GB10 with the same DGX OS and software; one unit runs about 100B parameters, and two connected with one QSFP cable give 128 GB, about 200B.
-- Rising memory prices are the big backdrop of 2026: data centers soak up HBM and LPDDR capacity, and desktop products get more expensive as a result (inference).
+- Rising memory prices are the big backdrop of 2026: data centers soak up HBM and LPDDR capacity, and desktop products get more expensive as a result (my inference).
 
 ---
 
@@ -162,7 +162,7 @@ How to read it:
 - High-concurrency production inference: the 273 GB/s bandwidth is a hard limit.
 - Large dense models where decode speed matters: 70B dense gets only single-digit tok/s.
 - Pretraining from scratch: compute and bandwidth are both tens of times behind the data center.
-- Running only small models (≤ 14B): a single RTX card is usually faster and cheaper (inference).
+- Running only small models (≤ 14B): a single RTX card is usually faster and cheaper (my inference).
 
 **Connection to your work:** It's a good fit for running LLM-as-a-judge locally. Judging is prefill-heavy with short outputs (a score or a short rationale), which lands right on DGX Spark's strength in prefill, and the evaluation data doesn't have to go to the cloud. The downside is that throughput falls short for large evaluation runs, so official scoring still belongs in the cloud.
 
@@ -176,14 +176,14 @@ How to read it:
 | **NVIDIA DGX Station (GB300)** | GPU 252 GB HBM3e (7.1 TB/s) + CPU 496 GB LPDDR5X (396 GB/s), 748 GB coherent memory total | 7.1 TB/s (GPU) | 1 Blackwell Ultra + 72-core Grace, up to 20 PF FP4, ConnectX-8 800 Gb/s | Shipping from ASUS, GIGABYTE, MSI, Supermicro (2026-05); NVIDIA has not announced a price |
 | **AMD Ryzen AI Max+ 395 (Strix Halo)** | Up to 128 GB LPDDR5x-8000 | 256 GB/s | x86, ROCm; the new PRO 495 goes up to 192 GB | On sale |
 | **Apple Mac Studio M5 Ultra** | Up to 512 GB unified memory | 1.2 TB/s | More than 4× Spark's bandwidth; MLX, llama.cpp; no CUDA | Shipped 2026-09-22 (512 GB option late October), from US$5,499 |
-| **NVIDIA Jetson AGX Thor (T5000)** | 128 GB | 273 GB/s | For robotics and edge, 40–130 W, 2,070 TFLOPS FP4 (sparse) [vendor-reported] | On sale |
+| **NVIDIA Jetson AGX Thor (T5000)** | 128 GB | 273 GB/s | For robotics and edge, 40–130 W, 2,070 TFLOPS FP4 (sparse) [self-reported] | On sale |
 
-**How to choose (inference):**
+**How to choose (my inference):**
 - You want the same CUDA / NVFP4 / NCCL as the data center: **DGX Spark**.
 - You want the fastest decode and room for very large models, and don't need CUDA: **Mac Studio M5 Ultra** (1.2 TB/s bandwidth).
 - You want x86 on a low budget: **Strix Halo**.
 - You want close to data center single-GPU performance on a very high budget: **DGX Station**.
-- DGX Station total memory: the 2026-01 blog said 775 GB, the product page now says 748 GB (HBM shrank from the original plan; inference).
+- DGX Station total memory: the 2026-01 blog said 775 GB, the product page now says 748 GB (HBM shrank from the original plan; my inference).
 
 ---
 
@@ -219,9 +219,9 @@ Watch the name: it is now officially **Vera Rubin NVL72**, not the NVL144 of ear
 | Google TPU 8th gen (8t, 8i, 8tx, 8i Max) | Official page still says "Coming soon" | 8i: 288 GB HBM + 384 MB on-chip SRAM |
 | **AWS Trainium3 (Trn3 UltraServer)** | GA | Up to 144 chips; each 2.52 PF FP8, 144 GiB HBM3e, 4.9 TB/s |
 | AWS Trainium3SR | Limited preview (2026-12-01) | Inference chip with very large SRAM |
-| AWS Trainium4 | 2027 | Officially claimed at 10× the compute of Trainium3 [vendor-reported] |
+| AWS Trainium4 | 2027 | Officially claimed at 10× the compute of Trainium3 [self-reported] |
 
-**Hardware trends in 2026 (inference):**
+**Hardware trends in 2026 (my inference):**
 1. **Inference specialization**: Groq LPX, Trainium3SR, TPU 8i, and Rubin CPX all hand prefill and decode to different chips, the same idea as P/D disaggregation in software.
 2. **The rack is the new "one computer"**: NVL72 and Helios are both 72 GPUs in one scale-up domain; Wide-EP in serving is designed for this kind of rack.
 3. **Memory is both the bottleneck and the cost**: HBM4 per-GPU bandwidth reaches 19–23 TB/s (Rubin 19.2, MI455X 23.3), but tight memory supply is pushing desktop prices up.
@@ -247,7 +247,7 @@ Watch the name: it is now officially **Vera Rubin NVL72**, not the NVL144 of ear
 - **Inference engines**: Google's inference docs list vLLM and SGLang, each with both a JAX and a PyTorch backend.
   - **SGLang-JAX** (SGL-JAX): for TPU v6e and v7. Install with `uv pip install "sglang-jax[tpu]"` and start with `python -m sgl_jax.launch_server --device=tpu --dtype=bfloat16 --tp-size=4 …`.
   - **SGLang-TorchTPU**: development and testing focus on TPU7x; start from the `lmsysorg/sglang:v0.1.0-tpu` image; one host has 4 chips and 8 TensorCores.
-- **The easiest trap**: SGLang-JAX needs `JAX_COMPILATION_CACHE_DIR` set. The project's Qwen3 guide says it is required; without it, the first request stalls for about 4 minutes recompiling.
+- **The most common pitfall**: SGLang-JAX needs `JAX_COMPILATION_CACHE_DIR` set. The project's Qwen3 guide says it is required; without it, the first request stalls for about 4 minutes recompiling.
 - **How to read the numbers**: the same guide lists Qwen3-8B at 8,521 output tok/s on one 4-chip TPU7x host (ISL/OSL 1024, 128 concurrent requests, mean TTFT 943 ms). This is **measured by the project itself**, with no official source comparing it to GPUs under the same conditions, so don't use it as a ranking.
 - **How to get one**: TPUs are offered through Google Cloud (Compute Engine, GKE, Vertex AI). Ironwood and Trillium are GA; the 8th gen still says "Coming soon".
 

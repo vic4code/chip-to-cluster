@@ -8,7 +8,7 @@ When a customer asks "How many GPUs does a 70B model need?", you can estimate it
 
 - Training memory: where the 16 bytes per parameter come from, and which chunk ZeRO-1/2/3 each saves
 - Inference memory: weights + KV cache, and why long context eats memory
-- GPU choice and TCO: how many fewer GPUs and how much less cross-node traffic a large-HBM GPU needs
+- GPU choice and TCO: how many fewer GPUs, and how much less cross-node traffic, you need with large-HBM cards
 
 ## Steps
 

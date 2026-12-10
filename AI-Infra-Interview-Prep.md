@@ -4,7 +4,7 @@ This question bank is for people who "know AI and data science but have less exp
 
 - **How to answer**: read this document. Each question has what it tests, an answer outline, and follow-up questions.
 - **Proof you have done it**: each question points to a matching [labs/](labs/) exercise. In an interview, numbers you measured yourself are more convincing than memorized specs.
-- **Where to learn the concepts**: links to chapters of the [interactive course](https://vic4code.github.io/high-performance-computing/), [NVIDIA-AMD-AI-Stack-Notes.md](NVIDIA-AMD-AI-Stack-Notes.md) (below, "the notes"), and [GPU-Cluster-CUDA-Learning-Map.md](GPU-Cluster-CUDA-Learning-Map.md) (below, "the learning map").
+- **Where to learn the concepts**: links to chapters of the [interactive course](https://vic4code.github.io/high-performance-computing/), [NVIDIA-AMD-AI-Stack-Notes.md](NVIDIA-AMD-AI-Stack-Notes.md) (hereafter "the notes"), and [GPU-Cluster-CUDA-Learning-Map.md](GPU-Cluster-CUDA-Learning-Map.md) (hereafter "the learning map").
 
 > Notes §8.2 already has 10 high-frequency questions (POC first week, HIPIFY pitfalls, NVFP4 vs MXFP4, 64K decode, parallelism topology, precision validation, MFU 25%, 1→8 node prediction, RFP peak comparison, missing fused operator). This document does not repeat those 10. It fills in the other categories and marks "see notes Q1–Q10" where relevant.
 
@@ -56,7 +56,7 @@ Any technical question fits this order, so you won't freeze even when you don't 
 4. **Say how you'd fix it**: give 2–3 options based on the bottleneck, with the cost of each.
 5. **Say how you'd report it**: conclusion, numbers, assumptions, next steps.
 
-**When you don't know:** "I don't have direct experience with this. My reasoning is...; I'd validate it with...; in front of a customer I'd say I'll check and get back within 24 hours." Honesty plus your reasoning is much better than a hard guess.
+**When you don't know:** "I don't have direct experience with this. My reasoning is...; I'd validate it with...; in front of a customer I'd say I'll check and get back within 24 hours." Honesty plus your reasoning is much better than bluffing.
 
 ---
 
@@ -252,7 +252,7 @@ Any technical question fits this order, so you won't freeze even when you don't 
 - Lab [02](labs/02-microbench/).
 
 **F4. Benchmark results differ on every run. What do you do?**
-- Outline: warm up first; fix clock and power settings; make sure nothing else is running; run several times and report the median and distribution; check for thermal throttling; synchronize before GPU timing. High variance is itself a finding to report.
+- Outline: warm up first; fix clock and power settings; make sure nothing else is running; run several times and report the median and distribution; check for thermal throttling; synchronize the GPU when timing (before and after). High variance is itself a finding to report.
 
 ---
 
@@ -272,7 +272,7 @@ Any technical question fits this order, so you won't freeze even when you don't 
 - Lab [09 tco.py](labs/09-poc-report/tco.py).
 
 **G4. You found a ROCm bug and need to open a JIRA for the engineering team. What goes in the ticket?**
-- Outline: a one-sentence problem description and impact (which customer, how big the deal, deadline); a minimal reproducible example; expected vs actual results; the full environment (hardware, driver, ROCm, framework, container tag); trace or logs; workarounds already tried. Then follow up on progress proactively and keep the customer in sync.
+- Outline: a one-sentence problem description and impact (which customer, how big the deal is, deadline); a minimal reproducible example; expected vs actual results; the full environment (hardware, driver, ROCm, framework, container tag); trace or logs; workarounds already tried. Then follow up on progress proactively and keep the customer in sync.
 - The trace from Lab [07](labs/07-profiling/) can serve as an example attachment.
 
 **G5. Three customers come to you at once. How do you prioritize?**

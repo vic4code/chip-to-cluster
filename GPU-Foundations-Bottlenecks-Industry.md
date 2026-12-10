@@ -13,7 +13,7 @@ These notes go with 8 new lessons in the [interactive course](https://vic4code.g
 | Benchmarks and leaderboards | [Read the scoreboards](https://vic4code.github.io/high-performance-computing/#/benchmarks/1) | [§7](#7-benchmarks-and-leaderboards) |
 | Real customer problems and how both vendors solve them | [Customer problems](https://vic4code.github.io/high-performance-computing/#/customer-problems/1) | [§8](#8-real-customer-problems-how-nvidia-and-amd-solve-them) |
 
-> **Number rules:** Spec numbers all link to official sources (checked 2026-12-06). Numbers marked "illustrative" are for teaching, not measurements. Products and benchmarks change fast, so recheck the official pages before quoting a customer or going into an interview.
+> **Number rules:** Spec numbers all link to official sources (checked 2026-12-06). Numbers marked "illustrative" are for teaching, not measurements. Products and benchmarks change fast, so recheck the official pages before giving a customer a quote or going into an interview.
 
 ---
 

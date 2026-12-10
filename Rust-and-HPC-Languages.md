@@ -8,7 +8,7 @@ This note answers three questions:
 
 > **Number rule:** All versions were checked against official GitHub releases, official docs, or official blogs (checked on 2026-12-07). For "why Rust", I quote each project's own words where possible; anything marked **(my inference)** is my own synthesis, not an official statement.
 
-Related notes: [Latest LLM serving technology](LLM-Serving-State-of-the-Art.md), [AI hardware 2026 and DGX Spark](AI-Hardware-2026-DGX-Spark.md), [GPU clusters and CUDA/ROCm learning map](GPU-Cluster-CUDA-Learning-Map.md), [Complete knowledge map](HPC-Knowledge-Map-2026.md).
+Related notes: [LLM serving state of the art](LLM-Serving-State-of-the-Art.md), [AI hardware 2026 and DGX Spark](AI-Hardware-2026-DGX-Spark.md), [GPU clusters and CUDA/ROCm learning map](GPU-Cluster-CUDA-Learning-Map.md), [Complete knowledge map](HPC-Knowledge-Map-2026.md).
 
 ---
 
@@ -31,7 +31,7 @@ Related notes: [Latest LLM serving technology](LLM-Serving-State-of-the-Art.md),
 An LLM service does two kinds of work:
 
 - **Heavy lifting on the GPU:** matrix multiplication, attention. This runs in CUDA / Triton kernels and has nothing to do with whether Python is slow.
-- **Chores on the CPU:** receiving HTTP requests, tokenizing, applying the chat template, deciding which machine to send a request to, constraining JSON output format, streaming tokens back. At tens of thousands of requests per second, these chores become the bottleneck.
+- **Chores on the CPU:** receiving HTTP requests, tokenizing, applying the chat template, deciding which machine to send a request to, constraining JSON output format, streaming tokens back. At over ten thousand requests per second, these chores become the bottleneck.
 
 Standard CPython has the GIL (only one thread can run Python code at a time; newer CPython has an optional free-threaded build, but the ecosystem is still transitioning) plus interpreter overhead. As GPUs get faster, **the CPU chores start making the GPU wait**. Rust has no GC and no GIL, compiles to machine code, and uses its type system to block most memory errors and data races at compile time, so it is being used to rewrite these "chores on the hot path".
 
@@ -98,9 +98,9 @@ import fasttok
 fasttok.count_tokens("hello rust world")  # 3
 ```
 
-### tokio + axum: one machine handling tens of thousands of connections
+### tokio + axum: one machine handling over ten thousand connections
 
-- **tokio** (1.54.1): Rust's async runtime. A handful of OS threads can manage tens of thousands of waiting connections: whoever's data arrives gets handled, and connections still waiting do not occupy a thread.
+- **tokio** (1.54.1): Rust's async runtime. A handful of OS threads can manage over ten thousand waiting connections: whoever's data arrives gets handled, and connections still waiting do not occupy a thread.
 - **axum**: an HTTP framework built on tokio.
 - Dynamo, vLLM's Rust front end, sgl-router, SMG, vllm-router, and mistral.rs all use tokio + axum.
 - Link to the interactive lesson [OS basics](https://vic4code.github.io/high-performance-computing/#/os-basics/1): a router spends most of its time **waiting on the network**, not computing. A few threads plus async saves a large number of context switches compared with one thread per request.

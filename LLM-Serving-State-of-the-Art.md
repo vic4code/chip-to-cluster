@@ -41,7 +41,7 @@ Think of the GPU as a restaurant kitchen:
 - **Batching (sharing tables)**: one trip from the storeroom prepares the next dish for many customers at once. One load of the weights serves N people, so the larger the batch, the cheaper each token.
 - **KV cache (each table's notebook)**: you have to remember everything each customer ordered before, and it sits next to the stove (HBM). Stove space is limited, so once there are too many notebooks, new customers cannot get in.
 
-Almost every serving technique answers one of these four questions: **how to make the shared tables bigger, how to make notebooks take less space, how to avoid rewriting duplicate notes, and how to keep order-reading and dish-serving from blocking each other.**
+Almost every serving technique is answering these four questions: **how to make the shared tables bigger, how to make notebooks take less space, how to avoid rewriting duplicate notes, and how to keep order-reading and dish-serving from blocking each other.**
 
 ---
 

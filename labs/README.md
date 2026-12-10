@@ -13,7 +13,7 @@ These are 9 small experiments you can run yourself, meant to go with the [interv
 | 03 | [Triton fused softmax](03-triton-kernel/) | Kernel fusion, memory-bound optimization, cross-vendor kernels | GPU (Colab or AMD Developer Cloud) | — Syntax check only, needs GPU |
 | 04 | [CUDA → HIP port](04-hipify-port/) | HIPIFY workflow, the warp 32 vs wavefront 64 pitfall | NVIDIA or AMD GPU | — Not compiled, needs GPU |
 | 05 | [Distributed: all-reduce and DDP/FSDP](05-distributed/) | NCCL/RCCL busbw, DDP vs FSDP memory difference | PyTorch, CPU is enough | ✓ Mac, 4 CPU ranks |
-| 06 | [Slurm cluster in Docker](06-slurm-docker/) | sbatch, multi-node torchrun, requeue, drain | Docker | ✓ All run on 2 nodes |
+| 06 | [Slurm cluster in Docker](06-slurm-docker/) | sbatch, multi-node torchrun, requeue, drain | Docker | ✓ Every step run on 2 nodes |
 | 07 | [Profiling: reading a trace](07-profiling/) | Use a trace to find compute / communication / idle time | PyTorch, CPU is enough | ✓ Mac |
 | 08 | [Inference benchmark](08-inference-bench/) | TTFT / TPOT / throughput vs concurrency, picking the SLA point | Fake server (CPU) or vLLM (GPU) | ✓ Fake server; vLLM needs GPU |
 | 09 | [POC report and TCO](09-poc-report/) | Turn numbers into a report customers understand, cost per million tokens | Any Python 3.9+ | ✓ Run on Mac |

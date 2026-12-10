@@ -36,7 +36,7 @@ tags:
 > - Lesson 30–32: [From data center to one GPU lane](https://vic4code.github.io/high-performance-computing/#/datacenter/1) and Clusters & data centers (see [GPU-Cluster-CUDA-Learning-Map.md](GPU-Cluster-CUDA-Learning-Map.md))
 > - Lesson 33–35: [Who builds what](https://vic4code.github.io/high-performance-computing/#/vendor-map/1) · [Benchmarks](https://vic4code.github.io/high-performance-computing/#/benchmarks/1) · [Customer problems](https://vic4code.github.io/high-performance-computing/#/customer-problems/1)
 >
-> **Goal**: build engineering intuition for AMD and NVIDIA products and their numbers, master large-scale HPC, parallel computing, and the training and inference software stacks, and prepare for **AMD Field Application Engineer – AI (HPC Centre of Excellence) type roles** as well as cloud AI infra / SA interviews.
+> **Goal**: build engineering intuition for AMD and NVIDIA products and their numbers, master large-scale HPC, parallel computing, and the training and inference software stacks, and prepare for roles like **AMD Field Application Engineer – AI (HPC Centre of Excellence)** as well as cloud AI infra / SA interviews.
 >
 > **Facts checked on**: 2026-12-05 (all official primary links are at the end; every worked example and ratio in the text is marked with its source or labeled as illustrative).
 

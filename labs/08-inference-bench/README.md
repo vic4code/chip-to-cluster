@@ -20,7 +20,7 @@ python3 bench_client.py --model fake --concurrency 1,4,16,32 --requests 32 --max
 kill %1
 ```
 
-The fake server simulates continuous batching: a fixed 50 ms prefill, then one token per step, and the more requests in the batch, the slower each step. The numbers are designed, not taken from any real GPU.
+The fake server simulates continuous batching: a fixed 50 ms prefill, then one token per step, and the more requests in the batch, the slower each step. The numbers are synthetic by design and don't represent any real GPU.
 
 **With a GPU: real vLLM**
 
@@ -52,7 +52,7 @@ How to read it: if the SLA is TPOT p99 < 50 ms, this "server's" goodput is about
 - **TPOT** (time per output token): the average gap between tokens after the first one = (end − first token) / (token count − 1). It sets the "typing speed" the user sees.
 - **E2E latency**: time for the whole request ≈ TTFT + TPOT × (output length − 1).
 - **Throughput**: total output tokens across all requests / wall-clock time.
-- **Goodput**: counts only requests that meet the SLA, or the maximum throughput within the SLA. This is the number to compare for customers.
+- **Goodput**: counts only requests that meet the SLA, or the maximum throughput within the SLA. This is the number to use in comparisons for a customer.
 
 Use `ignore_eos` to force every request to generate a fixed length; otherwise the model stopping early makes the results incomparable.
 
