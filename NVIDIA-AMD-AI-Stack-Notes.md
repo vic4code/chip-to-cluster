@@ -335,7 +335,7 @@ flowchart LR
 
 | Parallel dimension | What it splits | Main communication primitive | Recommended placement | Core trade-off |
 | --- | --- | --- | --- | --- |
-| **DP / ZeRO / FSDP** (data parallel) | Splits the batch; ZeRO-1/2/3 and FSDP further shard optimizer, grads, and weights | `All-Reduce` or `Reduce-Scatter` + `All-Gather` | Outermost tier, across nodes | Scales best; FSDP3 saves memory but adds a weight All-Gather that must overlap with compute. |
+| **DP / ZeRO / FSDP** (data parallel) | Splits the batch; ZeRO-1/2/3 and FSDP further shard optimizer, grads, and weights | `All-Reduce` or `Reduce-Scatter` + `All-Gather` | Outermost tier, across nodes | Scales best; ZeRO-3 / full-shard FSDP saves memory but adds a weight All-Gather that must overlap with compute. |
 | **TP + SP** (tensor + sequence parallel) | Splits single-layer matrices (MLP / attention heads); SP splits the sequence dimension of LayerNorm/Dropout | Frequent `All-Reduce` before and after each layer (SP uses `All-Gather` + `Reduce-Scatter` instead) | **Strictly within a single node / scale-up domain** (NVLink / xGMI) | Reduces per-GPU weights and activations, but TP across nodes gets dragged down by network latency. |
 | **PP** (pipeline parallel) | Splits layers into multiple stages | Activations passed only at stage boundaries (P2P `Send/Recv`) | Across nodes | Very low communication, but has the **pipeline bubble (idle time)**; reduce it with **1F1B / Interleaved / Zero-Bubble**. |
 | **CP** (context parallel) | Splits along long sequences (such as 128K–1M context) | Ring Attention (P2P KV rotation) or DeepSpeed Ulysses (`All-to-All`) | Within a node or across high-bandwidth nodes | Solves activation blowup on very long sequences and lets attention KV transfer overlap with compute. |
@@ -427,7 +427,7 @@ Both use 4-bit floating-point `E2M1` elements ($\pm\{0, 0.5, 1, 1.5, 2, 3, 4, 6\
 ### 8.2 10 Frequent AMD FAE-AI Interview Questions and Answer Outlines
 
 1. **Q1: A customer's PyTorch + vLLM service runs on H100 and they want an MI300X/MI355X POC. How do you plan the first week?**
-   - Clarify the workload (model, context distribution, TTFT/TPOT SLA, custom ops) → get a baseline and accuracy regression running on the official ROCm container (`rocm/vllm` or `rocm/sglang` + AITER) → handle NVFP4 (Quark online MXFP4) or custom ops → tune with `rocprof-sys` / `rocprof-compute` (use the large HBM to lower TP, HIP Graph) → deliver a comparison report covering goodput, perf/watt, and TCO.
+   - Clarify the workload (model, context distribution, TTFT/TPOT SLA, custom ops) → get a baseline and accuracy regression running on the official ROCm container (`rocm/vllm` or `rocm/sglang` + AITER) → handle NVFP4 checkpoints (requantize to MXFP4 with Quark; online conversion is not officially documented yet, see §6.1) or custom ops → tune with `rocprof-sys` / `rocprof-compute` (use the large HBM to lower TP, HIP Graph) → deliver a comparison report covering goodput, perf/watt, and TCO.
 2. **Q2: A hand-written CUDA kernel was moved to AMD with HIPIFY. It compiles but gives wrong results or runs at half speed. What are the three most likely pitfalls?**
    - ① **Warp 32 vs Wavefront 64** (shuffle / ballot masks); ② **LDS / VGPR / AGPR allocation and register spills** lowering occupancy; ③ **shapes not aligned to MFMA**, or accidentally taking a fallback path instead of `hipBLASLt` / `CK` / `AITER`.
 3. **Q3: Explain the difference between NVFP4 and MXFP4. Why does it matter for MI355X deployments?**
