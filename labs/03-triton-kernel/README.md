@@ -1,20 +1,20 @@
-# Lab 03 · Triton 融合 softmax
+# Lab 03 · Triton Fused Softmax
 
-> **驗證狀態：** 本 repo 只做過 Python 語法檢查，沒有在 GPU 上執行過（開發機沒有 NVIDIA / AMD GPU）。第一次跑請自己確認數字與正確性檢查。
+> **Verification status:** This repo has only run a Python syntax check on this lab. It has not been run on a GPU (the dev machine has no NVIDIA / AMD GPU). The first time you run it, check the numbers and the correctness check yourself.
 
-## 目標
+## Goal
 
-寫一個自己的 GPU kernel，親眼看到「把多個 kernel 融合成一個」為什麼能讓 memory-bound 的運算快好幾倍。同一份 Triton 程式碼在 NVIDIA 和 AMD 上都能跑。
+Write your own GPU kernel and see firsthand why "fusing several kernels into one" can make a memory-bound operation several times faster. The same Triton code runs on both NVIDIA and AMD.
 
-## 對應的面試技能
+## Interview skills covered
 
-- Kernel fusion：減少 HBM 讀寫次數
-- 客戶的自訂 op 在 AMD 上缺 kernel 時，Triton 是最快的替代路徑（筆記 §8.2 Q10）
-- 用 GB/s 而不是只用毫秒來評估 memory-bound kernel
+- Kernel fusion: fewer HBM reads and writes
+- When a customer's custom op is missing a kernel on AMD, Triton is the fastest workaround (notes §8.2 Q10)
+- Evaluating memory-bound kernels in GB/s, not just milliseconds
 
-## 步驟
+## Steps
 
-**Google Colab（NVIDIA T4，免費）**
+**Google Colab (NVIDIA T4, free)**
 
 ```python
 # Runtime → Change runtime type → T4 GPU
@@ -23,29 +23,29 @@
 !python softmax_triton.py
 ```
 
-**AMD Developer Cloud（MI300X）**
+**AMD Developer Cloud (MI300X)**
 
 ```sh
-# 用 ROCm 版 PyTorch 的容器，裡面已附 Triton
+# Use the ROCm PyTorch container, which already includes Triton
 docker run -it --device=/dev/kfd --device=/dev/dri --group-add video \
-  -v "$PWD":/work -w /work rocm/pytorch:latest      # 在 labs/03-triton-kernel 目錄執行
+  -v "$PWD":/work -w /work rocm/pytorch:latest      # Run from the labs/03-triton-kernel directory
 python softmax_triton.py
 ```
 
-## 要觀察什麼
+## What to look for
 
-- 腳本會比較三種寫法：手寫 eager（多個 kernel）、`torch.softmax`、Triton 融合版，並先檢查 Triton 版的結果跟 `torch.softmax` 一致。
-- GB/s 是「有效頻寬」：一律用理想的讀寫量（讀一次、寫一次）除以時間，所以多跑幾趟記憶體的 eager 版數字會比較低。
-- **eager 版**要讀寫矩陣好幾次（max、減法、exp、sum、除法），每一步都是一個 kernel。
-- **融合版**每列只讀一次、寫一次，GB/s 應該接近 Lab 02 量到的記憶體頻寬。
-- `torch.softmax` 本身已經是融合過的 kernel，所以 Triton 版跟它應該差不多；跟 eager 版比才看得出 fusion 的效果。
+- The script compares three versions: hand-written eager (several kernels), `torch.softmax`, and the fused Triton version. It first checks that the Triton result matches `torch.softmax`.
+- GB/s is "effective bandwidth": it always divides the ideal amount of reads and writes (read once, write once) by the time, so the eager version, which makes extra passes over memory, shows a lower number.
+- The **eager version** reads and writes the matrix several times (max, subtract, exp, sum, divide), and each step is its own kernel.
+- The **fused version** reads and writes each row only once, so its GB/s should be close to the memory bandwidth you measured in Lab 02.
+- `torch.softmax` is already a fused kernel, so the Triton version should be about the same as it. Compare against the eager version to see the effect of fusion.
 
-## 面試時怎麼講
+## How to say it in an interview
 
-> 「softmax 這類運算是 memory-bound，瓶頸在搬資料不在算。我用 Triton 寫過融合版，一個 program 處理一列，資料只進出 HBM 一次，跟 eager 寫法比頻寬利用率高很多。Triton 在 ROCm 上也能編譯，所以客戶缺某個融合算子時，可以先用 Triton 止血，再推動 AITER 或 Composable Kernel 的正式版本。」
+> "Operations like softmax are memory-bound. The bottleneck is moving data, not computing. I've written a fused version in Triton where one program handles one row, so the data goes in and out of HBM only once, and bandwidth utilization is much higher than the eager version. Triton also compiles on ROCm, so when a customer is missing a fused operator, you can stop the bleeding with Triton first and then push for a proper version in AITER or Composable Kernel."
 
-## 延伸練習
+## Further exercises
 
-1. 把列寬改成 2 的冪次以外的數字，觀察 `BLOCK` 與 mask 的作用。
-2. 改成 online softmax（一次掃描同時算 max 與 sum），這是 FlashAttention 的核心技巧。
-3. 用 Nsight Compute（`ncu`）或 `rocprof-compute` 看融合版的 HBM 頻寬利用率。
+1. Change the row width to a number that isn't a power of 2 and observe what `BLOCK` and the mask do.
+2. Turn it into an online softmax (compute max and sum in a single pass). This is the core trick behind FlashAttention.
+3. Use Nsight Compute (`ncu`) or `rocprof-compute` to look at the fused version's HBM bandwidth utilization.

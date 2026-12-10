@@ -1,18 +1,18 @@
-# Lab 08 · 推論 benchmark：TTFT、TPOT 與併發
+# Lab 08 · Inference Benchmark: TTFT, TPOT, and Concurrency
 
-## 目標
+## Goal
 
-量一個 OpenAI 相容的推論服務（vLLM、SGLang 等）在不同併發下的 TTFT、TPOT、總吞吐量，並找出「還符合 SLA 的最大吞吐量」（goodput）。
+Measure the TTFT, TPOT, and total throughput of an OpenAI-compatible inference service (vLLM, SGLang, etc.) at different concurrency levels, and find "the maximum throughput that still meets the SLA" (goodput).
 
-## 對應的面試技能
+## Interview skills covered
 
-- 推論指標的精確定義，能在 POC 報告上寫清楚
-- 為什麼併發越高總吞吐越大、但每個使用者越慢（continuous batching）
-- 筆記 §8.2 Q1、Q4、Q9（推論 POC、長 context、對手峰值比較）
+- Precise definitions of inference metrics, so you can state them clearly in a POC report
+- Why higher concurrency gives more total throughput but makes each user slower (continuous batching)
+- Notes §8.2 Q1, Q4, Q9 (inference POC, long context, comparing against a competitor's peak numbers)
 
-## 步驟
+## Steps
 
-**沒有 GPU：用假伺服器理解指標**
+**No GPU: use the fake server to understand the metrics**
 
 ```sh
 python3 fake_server.py --port 8000 &
@@ -20,48 +20,48 @@ python3 bench_client.py --model fake --concurrency 1,4,16,32 --requests 32 --max
 kill %1
 ```
 
-假伺服器模擬 continuous batching：固定 50 ms 的 prefill，之後每步產生一個 token，batch 裡請求越多，每步越慢。數字是設計出來的，不代表任何真實 GPU。
+The fake server simulates continuous batching: a fixed 50 ms prefill, then one token per step, and the more requests in the batch, the slower each step. The numbers are designed, not taken from any real GPU.
 
-**有 GPU：真的 vLLM**
+**With a GPU: real vLLM**
 
 ```sh
-pip install vllm                      # AMD 請用 ROCm 版 vLLM 的官方容器
+pip install vllm                      # On AMD, use the official ROCm vLLM container
 vllm serve Qwen/Qwen2.5-0.5B-Instruct --port 8000 &
 python3 bench_client.py --model Qwen/Qwen2.5-0.5B-Instruct --concurrency 1,4,16,64 --requests 64 --max-tokens 128
-# 官方工具，用來交叉驗證
+# Official tool, for cross-checking
 vllm bench serve --model Qwen/Qwen2.5-0.5B-Instruct --dataset-name random \
   --random-input-len 512 --random-output-len 128 --max-concurrency 16 --num-prompts 64
 ```
 
-> **驗證狀態：** 假伺服器版本已在 Mac 執行；vLLM 版本需要 GPU，沒有在本 repo 執行過。`vllm bench serve` 的參數請以 [vLLM 文件](https://docs.vllm.ai/en/latest/cli/bench/serve.html) 為準。
+> **Verification status:** The fake-server version has been run on a Mac; the vLLM version needs a GPU and has not been run in this repo. For `vllm bench serve` parameters, the [vLLM docs](https://docs.vllm.ai/en/latest/cli/bench/serve.html) are authoritative.
 
-## 參考輸出（假伺服器，Apple Silicon Mac）
+## Reference output (fake server, Apple Silicon Mac)
 
-| 併發 | TTFT p50 | TPOT p50 | 總吞吐量 |
+| Concurrency | TTFT p50 | TPOT p50 | Total throughput |
 | --- | --- | --- | --- |
 | 1 | 70 ms | 14.7 ms | 60 tok/s |
 | 4 | 78 ms | 21.8 ms | 168 tok/s |
 | 16 | 105 ms | 47.0 ms | 324 tok/s |
 | 32 | 140 ms | 79.4 ms | 387 tok/s |
 
-讀法：如果 SLA 是 TPOT p99 < 50 ms，這台「伺服器」的 goodput 就是併發 16 時的約 324 tok/s（該次 TPOT p99 為 48.9 ms），不是併發 32 的 387。p50 / p99 用 inclusive 百分位計算，不會外插出比實際樣本更大的尾端值。
+How to read it: if the SLA is TPOT p99 < 50 ms, this "server's" goodput is about 324 tok/s at concurrency 16 (TPOT p99 was 48.9 ms in that run), not the 387 at concurrency 32. p50 / p99 use inclusive percentiles, so they never extrapolate a tail value larger than the actual samples.
 
-## 指標定義（寫報告時直接用）
+## Metric definitions (use these directly in reports)
 
-- **TTFT**（time to first token）：送出請求 → 收到第一個 token。包含排隊與 prefill，長 prompt 時主要看這個。
-- **TPOT**（time per output token）：第一個 token 之後，平均每個 token 的間隔 =（結束 − 第一個 token）/（token 數 − 1）。決定使用者看到的「打字速度」。
-- **E2E latency**：整個請求的時間 ≈ TTFT + TPOT × (輸出長度 − 1)。
-- **Throughput**：所有請求的輸出 token 總數 / 牆鐘時間。
-- **Goodput**：只算符合 SLA 的請求或在 SLA 內的最大吞吐量，這才是跟客戶比較的數字。
+- **TTFT** (time to first token): request sent → first token received. Includes queueing and prefill; this is the one to watch with long prompts.
+- **TPOT** (time per output token): the average gap between tokens after the first one = (end − first token) / (token count − 1). It sets the "typing speed" the user sees.
+- **E2E latency**: time for the whole request ≈ TTFT + TPOT × (output length − 1).
+- **Throughput**: total output tokens across all requests / wall-clock time.
+- **Goodput**: counts only requests that meet the SLA, or the maximum throughput within the SLA. This is the number to compare for customers.
 
-用 `ignore_eos` 強制每個請求都產生固定長度，否則模型提早結束會讓結果不能比較。
+Use `ignore_eos` to force every request to generate a fixed length; otherwise the model stopping early makes the results incomparable.
 
-## 面試時怎麼講
+## How to say it in an interview
 
-> 「推論 benchmark 我會固定輸入輸出長度，從併發 1 掃到 SLA 被打破為止，報 TTFT 與 TPOT 的 p50 與 p99。總吞吐量隨併發上升，但 TPOT 也變差，所以要在 SLA 內取最大值當 goodput。跟競爭對手比，一定要同模型、同精度、同輸入輸出分佈、同 SLA，否則數字沒有意義。」
+> "For an inference benchmark I fix the input and output lengths, sweep concurrency from 1 until the SLA breaks, and report TTFT and TPOT at p50 and p99. Total throughput rises with concurrency, but TPOT gets worse, so you take the maximum within the SLA as the goodput. When comparing against a competitor, it has to be the same model, same precision, same input/output distribution, and same SLA, otherwise the numbers mean nothing."
 
-## 延伸練習
+## Further exercises
 
-1. 把 `--input-words` 從 512 改成 4096，TTFT 怎麼變？哪個階段是 compute-bound？
-2. 在 vLLM 上比較 `--max-num-seqs` 不同值的 goodput。
-3. 把 p99 也畫出來：平均值好看不代表尾端延遲好。
+1. Change `--input-words` from 512 to 4096. How does TTFT change? Which phase is compute-bound?
+2. On vLLM, compare goodput across different `--max-num-seqs` values.
+3. Plot p99 as well: a good-looking average doesn't mean good tail latency.

@@ -118,20 +118,20 @@ The page draws its own illustrations. All timings, sizes and board layouts are t
 ## Companion Study Notes
 
 - [Course notes — CPU to GPU](High%20Performance%20Computing%20-%20CPU%20to%20GPU.md)
-- [Detailed study notes — NVIDIA vs AMD GPU Products, HPC Parallel Computing, AI Stack, Training & Inference Optimization (Traditional Chinese)](NVIDIA-AMD-AI-Stack-Notes.md) — product specs, 4 back-of-the-envelope formulas, CUDA vs ROCm 7, HPC collectives & scaling, Model/Tensor/Pipeline/FSDP/CP/EP parallelism, NeMo vs Primus, TRT-LLM/Dynamo vs Quark/AITER/vLLM/SGLang, profiling, TCO and interview prep
-- [GPU foundations, bottlenecks, optimization trade-offs and industry map (Traditional Chinese)](GPU-Foundations-Bottlenecks-Industry.md) — SMs/CUs and warps, memory hierarchy, product naming, bottleneck table, optimization trade-off table, Intel/AMD/NVIDIA relationships, benchmarks, customer problems and vendor solutions
-- [GPU cluster & CUDA/ROCm learning map (Traditional Chinese)](GPU-Cluster-CUDA-Learning-Map.md) — CUDA vs ROCm ecosystem, book and tutorial path, illustrated product comparisons, Slurm configs and sbatch scripts, multi-node optimization checklist
-- [AI infra / FAE interview prep (Traditional Chinese)](AI-Infra-Interview-Prep.md) — job requirements mapped to skills, ~50 questions with answer outlines in 9 categories, whiteboard math, STAR and English self-intro, a two-week practice plan
-- [HPC knowledge map 2026 (Traditional Chinese)](HPC-Knowledge-Map-2026.md) — the full map in 14 layers, from one CPU core to a data hall, each with core ideas, the state of the art as of 2026-12, one formula, and links to lessons and notes
-- [LLM serving state of the art (Traditional Chinese)](LLM-Serving-State-of-the-Art.md) — vLLM 0.34, SGLang 1.0, TensorRT-LLM 1.3, Dynamo, llm-d, Mooncake, LMCache; P/D disaggregation, wide EP, speculative decoding, 4-bit KV, KV tiering, metrics and benchmarks
-- [Rust and HPC languages (Traditional Chinese)](Rust-and-HPC-Languages.md) — where Rust sits in the inference stack (tokenizers, routers, frontends), PyO3/maturin/tokio, GPU kernel languages and DSLs, OpenMP/MPI/C++26, a Rust learning path
-- [AI hardware 2026 and DGX Spark (Traditional Chinese)](AI-Hardware-2026-DGX-Spark.md) — DGX Spark specs, sizing and speed math, clustering, pricing; desktop AI machines; NVIDIA, AMD, Google and AWS roadmaps; TOP500 November 2026
+- [Detailed study notes — NVIDIA vs AMD GPU Products, HPC Parallel Computing, AI Stack, Training & Inference Optimization](NVIDIA-AMD-AI-Stack-Notes.md) — product specs, 4 back-of-the-envelope formulas, CUDA vs ROCm 7, HPC collectives & scaling, Model/Tensor/Pipeline/FSDP/CP/EP parallelism, NeMo vs Primus, TRT-LLM/Dynamo vs Quark/AITER/vLLM/SGLang, profiling, TCO and interview prep
+- [GPU foundations, bottlenecks, optimization trade-offs and industry map](GPU-Foundations-Bottlenecks-Industry.md) — SMs/CUs and warps, memory hierarchy, product naming, bottleneck table, optimization trade-off table, Intel/AMD/NVIDIA relationships, benchmarks, customer problems and vendor solutions
+- [GPU cluster & CUDA/ROCm learning map](GPU-Cluster-CUDA-Learning-Map.md) — CUDA vs ROCm ecosystem, book and tutorial path, illustrated product comparisons, Slurm configs and sbatch scripts, multi-node optimization checklist
+- [AI infra / FAE interview prep](AI-Infra-Interview-Prep.md) — job requirements mapped to skills, ~50 questions with answer outlines in 9 categories, whiteboard math, STAR and English self-intro, a two-week practice plan
+- [HPC knowledge map 2026](HPC-Knowledge-Map-2026.md) — the full map in 14 layers, from one CPU core to a data hall, each with core ideas, the state of the art as of 2026-12, one formula, and links to lessons and notes
+- [LLM serving state of the art](LLM-Serving-State-of-the-Art.md) — vLLM 0.34, SGLang 1.0, TensorRT-LLM 1.3, Dynamo, llm-d, Mooncake, LMCache; P/D disaggregation, wide EP, speculative decoding, 4-bit KV, KV tiering, metrics and benchmarks
+- [Rust and HPC languages](Rust-and-HPC-Languages.md) — where Rust sits in the inference stack (tokenizers, routers, frontends), PyO3/maturin/tokio, GPU kernel languages and DSLs, OpenMP/MPI/C++26, a Rust learning path
+- [AI hardware 2026 and DGX Spark](AI-Hardware-2026-DGX-Spark.md) — DGX Spark specs, sizing and speed math, clustering, pricing; desktop AI machines; NVIDIA, AMD, Google and AWS roadmaps; TOP500 November 2026
 - [Learning Cookbook](Learning%20Cookbook.md) — CPU, GPU, HPC, and AI infrastructure study tracks
 - [Learning Recipe Template](Learning%20Recipe%20Template.md) — Copy it for each new concept
 
 ## Hands-on Labs
 
-[`labs/`](labs/) holds 9 runnable exercises that back the interview answers with your own measurements (READMEs in Traditional Chinese):
+[`labs/`](labs/) holds 9 runnable exercises that back the interview answers with your own measurements:
 
 | Lab | What you do | Runs on |
 | --- | --- | --- |

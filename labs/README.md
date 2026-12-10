@@ -1,48 +1,48 @@
-# Labs：AI Infra / FAE 實作練習
+# Labs: AI Infra / FAE Hands-On Practice
 
-這裡是 9 個可以自己動手跑的小實驗，搭配 [面試題庫](../AI-Infra-Interview-Prep.md) 使用。README 裡寫「筆記 §8.2 Qn」的，指 [NVIDIA-AMD-AI-Stack-Notes.md](../NVIDIA-AMD-AI-Stack-Notes.md) §8.2 的 10 題；題庫本身的題號是 A1–I8。每個 lab 都對應 AI 應用工程師（FAE、Solutions Engineer、AI Infra）面試常考的一項技能。題庫負責「怎麼答」，lab 負責「我真的做過」。
+These are 9 small experiments you can run yourself, meant to go with the [interview question bank](../AI-Infra-Interview-Prep.md). When a README says "notes §8.2 Qn", it means the 10 questions in §8.2 of [NVIDIA-AMD-AI-Stack-Notes.md](../NVIDIA-AMD-AI-Stack-Notes.md); the question bank itself numbers its questions A1–I8. Each lab maps to one skill that AI application engineer interviews (FAE, Solutions Engineer, AI Infra) commonly test. The question bank covers "how to answer"; the labs cover "I have actually done this".
 
-> **原則：** 面試時講自己量到的數字，比背規格表有說服力得多。除了需要 GPU 的 03、04，每個 README 都附了在一台 Apple Silicon Mac 上實際跑出來的輸出，你自己跑一次，換成你的數字。
+> **Principle:** In an interview, quoting numbers you measured yourself is far more convincing than reciting a spec sheet. Except for 03 and 04, which need a GPU, every README includes output from an actual run on an Apple Silicon Mac. Run it once yourself and replace them with your own numbers.
 
-## 總覽
+## Overview
 
-| # | Lab | 證明你會什麼 | 需要的環境 | 本 repo 驗證狀態 |
+| # | Lab | What it proves you can do | Environment needed | Verification status in this repo |
 | --- | --- | --- | --- | --- |
-| 01 | [顯存計算機](01-memory-calculator/) | 訓練/推論顯存估算、ZeRO、KV cache、選卡 | 任何 Python 3.9+ | ✓ 已在 Mac 執行 |
-| 02 | [GEMM 與頻寬 microbenchmark](02-microbench/) | 實測 TFLOPS / GB/s、Roofline、跟規格表比效率 | PyTorch（CPU / MPS / CUDA / ROCm） | ✓ Mac CPU 與 MPS |
-| 03 | [Triton 融合 softmax](03-triton-kernel/) | Kernel fusion、memory-bound 優化、跨廠牌 kernel | GPU（Colab 或 AMD Developer Cloud） | — 只做語法檢查，需 GPU |
-| 04 | [CUDA → HIP 移植](04-hipify-port/) | HIPIFY 流程、warp 32 vs wavefront 64 地雷 | NVIDIA 或 AMD GPU | — 未編譯，需 GPU |
-| 05 | [分散式：all-reduce 與 DDP/FSDP](05-distributed/) | NCCL/RCCL busbw、DDP vs FSDP 顯存差異 | PyTorch，CPU 即可 | ✓ Mac 4 個 CPU rank |
-| 06 | [Docker 裡的 Slurm 叢集](06-slurm-docker/) | sbatch、多節點 torchrun、requeue、drain | Docker | ✓ 2 節點全部跑過 |
-| 07 | [Profiling：讀 trace](07-profiling/) | 用 trace 找出 compute / 通訊 / 閒置 | PyTorch，CPU 即可 | ✓ Mac |
-| 08 | [推論 benchmark](08-inference-bench/) | TTFT / TPOT / throughput vs 併發、SLA 取點 | 假伺服器（CPU）或 vLLM（GPU） | ✓ 假伺服器；vLLM 需 GPU |
-| 09 | [POC 報告與 TCO](09-poc-report/) | 把數字變成客戶看得懂的報告、每百萬 token 成本 | 任何 Python 3.9+ | ✓ 已在 Mac 執行 |
+| 01 | [Memory calculator](01-memory-calculator/) | Training/inference memory estimates, ZeRO, KV cache, choosing a GPU | Any Python 3.9+ | ✓ Run on Mac |
+| 02 | [GEMM and bandwidth microbenchmark](02-microbench/) | Measured TFLOPS / GB/s, Roofline, efficiency vs the spec sheet | PyTorch (CPU / MPS / CUDA / ROCm) | ✓ Mac CPU and MPS |
+| 03 | [Triton fused softmax](03-triton-kernel/) | Kernel fusion, memory-bound optimization, cross-vendor kernels | GPU (Colab or AMD Developer Cloud) | — Syntax check only, needs GPU |
+| 04 | [CUDA → HIP port](04-hipify-port/) | HIPIFY workflow, the warp 32 vs wavefront 64 pitfall | NVIDIA or AMD GPU | — Not compiled, needs GPU |
+| 05 | [Distributed: all-reduce and DDP/FSDP](05-distributed/) | NCCL/RCCL busbw, DDP vs FSDP memory difference | PyTorch, CPU is enough | ✓ Mac, 4 CPU ranks |
+| 06 | [Slurm cluster in Docker](06-slurm-docker/) | sbatch, multi-node torchrun, requeue, drain | Docker | ✓ All run on 2 nodes |
+| 07 | [Profiling: reading a trace](07-profiling/) | Use a trace to find compute / communication / idle time | PyTorch, CPU is enough | ✓ Mac |
+| 08 | [Inference benchmark](08-inference-bench/) | TTFT / TPOT / throughput vs concurrency, picking the SLA point | Fake server (CPU) or vLLM (GPU) | ✓ Fake server; vLLM needs GPU |
+| 09 | [POC report and TCO](09-poc-report/) | Turn numbers into a report customers understand, cost per million tokens | Any Python 3.9+ | ✓ Run on Mac |
 
-## 建議順序（大約 2 週，每天 1–2 小時）
+## Suggested order (about 2 weeks, 1–2 hours a day)
 
-1. **01 → 02**：先會「估」再會「量」。這兩個是所有效能對話的基礎。
-2. **05 → 07**：分散式訓練與 profiling，Mac 上就能做完。
-3. **06**：Slurm，HPC 客戶一定會問。
-4. **08 → 09**：推論 benchmark 與 POC 報告，最接近 FAE 日常工作。
-5. **03 → 04**：拿到 GPU（Colab 免費 T4，或 AMD Developer Cloud）再做。
+1. **01 → 02**: Learn to "estimate" before you learn to "measure". These two are the foundation of every performance conversation.
+2. **05 → 07**: Distributed training and profiling, all doable on a Mac.
+3. **06**: Slurm. HPC customers will always ask about it.
+4. **08 → 09**: Inference benchmark and POC report, the closest to an FAE's daily work.
+5. **03 → 04**: Do these once you have a GPU (free T4 on Colab, or AMD Developer Cloud).
 
-## 環境準備
+## Environment setup
 
 ```sh
-# Python 3.10 以上較省事（3.9 的 torchrun 需要另外裝 importlib_metadata）
+# Python 3.10 or later is easier (torchrun on 3.9 needs importlib_metadata installed separately)
 python3 -m venv ~/labs-venv && source ~/labs-venv/bin/activate
-pip install torch            # Mac / CPU 版就夠 01、02、05、07
+pip install torch            # The Mac / CPU build is enough for 01, 02, 05, 07
 ```
 
-- **免費 NVIDIA GPU：** [Google Colab](https://colab.research.google.com/) 選 T4 runtime，可跑 02、03、04（CUDA 版）。
-- **AMD Instinct GPU：** [AMD AI Developer Program](https://www.amd.com/en/developer/ai-dev-program.html) 會員可申請 [AMD Developer Cloud](https://www.amd.com/en/developer/resources/cloud-access/amd-developer-cloud.html) 的試用額度（MI300X 機器），可跑 02、03、04（HIP 版）、05（RCCL）、08（vLLM）。額度與資格以官網為準。
-- **Docker：** 06 需要 Docker Desktop 或任何能跑 `docker run` 的環境。
+- **Free NVIDIA GPU:** Pick the T4 runtime on [Google Colab](https://colab.research.google.com/). It can run 02, 03, 04 (CUDA version).
+- **AMD Instinct GPU:** Members of the [AMD AI Developer Program](https://www.amd.com/en/developer/ai-dev-program.html) can apply for trial credits on [AMD Developer Cloud](https://www.amd.com/en/developer/resources/cloud-access/amd-developer-cloud.html) (MI300X machines). It can run 02, 03, 04 (HIP version), 05 (RCCL), 08 (vLLM). Check the official site for current credits and eligibility.
+- **Docker:** 06 needs Docker Desktop or any environment that can run `docker run`.
 
-## 每個 README 的結構
+## Structure of each README
 
-1. **目標**：做完能講出什麼
-2. **對應的面試技能**
-3. **步驟**：可直接複製的指令
-4. **參考輸出**：本機實測（標明硬體），或標明「未在本 repo 測試」
-5. **面試時怎麼講**：一段 30 秒的說法
-6. **延伸練習**
+1. **Goal**: what you can talk about once you finish
+2. **Interview skills covered**
+3. **Steps**: commands you can copy directly
+4. **Reference output**: measured locally (hardware noted), or marked "not tested in this repo"
+5. **How to say it in an interview**: a 30-second answer
+6. **Further exercises**

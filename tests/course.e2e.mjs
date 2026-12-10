@@ -369,6 +369,25 @@ await check("A8 English only, computing track rendered", async (page) => {
   assert((await page.textContent("main")).length > 0, "rendered");
 });
 
+await check("A8b every Markdown file in the repo is English", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const found = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) walk(path);
+      else if (entry.name.endsWith(".md")) {
+        readFileSync(path, "utf8").split("\n").forEach((line, i) => {
+          if (/[　-〿぀-ヿ㐀-鿿＀-￯]/.test(line)) found.push(`${path.slice(root.length + 1)}:${i + 1}`);
+        });
+      }
+    }
+  };
+  walk(root);
+  assert(found.length === 0, "non-English text in " + found.slice(0, 5).join(", ") + (found.length > 5 ? ` (+${found.length - 5} more)` : ""));
+});
+
 // B · Content gates
 await check("Gate 5 GPU stack: four layers per vendor, queued → running → completed", async (page) => {
   for (const vendor of ["NVIDIA", "AMD"]) {

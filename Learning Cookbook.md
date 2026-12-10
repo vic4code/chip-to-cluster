@@ -17,8 +17,8 @@ Start with one question. Read one primary source, watch one mechanism, predict w
 
 Use the [Learning Recipe Template](Learning%20Recipe%20Template.md). Worked examples and full guides:
 - [High Performance Computing — CPU to GPU](High%20Performance%20Computing%20-%20CPU%20to%20GPU.md)
-- [NVIDIA vs AMD AI Stack, HPC, Training & Inference Optimization (繁體中文)](NVIDIA-AMD-AI-Stack-Notes.md)
-- [GPU foundations, bottlenecks, optimization trade-offs and industry map (繁體中文)](GPU-Foundations-Bottlenecks-Industry.md)
+- [NVIDIA vs AMD AI Stack, HPC, Training & Inference Optimization](NVIDIA-AMD-AI-Stack-Notes.md)
+- [GPU foundations, bottlenecks, optimization trade-offs and industry map](GPU-Foundations-Bottlenecks-Industry.md)
 
 ## Interactive course order
 

@@ -1,329 +1,329 @@
-# AI 硬體 2026：DGX Spark、桌上型 AI 電腦與資料中心路線圖（2026-12）
+# AI Hardware 2026: DGX Spark, Desktop AI Computers, and the Data Center Roadmap (2026-12)
 
-這份筆記分兩半：
+These notes come in two halves:
 
-- **前半：DGX Spark 深入**：它是什麼、規格怎麼讀、能跑多大的模型、速度大概多少、怎麼串多台、適合和不適合做什麼。
-- **後半：2026 年底的硬體地圖**：桌上型與邊緣裝置、資料中心 GPU / 加速器、TOP500。
+- **First half: DGX Spark in depth**: what it is, how to read the specs, how large a model it can run, roughly how fast, how to connect several units, and what it is and isn't good for.
+- **Second half: the hardware map at the end of 2026**: desktop and edge devices, data center GPUs / accelerators, TOP500.
 
-搭配互動課：[Memory and precision](https://vic4code.github.io/high-performance-computing/#/memory-precision/1)、[GPU links](https://vic4code.github.io/high-performance-computing/#/gpu-links/1)、[GPU packages](https://vic4code.github.io/high-performance-computing/#/gpu-packages/1)、[Decode a GPU product name](https://vic4code.github.io/high-performance-computing/#/product-names/1)。
+Companion interactive lessons: [Memory and precision](https://vic4code.github.io/high-performance-computing/#/memory-precision/1), [GPU links](https://vic4code.github.io/high-performance-computing/#/gpu-links/1), [GPU packages](https://vic4code.github.io/high-performance-computing/#/gpu-packages/1), [Decode a GPU product name](https://vic4code.github.io/high-performance-computing/#/product-names/1).
 
-> **數字規則：** 規格查自官方產品頁、官方文件、官方新聞稿或部落格（查看日期 2026-12-07）。產品頁沒有日期，以查看日期為準。標 **[官方自報]** 的是廠商自己量的效能，沒有獨立重現；標 **示意** 的是教學估算；標 **[未確認]** 的是找不到一手來源。價格和供貨變動很快，購買前請再看一次官方頁面。
+> **Rules for numbers:** Specs come from official product pages, official docs, official press releases, or blogs (checked 2026-12-07). Product pages carry no date, so the check date applies. **[vendor-reported]** marks performance measured by the vendor itself and not independently reproduced; **illustrative** marks teaching estimates; **[unconfirmed]** marks items with no primary source found. Prices and availability change fast, so check the official page again before buying.
 
-相關筆記：[LLM Serving 最新技術](LLM-Serving-State-of-the-Art.md)、[Rust 與高效能語言](Rust-and-HPC-Languages.md)、[GPU 底層原理與產業地圖](GPU-Foundations-Bottlenecks-Industry.md)、[NVIDIA vs AMD AI 堆疊](NVIDIA-AMD-AI-Stack-Notes.md)、[完整知識地圖](HPC-Knowledge-Map-2026.md)。
-
----
-
-## 目錄
-
-1. [DGX Spark 是什麼：一句話與一個比喻](#1-dgx-spark-是什麼一句話與一個比喻)
-2. [規格怎麼讀](#2-規格怎麼讀)
-3. [能跑多大、多快：心算與官方數字](#3-能跑多大多快心算與官方數字)
-4. [軟體與串接多台](#4-軟體與串接多台)
-5. [價格與型號](#5-價格與型號)
-6. [適合 / 不適合做什麼](#6-適合--不適合做什麼)
-7. [桌上型與邊緣 AI 硬體比較](#7-桌上型與邊緣-ai-硬體比較)
-8. [資料中心路線圖（2026 年底）](#8-資料中心路線圖2026-年底)
-9. [TOP500：2026 年 11 月](#9-top5002026-年-11-月)
-10. [2026 下半年硬體大事](#10-2026-下半年硬體大事)
-11. [自我檢查](#11-自我檢查)
-12. [來源](#12-來源)
+Related notes: [LLM serving state of the art](LLM-Serving-State-of-the-Art.md), [Rust and high-performance languages](Rust-and-HPC-Languages.md), [GPU fundamentals and industry map](GPU-Foundations-Bottlenecks-Industry.md), [NVIDIA vs AMD AI stack](NVIDIA-AMD-AI-Stack-Notes.md), [Full knowledge map](HPC-Knowledge-Map-2026.md).
 
 ---
 
-## 1. DGX Spark 是什麼：一句話與一個比喻
+## Contents
 
-**一句話：** DGX Spark 是 NVIDIA 把資料中心的 Grace Blackwell 架構縮小成一台 15 公分見方的桌上型電腦。CPU 和 GPU 共用 128 GB 記憶體，作業系統和軟體堆疊（DGX OS、CUDA、NGC 容器）跟資料中心的 DGX 一樣。
-
-**比喻：** 一般的電競 GPU 像一間**爐火很猛但冰箱很小**的廚房（RTX 顯卡算力大，VRAM 只有 16–32 GB）。DGX Spark 是**冰箱很大、爐火中等、送菜走廊普通**的廚房：128 GB 放得下大模型，算力有 1 PFLOP FP4（稀疏），但記憶體頻寬只有 273 GB/s，所以 decode（一個一個吐 token）不會特別快。
-
-**定位：** 它是給開發者的「資料中心縮小版」：在桌上把模型、容器、程式寫好、調好，再原封不動搬到 DGX Cloud 或 GB300 機櫃。它不是用來取代資料中心的推論伺服器。
+1. [What DGX Spark is: one sentence and one analogy](#1-what-dgx-spark-is-one-sentence-and-one-analogy)
+2. [How to read the specs](#2-how-to-read-the-specs)
+3. [How big and how fast: mental math and official numbers](#3-how-big-and-how-fast-mental-math-and-official-numbers)
+4. [Software and clustering multiple units](#4-software-and-clustering-multiple-units)
+5. [Prices and models](#5-prices-and-models)
+6. [Good for / not good for](#6-good-for--not-good-for)
+7. [Desktop and edge AI hardware compared](#7-desktop-and-edge-ai-hardware-compared)
+8. [Data center roadmap (late 2026)](#8-data-center-roadmap-late-2026)
+9. [TOP500: November 2026](#9-top500-november-2026)
+10. [Hardware highlights of the second half of 2026](#10-hardware-highlights-of-the-second-half-of-2026)
+11. [Self-check](#11-self-check)
+12. [Sources](#12-sources)
 
 ---
 
-## 2. 規格怎麼讀
+## 1. What DGX Spark is: one sentence and one analogy
 
-| 項目 | 規格 | 這代表什麼 |
+**One sentence:** DGX Spark is NVIDIA shrinking the data center Grace Blackwell architecture into a desktop computer 15 cm on a side. The CPU and GPU share 128 GB of memory, and the operating system and software stack (DGX OS, CUDA, NGC containers) are the same as on a data center DGX.
+
+**Analogy:** A typical gaming GPU is a kitchen with a **very hot stove but a tiny fridge** (RTX cards have lots of compute but only 16–32 GB of VRAM). DGX Spark is a kitchen with a **big fridge, a medium stove, and an ordinary serving hallway**: 128 GB fits large models, compute is 1 PFLOP FP4 (sparse), but memory bandwidth is only 273 GB/s, so decode (emitting tokens one at a time) is not especially fast.
+
+**Positioning:** It is a "shrunken data center" for developers: you write and tune the model, containers, and code on your desk, then move them unchanged to DGX Cloud or a GB300 rack. It is not meant to replace data center inference servers.
+
+---
+
+## 2. How to read the specs
+
+| Item | Spec | What it means |
 | --- | --- | --- |
-| 晶片 | **GB10 Grace Blackwell Superchip** | CPU + GPU 在同一個封裝，用 NVLink-C2C 相連 |
-| GPU | Blackwell 架構、第 5 代 Tensor Core（支援 FP4）、6,144 CUDA cores | 和資料中心 Blackwell 同代，支援 NVFP4 |
-| AI 算力 | 最高 **1 PFLOP FP4（含稀疏）**、約 1,000 TOPS | 官方只寫「含稀疏」，沒有公布 dense 數字；dense 一定低於 1 PFLOP |
-| CPU | 20 核 Arm（10 × Cortex-X925 + 10 × Cortex-A725） | 大小核；是 Arm，不是 x86，有些軟體要 aarch64 版本 |
-| 記憶體 | **128 GB LPDDR5x 統一記憶體**，256-bit、**273 GB/s** | CPU 和 GPU 共用，不用在 RAM 和 VRAM 之間複製；頻寬是限制 |
-| 儲存 | 1 TB 或 4 TB NVMe M.2（自我加密） | |
-| 網路 | 10 GbE、**ConnectX-7（2 × QSFP，200 GbE）**、Wi-Fi 7 | ConnectX-7 用來串第二台（或更多台） |
-| 功耗 | 240 W 外接電源；GB10 SoC TDP 140 W | 一般插座就能用 |
-| 尺寸 | 150 × 150 × 50.5 mm、1.2 kg | |
-| 官方模型上限 | 單台約 200B 參數；兩台約 405B | 官方只寫「最多 200B 參數」；用 §3.1 心算，大約是 4-bit 量化才裝得下（推論） |
+| Chip | **GB10 Grace Blackwell Superchip** | CPU + GPU in the same package, connected by NVLink-C2C |
+| GPU | Blackwell architecture, 5th-gen Tensor Cores (FP4 support), 6,144 CUDA cores | Same generation as data center Blackwell, supports NVFP4 |
+| AI compute | Up to **1 PFLOP FP4 (with sparsity)**, about 1,000 TOPS | Officially only "with sparsity"; no dense number published; dense must be below 1 PFLOP |
+| CPU | 20-core Arm (10 × Cortex-X925 + 10 × Cortex-A725) | Big.LITTLE; it is Arm, not x86, so some software needs an aarch64 build |
+| Memory | **128 GB LPDDR5x unified memory**, 256-bit, **273 GB/s** | Shared by CPU and GPU, no copying between RAM and VRAM; bandwidth is the limit |
+| Storage | 1 TB or 4 TB NVMe M.2 (self-encrypting) | |
+| Networking | 10 GbE, **ConnectX-7 (2 × QSFP, 200 GbE)**, Wi-Fi 7 | ConnectX-7 is for connecting a second unit (or more) |
+| Power | 240 W external power supply; GB10 SoC TDP 140 W | Works on a normal wall outlet |
+| Size | 150 × 150 × 50.5 mm, 1.2 kg | |
+| Official model limit | About 200B parameters on one unit; about 405B on two | Officially only "up to 200B parameters"; by the §3.1 mental math, it only fits with roughly 4-bit quantization (inference) |
 
-**和資料中心 GPU 比一下（示意，數字見 §8）：**
+**Compared with a data center GPU (illustrative, numbers in §8):**
 
-| | DGX Spark（GB10） | B200 / GB300 等級單卡 |
+| | DGX Spark (GB10) | B200 / GB300-class single GPU |
 | --- | --- | --- |
-| 記憶體 | 128 GB LPDDR5x | 約 180–288 GB HBM3e |
-| 頻寬 | 273 GB/s | 約 8 TB/s 等級 |
-| 頻寬比 | 1× | 約 25–30× |
+| Memory | 128 GB LPDDR5x | About 180–288 GB HBM3e |
+| Bandwidth | 273 GB/s | On the order of 8 TB/s |
+| Bandwidth ratio | 1× | About 25–30× |
 
-所以 DGX Spark 的 decode 速度大約是資料中心卡的幾十分之一；它的優勢是**裝得下**和**同一套軟體**，不是快。
+So DGX Spark's decode speed is roughly a few tens of times slower than a data center GPU; its strengths are that the model **fits** and it runs **the same software**, not speed.
 
 ---
 
-## 3. 能跑多大、多快：心算與官方數字
+## 3. How big and how fast: mental math and official numbers
 
-### 3.1 裝不裝得下（示意）
-
-```
-權重大小 ≈ 參數量 × 每參數 bytes   （BF16 = 2、FP8 = 1、FP4 ≈ 0.5）
-```
-
-- 70B、FP8 → 70 GB：裝得下，還剩約 50 GB 給 KV cache 和系統。
-- 120B、FP4 → 約 60 GB：裝得下。
-- 200B、FP4 → 約 100 GB：剛好，KV cache 空間很少（官方的 200B 上限大概就是這樣算的，推論）。
-- 405B、FP4 → 約 200 GB：要兩台。
-
-### 3.2 decode 速度上限（示意）
+### 3.1 Does it fit (illustrative)
 
 ```
-batch = 1 的 tokens/s 上限 ≈ 273 GB/s ÷ 每個 token 要讀的權重 bytes
+weight size ≈ parameter count × bytes per parameter   (BF16 = 2, FP8 = 1, FP4 ≈ 0.5)
 ```
 
-| 模型 | 每 token 讀的權重 | 上限（示意） |
+- 70B, FP8 → 70 GB: fits, with about 50 GB left for KV cache and the system.
+- 120B, FP4 → about 60 GB: fits.
+- 200B, FP4 → about 100 GB: just fits, with very little room for KV cache (the official 200B limit is probably calculated this way; inference).
+- 405B, FP4 → about 200 GB: needs two units.
+
+### 3.2 Decode speed ceiling (illustrative)
+
+```
+tokens/s ceiling at batch = 1 ≈ 273 GB/s ÷ weight bytes read per token
+```
+
+| Model | Weights read per token | Ceiling (illustrative) |
 | --- | --- | --- |
-| 8B dense、FP4 | 約 4 GB | 約 68 tok/s |
-| 70B dense、FP4 | 約 35 GB | 約 7.8 tok/s |
-| GPT-OSS-120B（MoE，約 5.1B 啟用參數）、4-bit | 約 2.7 GB | 約 100 tok/s |
+| 8B dense, FP4 | About 4 GB | About 68 tok/s |
+| 70B dense, FP4 | About 35 GB | About 7.8 tok/s |
+| GPT-OSS-120B (MoE, about 5.1B active parameters), 4-bit | About 2.7 GB | About 100 tok/s |
 
-**結論：在 DGX Spark 上，MoE 模型比同樣大小的 dense 模型快很多**，因為每個 token 只讀啟用的專家。
+**Takeaway: on DGX Spark, MoE models are much faster than dense models of the same size**, because each token only reads the active experts.
 
-### 3.3 NVIDIA 公布的實測 [官方自報]
+### 3.3 Measurements published by NVIDIA [vendor-reported]
 
-NVIDIA 開發者部落格（2025-10-24），設定：輸入 2048 token、輸出 128 token、batch 1。
+NVIDIA developer blog (2025-10-24), setup: 2048 input tokens, 128 output tokens, batch 1.
 
-| 模型 | 引擎 | Prefill tok/s | Decode tok/s |
+| Model | Engine | Prefill tok/s | Decode tok/s |
 | --- | --- | --- | --- |
 | GPT-OSS-20B | llama.cpp | 3,670 | 82.7 |
 | GPT-OSS-120B | llama.cpp | 1,725 | 55.4 |
 | Llama 3.1 8B NVFP4 | TensorRT-LLM | 10,257 | 38.7 |
 | Qwen3 14B NVFP4 | TensorRT-LLM | 5,929 | 22.7 |
-| Qwen3 235B（兩台串接） | TensorRT-LLM | 23,477 | 11.7 |
+| Qwen3 235B (two units connected) | TensorRT-LLM | 23,477 | 11.7 |
 
-讀法：
+How to read it:
 
-- **Prefill 快**（吃算力），**decode 慢**（吃頻寬），這正好是互動課 [Prefill and decode](https://vic4code.github.io/high-performance-computing/#/prefill-decode/1) 講的差別。但 prefill 也沒有吃滿峰值：Llama 8B 的 10,257 tok/s × 每 token 約 2 × 8B FLOP ≈ 164 TFLOP/s，只有 1 PFLOP（稀疏）的約 16%（示意計算；官方沒有公布 dense 峰值）。
-- GPT-OSS-120B 的 decode（55.4）比 dense 的 Qwen3 14B（22.7）還快，對照 §3.2 的 MoE 結論。
-- 之後的軟體更新：NVIDIA 說 llama.cpp 平均再快約 35%（2026-01）、vLLM 用 NVFP4 + MTP 讓 Qwen3.6-35B 最多快 2.6 倍（2026-06）[官方自報]。產品頁寫的是「最多 1.9 倍」，兩個數字的測法不同。
-
----
-
-## 4. 軟體與串接多台
-
-### 軟體
-
-- **DGX OS**：以 Ubuntu 為基礎，大約一年更新兩次（2 月、8 月）。
-- **官方 playbook**（build.nvidia.com/spark）：vLLM、vLLM 叢集、SGLang、llama.cpp、Open WebUI（Ollama）、LM Studio、NIM、NCCL、NVFP4 量化、Unsloth、LLaMA-Factory、ComfyUI、串接多台等，一步一步照做。
-- 其他：DGX Dashboard、NVIDIA Sync（從筆電遠端連進來用）、Nsight、NGC 容器、90 天 NVIDIA AI Enterprise 授權（官方商店頁）。
-- 注意：CPU 是 **Arm（aarch64）**，自己編的套件或冷門 Python wheel 可能沒有 Arm 版本。
-
-### 串接多台
-
-- 用 ConnectX-7 的 QSFP 埠**直接接線**，或每台一條 200 GbE 接到交換器。
-- 設定工具：NVIDIA Sync 的 Cluster Assistant，或照 playbook 手動設定（需要 2026 年 4 月以後的 DGX OS）。
-- 規模：playbook 寫 2–4 台；NVIDIA 在 2026-12-01 宣布 Sync **最多支援 8 台**的叢集。
-- 串接後跑的是**真正的分散式推論**（tensor / pipeline parallel，透過 NCCL），可以把一個放不下的大模型拆到多台。
-- 另一個工具 **NVIDIA PAIR** 不同：它把**不同請求**分到不同機器，**不會合併記憶體**，不能用來跑單台放不下的模型。
-- 用互動課 [GPU links](https://vic4code.github.io/high-performance-computing/#/gpu-links/1) 的概念想：200 GbE ≈ 25 GB/s，比單台內部 273 GB/s 慢一個數量級。所以多台串接時，pipeline parallel（層與層之間只傳一小份 activation）通常比 tensor parallel（每層都要通訊）划算（推論）。
+- **Prefill is fast** (compute-bound), **decode is slow** (bandwidth-bound), which is exactly the difference covered in the interactive lesson [Prefill and decode](https://vic4code.github.io/high-performance-computing/#/prefill-decode/1). But prefill doesn't hit peak either: Llama 8B's 10,257 tok/s × about 2 × 8B FLOP per token ≈ 164 TFLOP/s, only about 16% of 1 PFLOP (sparse) (illustrative calculation; no official dense peak is published).
+- GPT-OSS-120B's decode (55.4) is faster than the dense Qwen3 14B (22.7), matching the MoE takeaway in §3.2.
+- Later software updates: NVIDIA says llama.cpp got about 35% faster on average (2026-01), and vLLM with NVFP4 + MTP made Qwen3.6-35B up to 2.6× faster (2026-06) [vendor-reported]. The product page says "up to 1.9×"; the two numbers were measured differently.
 
 ---
 
-## 5. 價格與型號
+## 4. Software and clustering multiple units
 
-| 型號 | 記憶體 | 價格 | 來源 |
+### Software
+
+- **DGX OS**: based on Ubuntu, updated roughly twice a year (February and August).
+- **Official playbooks** (build.nvidia.com/spark): vLLM, vLLM clusters, SGLang, llama.cpp, Open WebUI (Ollama), LM Studio, NIM, NCCL, NVFP4 quantization, Unsloth, LLaMA-Factory, ComfyUI, connecting multiple units, and more, as step-by-step guides.
+- Other: DGX Dashboard, NVIDIA Sync (connect remotely from your laptop), Nsight, NGC containers, a 90-day NVIDIA AI Enterprise license (official store page).
+- Note: the CPU is **Arm (aarch64)**, so packages you build yourself or less common Python wheels may not have Arm builds.
+
+### Clustering multiple units
+
+- **Cable directly** between the ConnectX-7 QSFP ports, or run one 200 GbE link per unit to a switch.
+- Setup tools: the Cluster Assistant in NVIDIA Sync, or manual setup following the playbook (requires DGX OS from April 2026 or later).
+- Scale: the playbook says 2–4 units; on 2026-12-01 NVIDIA announced Sync supports clusters of **up to 8 units**.
+- Once connected, you run **true distributed inference** (tensor / pipeline parallel over NCCL), so a large model that doesn't fit on one unit can be split across several.
+- Another tool, **NVIDIA PAIR**, is different: it spreads **different requests** across machines and **does not pool memory**, so it can't run a model that doesn't fit on one unit.
+- Think in terms of the interactive lesson [GPU links](https://vic4code.github.io/high-performance-computing/#/gpu-links/1): 200 GbE ≈ 25 GB/s, an order of magnitude slower than the 273 GB/s inside one unit. So when clustering, pipeline parallel (only a small activation passes between layers) is usually a better deal than tensor parallel (communication at every layer) (inference).
+
+---
+
+## 5. Prices and models
+
+| Model | Memory | Price | Source |
 | --- | --- | --- | --- |
-| DGX Spark Founders Edition（4 TB） | 128 GB | **US$6,950**（官方商店頁，2026-12-07） | NVIDIA Marketplace |
-| 價格歷史 | | 上市 $3,999 → 2026-02 調到 $4,699（原因：全球記憶體供應吃緊）→ 現在 $6,950 | 調到 $4,699 是 NVIDIA 開發者論壇的公告；調到 $6,950 的日期 **[未確認]** |
-| **DGX Spark 64 GB**（2026-10-23 上市） | 64 GB | **US$4,999 起**，只由 OEM 銷售（Acer、ASUS、Dell、Gigabyte、HP、MSI） | NVIDIA 部落格 2026-10-02 |
-| OEM 的 GB10 機種 | 128 GB | 各家定價 | ASUS Ascent GX10、Dell Pro Max with GB10、HP ZGX Nano 等 |
-| RTX Spark（Windows on Arm） | 128 GB | 尚未公布價格 | NVIDIA 產品頁 |
+| DGX Spark Founders Edition (4 TB) | 128 GB | **US$6,950** (official store page, 2026-12-07) | NVIDIA Marketplace |
+| Price history | | $3,999 at launch → raised to $4,699 in 2026-02 (reason: tight global memory supply) → now $6,950 | The raise to $4,699 was announced on the NVIDIA developer forum; the date of the raise to $6,950 is **[unconfirmed]** |
+| **DGX Spark 64 GB** (launched 2026-10-23) | 64 GB | **From US$4,999**, sold only through OEMs (Acer, ASUS, Dell, Gigabyte, HP, MSI) | NVIDIA blog 2026-10-02 |
+| OEM GB10 systems | 128 GB | Priced by each vendor | ASUS Ascent GX10, Dell Pro Max with GB10, HP ZGX Nano, and others |
+| RTX Spark (Windows on Arm) | 128 GB | Price not yet announced | NVIDIA product page |
 
-- 64 GB 版同樣是 GB10、同一套 DGX OS 和軟體，單台約可跑 100B 參數；兩台用一條 QSFP 線串起來等於 128 GB、約 200B。
-- 記憶體漲價是 2026 年的大背景：HBM 和 LPDDR 的產能被資料中心吃掉，桌上型產品跟著漲（推論）。
-
----
-
-## 6. 適合 / 不適合做什麼
-
-**適合：**
-- 在本機跑 70B–200B（4-bit）模型做開發、測試 prompt、測 agent。
-- 微調（LoRA / QLoRA）中型模型：128 GB 能放下比消費級顯卡大很多的模型和優化器狀態。
-- 開發 CUDA / NVFP4 / vLLM / SGLang 的程式，再原樣搬到資料中心（同架構、同軟體）。
-- 資料不能出公司的場景：本機推論。
-- 用 MoE 模型當本機 agent 或 coding assistant。
-
-**不適合：**
-- 高併發的正式推論服務：頻寬 273 GB/s 是硬限制。
-- 追求 decode 速度的 dense 大模型：70B dense 只有個位數 tok/s。
-- 從零預訓練：算力和頻寬都差資料中心幾十倍。
-- 只跑小模型（≤ 14B）：一張 RTX 顯卡通常更快、更便宜（推論）。
-
-**和你的工作的連結：** 拿來跑本機 LLM-as-a-judge 很合適。judge 是 prefill 重、輸出短（一個分數或一段理由），剛好落在 DGX Spark 擅長的 prefill；評估資料也不用上雲。缺點是大量評估時吞吐不夠，正式跑分還是放雲端。
+- The 64 GB version is the same GB10 with the same DGX OS and software; one unit runs about 100B parameters, and two connected with one QSFP cable give 128 GB, about 200B.
+- Rising memory prices are the big backdrop of 2026: data centers soak up HBM and LPDDR capacity, and desktop products get more expensive as a result (inference).
 
 ---
 
-## 7. 桌上型與邊緣 AI 硬體比較
+## 6. Good for / not good for
 
-| 機器 | 記憶體 | 頻寬 | 特色 | 狀態 |
+**Good for:**
+- Running 70B–200B (4-bit) models locally for development, prompt testing, and agent testing.
+- Fine-tuning (LoRA / QLoRA) mid-size models: 128 GB holds much larger models and optimizer states than consumer graphics cards.
+- Developing CUDA / NVFP4 / vLLM / SGLang code, then moving it unchanged to the data center (same architecture, same software).
+- Cases where data can't leave the company: local inference.
+- Using MoE models as a local agent or coding assistant.
+
+**Not good for:**
+- High-concurrency production inference: the 273 GB/s bandwidth is a hard limit.
+- Large dense models where decode speed matters: 70B dense gets only single-digit tok/s.
+- Pretraining from scratch: compute and bandwidth are both tens of times behind the data center.
+- Running only small models (≤ 14B): a single RTX card is usually faster and cheaper (inference).
+
+**Connection to your work:** It's a good fit for running LLM-as-a-judge locally. Judging is prefill-heavy with short outputs (a score or a short rationale), which lands right on DGX Spark's strength in prefill, and the evaluation data doesn't have to go to the cloud. The downside is that throughput falls short for large evaluation runs, so official scoring still belongs in the cloud.
+
+---
+
+## 7. Desktop and edge AI hardware compared
+
+| Machine | Memory | Bandwidth | Highlights | Status |
 | --- | --- | --- | --- | --- |
-| **NVIDIA DGX Spark** | 128 GB（另有 64 GB 版） | 273 GB/s | CUDA 全套、FP4、可串最多 8 台 | 販售中 |
-| **NVIDIA DGX Station（GB300）** | GPU 252 GB HBM3e（7.1 TB/s）+ CPU 496 GB LPDDR5X（396 GB/s），共 748 GB 一致性記憶體 | 7.1 TB/s（GPU） | 1 顆 Blackwell Ultra + 72 核 Grace、最高 20 PF FP4、ConnectX-8 800 Gb/s | ASUS、GIGABYTE、MSI、Supermicro 已出貨（2026-05）；NVIDIA 未公布價格 |
-| **AMD Ryzen AI Max+ 395（Strix Halo）** | 最高 128 GB LPDDR5x-8000 | 256 GB/s | x86、ROCm；新的 PRO 495 最高 192 GB | 販售中 |
-| **Apple Mac Studio M5 Ultra** | 最高 512 GB 統一記憶體 | 1.2 TB/s | 頻寬是 Spark 的 4 倍多；MLX、llama.cpp；沒有 CUDA | 2026-09-22 出貨（512 GB 選項 10 月底），US$5,499 起 |
-| **NVIDIA Jetson AGX Thor（T5000）** | 128 GB | 273 GB/s | 機器人與邊緣用，40–130 W，2,070 TFLOPS FP4（稀疏）[官方自報] | 販售中 |
+| **NVIDIA DGX Spark** | 128 GB (64 GB version also available) | 273 GB/s | Full CUDA stack, FP4, cluster up to 8 units | On sale |
+| **NVIDIA DGX Station (GB300)** | GPU 252 GB HBM3e (7.1 TB/s) + CPU 496 GB LPDDR5X (396 GB/s), 748 GB coherent memory total | 7.1 TB/s (GPU) | 1 Blackwell Ultra + 72-core Grace, up to 20 PF FP4, ConnectX-8 800 Gb/s | Shipping from ASUS, GIGABYTE, MSI, Supermicro (2026-05); NVIDIA has not announced a price |
+| **AMD Ryzen AI Max+ 395 (Strix Halo)** | Up to 128 GB LPDDR5x-8000 | 256 GB/s | x86, ROCm; the new PRO 495 goes up to 192 GB | On sale |
+| **Apple Mac Studio M5 Ultra** | Up to 512 GB unified memory | 1.2 TB/s | More than 4× Spark's bandwidth; MLX, llama.cpp; no CUDA | Shipped 2026-09-22 (512 GB option late October), from US$5,499 |
+| **NVIDIA Jetson AGX Thor (T5000)** | 128 GB | 273 GB/s | For robotics and edge, 40–130 W, 2,070 TFLOPS FP4 (sparse) [vendor-reported] | On sale |
 
-**怎麼選（推論）：**
-- 要和資料中心同一套 CUDA / NVFP4 / NCCL：**DGX Spark**。
-- 要 decode 最快、能放超大模型、不需要 CUDA：**Mac Studio M5 Ultra**（頻寬 1.2 TB/s）。
-- 要 x86、預算低：**Strix Halo**。
-- 要接近資料中心單卡的效能、預算很高：**DGX Station**。
-- DGX Station 的總記憶體：2026-01 的部落格寫 775 GB，現在產品頁是 748 GB（HBM 從原本規劃縮小，推論）。
+**How to choose (inference):**
+- You want the same CUDA / NVFP4 / NCCL as the data center: **DGX Spark**.
+- You want the fastest decode and room for very large models, and don't need CUDA: **Mac Studio M5 Ultra** (1.2 TB/s bandwidth).
+- You want x86 on a low budget: **Strix Halo**.
+- You want close to data center single-GPU performance on a very high budget: **DGX Station**.
+- DGX Station total memory: the 2026-01 blog said 775 GB, the product page now says 748 GB (HBM shrank from the original plan; inference).
 
 ---
 
-## 8. 資料中心路線圖（2026 年底）
+## 8. Data center roadmap (late 2026)
 
 ### NVIDIA
 
-| 產品 | 狀態 | 重點規格（官方） |
+| Product | Status | Key specs (official) |
 | --- | --- | --- |
-| **GB300 NVL72**（Blackwell Ultra） | 現貨供應 | 72 GPU + 36 Grace；20 TB HBM、最高 576 TB/s；NVLink 130 TB/s（每 GPU 約 1.8 TB/s）；FP4 1,440 PF（稀疏）/ 1,080 PF（dense） |
-| **Vera Rubin NVL72** | **已出貨並量產爬坡**（2026-11-17 財報）；CoreWeave、Google Cloud、Azure、OCI、Nebius 已上線 | 每 GPU：288 GB HBM4、19.2 TB/s、NVFP4 推論 50 PF（**稀疏**）/ 訓練 35 PF（dense）；每櫃 20.7 TB HBM4、1,400 TB/s、NVFP4 推論 3,600 PF（稀疏）/ 訓練 2,520 PF（dense）；第 6 代 NVLink 每 GPU 3 TB/s、每櫃 216 TB/s |
-| Vera Rubin Ultra | 路線圖 | NVL72、NVL144（Kyber 機櫃）、NVL576 |
-| Feynman | 路線圖 | Kyber NVL1152 |
-| **Groq 3 LPX** | 全面量產（2026-08） | 專做 decode 的 LPU 機櫃，每櫃 256 顆 LPU；Nebius 第一家採用；Dynamo 1.6 起支援 |
-| Rubin CPX（長 context prefill 專用） | **[未確認]**：原訂 2026 年底，但沒出現在最新的 POD 產品清單 | |
+| **GB300 NVL72** (Blackwell Ultra) | Available now | 72 GPU + 36 Grace; 20 TB HBM, up to 576 TB/s; NVLink 130 TB/s (about 1.8 TB/s per GPU); FP4 1,440 PF (sparse) / 1,080 PF (dense) |
+| **Vera Rubin NVL72** | **Shipping and ramping production** (2026-11-17 earnings); live at CoreWeave, Google Cloud, Azure, OCI, Nebius | Per GPU: 288 GB HBM4, 19.2 TB/s, NVFP4 inference 50 PF (**sparse**) / training 35 PF (dense); per rack 20.7 TB HBM4, 1,400 TB/s, NVFP4 inference 3,600 PF (sparse) / training 2,520 PF (dense); 6th-gen NVLink 3 TB/s per GPU, 216 TB/s per rack |
+| Vera Rubin Ultra | Roadmap | NVL72, NVL144 (Kyber rack), NVL576 |
+| Feynman | Roadmap | Kyber NVL1152 |
+| **Groq 3 LPX** | Full production (2026-08) | Decode-only LPU rack, 256 LPUs per rack; Nebius is the first adopter; supported from Dynamo 1.6 |
+| Rubin CPX (long-context prefill) | **[unconfirmed]**: originally planned for late 2026, but not in the latest POD product list | |
 
-注意名稱：官方現在叫 **Vera Rubin NVL72**，不是早期路線圖的 NVL144。
+Watch the name: it is now officially **Vera Rubin NVL72**, not the NVL144 of early roadmaps.
 
 ### AMD
 
-| 產品 | 狀態 | 重點規格（官方） |
+| Product | Status | Key specs (official) |
 | --- | --- | --- |
-| **MI355X**（CDNA 4） | 供貨中 | 288 GB HBM3E、8 TB/s、10.1 PF MXFP4 |
-| **MI455X**（MI450 系列） | **2026 Q3 上市**（AMD Q3 財報：資料中心營收成長來自 MI450 系列上市） | 432 GB HBM4、23.3 TB/s、40.3 PF MXFP4、透過 UALoE 的 3.6 TB/s scale-up |
-| **Helios 機櫃** | 2026-07 宣布量產；AMD Q3 財報：Anthropic、Meta、Microsoft、OpenAI、Oracle Cloud Infrastructure 已在第一批 Helios 上跑模型與工作負載，Q4 擴大 Helios 量產 | 72 GPU、2.9 EF dense FP4、31 TB HBM4（比 Vera Rubin NVL72 要用 dense 對 dense：2,520 PF） |
+| **MI355X** (CDNA 4) | Available | 288 GB HBM3E, 8 TB/s, 10.1 PF MXFP4 |
+| **MI455X** (MI450 series) | **Launched 2026 Q3** (AMD Q3 earnings: data center revenue growth came from the MI450 series launch) | 432 GB HBM4, 23.3 TB/s, 40.3 PF MXFP4, 3.6 TB/s scale-up over UALoE |
+| **Helios rack** | Production announced 2026-07; AMD Q3 earnings: Anthropic, Meta, Microsoft, OpenAI, Oracle Cloud Infrastructure are already running models and workloads on the first Helios systems, with Helios production expanding in Q4 | 72 GPU, 2.9 EF dense FP4, 31 TB HBM4 (compare with Vera Rubin NVL72 dense to dense: 2,520 PF) |
 | MI500 / MI600 | 2027 / 2028 | |
 
-### 其他
+### Others
 
-| 產品 | 狀態 | 重點 |
+| Product | Status | Highlights |
 | --- | --- | --- |
-| **Google TPU Ironwood（第 7 代）** | GA | 每 pod 9,216 顆、42.5 EF |
-| Google TPU 第 8 代（8t、8i、8tx、8i Max） | 官方頁仍標「Coming soon」 | 8i：288 GB HBM + 384 MB 晶片內 SRAM |
-| **AWS Trainium3（Trn3 UltraServer）** | GA | 最多 144 顆；每顆 2.52 PF FP8、144 GiB HBM3e、4.9 TB/s |
-| AWS Trainium3SR | 限量預覽（2026-12-01） | SRAM 很大的推論晶片 |
-| AWS Trainium4 | 2027 | 官方稱算力是 Trainium3 的 10 倍 [官方自報] |
+| **Google TPU Ironwood (7th gen)** | GA | 9,216 chips per pod, 42.5 EF |
+| Google TPU 8th gen (8t, 8i, 8tx, 8i Max) | Official page still says "Coming soon" | 8i: 288 GB HBM + 384 MB on-chip SRAM |
+| **AWS Trainium3 (Trn3 UltraServer)** | GA | Up to 144 chips; each 2.52 PF FP8, 144 GiB HBM3e, 4.9 TB/s |
+| AWS Trainium3SR | Limited preview (2026-12-01) | Inference chip with very large SRAM |
+| AWS Trainium4 | 2027 | Officially claimed at 10× the compute of Trainium3 [vendor-reported] |
 
-**2026 的硬體趨勢（推論）：**
-1. **推論專用化**：Groq LPX、Trainium3SR、TPU 8i、Rubin CPX 都在把 prefill 和 decode 交給不同晶片，跟軟體的 P/D 分離是同一件事。
-2. **機櫃是新的「一台電腦」**：NVL72、Helios 都是 72 GPU 一個 scale-up 網域；serving 的 Wide-EP 就是為這種機櫃設計的。
-3. **記憶體是瓶頸也是成本**：HBM4 單卡頻寬到 19–23 TB/s（Rubin 19.2、MI455X 23.3），但記憶體供應吃緊讓桌上型產品漲價。
+**Hardware trends in 2026 (inference):**
+1. **Inference specialization**: Groq LPX, Trainium3SR, TPU 8i, and Rubin CPX all hand prefill and decode to different chips, the same idea as P/D disaggregation in software.
+2. **The rack is the new "one computer"**: NVL72 and Helios are both 72 GPUs in one scale-up domain; Wide-EP in serving is designed for this kind of rack.
+3. **Memory is both the bottleneck and the cost**: HBM4 per-GPU bandwidth reaches 19–23 TB/s (Rubin 19.2, MI455X 23.3), but tight memory supply is pushing desktop prices up.
 
 ---
 
-### 8.1 Google TPU 與 GPU 對照，以及用 SGLang 在 TPU 上推論（課程第 38 課）
+### 8.1 Google TPU vs GPU, and inference on TPU with SGLang (course lesson 38)
 
-**比喻**：GPU 像一間大工坊，幾千個什麼都會做的工人，各自去架上拿零件；TPU 像一條只做「矩陣乘法」的生產線，零件從一頭進去、一站傳一站。Google 官方架構頁的說法是：GPU 仍是通用處理器，每次計算都要讀寫暫存器或共享記憶體；TPU 的矩陣單元在相乘過程中不需要存取記憶體。
+**Analogy**: A GPU is a big workshop with thousands of workers who can do anything, each going to the shelves for parts; a TPU is an assembly line that only does "matrix multiplication", with parts entering at one end and passing from station to station. Google's official architecture page puts it this way: a GPU is still a general-purpose processor and must read and write registers or shared memory for every calculation; the TPU's matrix unit needs no memory access during the multiplication.
 
-| 面向 | TPU v6e（Trillium） | TPU7x（Ironwood） | GPU 對照（課程內已有來源） |
+| Aspect | TPU v6e (Trillium) | TPU7x (Ironwood) | GPU comparison (sources already in the course) |
 |---|---|---|---|
-| 晶片內部 | 1 個 TensorCore、2 個 SparseCore | 2 個 TensorCore、4 個 SparseCore（兩個 chiplet，軟體看成 2 個裝置） | NVIDIA 的 SM、AMD 的 CU，裡面有 Tensor Core / Matrix Core |
-| 尖峰算力 | 918 TFLOPs（BF16）、1,836 TOPs（Int8） | 2,307 TFLOPs（BF16）、4,614 TFLOPs（FP8） | 本表不比快慢：官方沒有同口徑的對照 |
-| 每顆 HBM | 32 GB | 192 GiB（每個 chiplet 96 GiB） | B200 180 GB、MI355X 288 GB |
-| HBM 頻寬（官方表寫 GBps） | 1,638 | 7,380（同頁另寫約 7.37 TB/s） | |
-| 晶片互連 ICI | 4 個埠、每顆 800 GBps、2D torus | 6 條各 200 GBps、每顆 1,200 GBps、3D torus | NVLink 走交換器；TPU7x 在 cube 內是晶片直接連晶片（銅線），cube 之間經光學鏈路與光學電路交換器（OCS） |
-| 一個 pod | 256 顆 | 9,216 顆（144 個 4×4×4 cube） | |
+| Inside the chip | 1 TensorCore, 2 SparseCores | 2 TensorCores, 4 SparseCores (two chiplets, seen by software as 2 devices) | NVIDIA SMs and AMD CUs, which contain Tensor Cores / Matrix Cores |
+| Peak compute | 918 TFLOPs (BF16), 1,836 TOPs (Int8) | 2,307 TFLOPs (BF16), 4,614 TFLOPs (FP8) | This table doesn't rank speed: no official like-for-like comparison exists |
+| HBM per chip | 32 GB | 192 GiB (96 GiB per chiplet) | B200 180 GB, MI355X 288 GB |
+| HBM bandwidth (official table says GBps) | 1,638 | 7,380 (the same page also says about 7.37 TB/s) | |
+| Chip interconnect (ICI) | 4 ports, 800 GBps per chip, 2D torus | 6 links of 200 GBps each, 1,200 GBps per chip, 3D torus | NVLink goes through switches; TPU7x connects chip to chip directly inside a cube (copper), and between cubes through optical links and optical circuit switches (OCS) |
+| One pod | 256 chips | 9,216 chips (144 cubes of 4×4×4) | |
 
-- **TensorCore**：矩陣乘法單元（MXU，v6e 與 TPU7x 是 256×256 的 systolic array）＋向量單元＋純量單元。乘法吃 bfloat16，累加用 FP32。
-- **一定要經過編譯器**：TPU 的程式必須由 XLA（JIT 編譯器）編成 TPU 機器碼。代價是第一次執行要編譯，tensor 形狀一變就要重編，所以推論引擎會固定形狀並把編譯結果存成快取。
-- **PyTorch 的路線**：2026-10-20 的 release notes 寫明 TorchTPU 取代已停用的 PyTorch/XLA。TPU7x 支援 JAX 與 PyTorch，不支援 TensorFlow。
-- **推論引擎**：Google 推論文件列出 vLLM 與 SGLang，兩者都有 JAX 與 PyTorch 兩種後端。
-  - **SGLang-JAX**（SGL-JAX）：適用 TPU v6e 與 v7。`uv pip install "sglang-jax[tpu]"`，用 `python -m sgl_jax.launch_server --device=tpu --dtype=bfloat16 --tp-size=4 …` 啟動。
-  - **SGLang-TorchTPU**：開發與測試聚焦 TPU7x；從 `lmsysorg/sglang:v0.1.0-tpu` 映像檔開始，一台主機是 4 顆晶片、8 個 TensorCore。
-- **最容易踩的坑**：SGLang-JAX 要設 `JAX_COMPILATION_CACHE_DIR`。專案的 Qwen3 指南說這是必要的，沒設的話第一個請求會卡約 4 分鐘重新編譯。
-- **數字怎麼讀**：同一份指南列出 Qwen3-8B 在一台 4 顆 TPU7x 主機上 8,521 output tok/s（ISL/OSL 1024、同時 128 個請求、mean TTFT 943 ms）。這是**專案自己量的**，沒有官方來源拿它跟 GPU 同條件比較，不能當排名用。
-- **怎麼取得**：TPU 透過 Google Cloud 提供（Compute Engine、GKE、Vertex AI）。Ironwood 與 Trillium 已 GA，第 8 代仍標「Coming soon」。
+- **TensorCore**: matrix multiply unit (MXU, a 256×256 systolic array on v6e and TPU7x) + vector unit + scalar unit. Multiplies take bfloat16, accumulation is FP32.
+- **Everything goes through the compiler**: TPU programs must be compiled to TPU machine code by XLA (a JIT compiler). The cost is a compile on first run and a recompile whenever tensor shapes change, so inference engines fix the shapes and cache the compiled results.
+- **The PyTorch path**: the 2026-10-20 release notes state that TorchTPU replaces the deprecated PyTorch/XLA. TPU7x supports JAX and PyTorch, not TensorFlow.
+- **Inference engines**: Google's inference docs list vLLM and SGLang, each with both a JAX and a PyTorch backend.
+  - **SGLang-JAX** (SGL-JAX): for TPU v6e and v7. Install with `uv pip install "sglang-jax[tpu]"` and start with `python -m sgl_jax.launch_server --device=tpu --dtype=bfloat16 --tp-size=4 …`.
+  - **SGLang-TorchTPU**: development and testing focus on TPU7x; start from the `lmsysorg/sglang:v0.1.0-tpu` image; one host has 4 chips and 8 TensorCores.
+- **The easiest trap**: SGLang-JAX needs `JAX_COMPILATION_CACHE_DIR` set. The project's Qwen3 guide says it is required; without it, the first request stalls for about 4 minutes recompiling.
+- **How to read the numbers**: the same guide lists Qwen3-8B at 8,521 output tok/s on one 4-chip TPU7x host (ISL/OSL 1024, 128 concurrent requests, mean TTFT 943 ms). This is **measured by the project itself**, with no official source comparing it to GPUs under the same conditions, so don't use it as a ranking.
+- **How to get one**: TPUs are offered through Google Cloud (Compute Engine, GKE, Vertex AI). Ironwood and Trillium are GA; the 8th gen still says "Coming soon".
 
-來源（2026-12-09 查核）：[TPU 架構](https://docs.cloud.google.com/tpu/docs/system-architecture-tpu-vm)、[Intro to Cloud TPU](https://docs.cloud.google.com/tpu/docs/intro-to-tpu)、[TPU v6e](https://docs.cloud.google.com/tpu/docs/v6e)、[TPU7x](https://docs.cloud.google.com/tpu/docs/tpu7x)、[Inference on Cloud TPU](https://docs.cloud.google.com/tpu/docs/tpu-inference)、[PyTorch on Cloud TPU](https://docs.cloud.google.com/tpu/docs/pytorch-on-tpu)、[Release notes](https://docs.cloud.google.com/tpu/docs/release-notes)、[SGLang TPU 文件](https://docs.sglang.io/docs/hardware-platforms/tpu)、[sglang-jax](https://github.com/sgl-project/sglang-jax)、[sglang-jax Qwen3 指南](https://github.com/sgl-project/sglang-jax/blob/main/docs/cookbook/autoregressive/Qwen/Qwen3.md)、[sglang-torchtpu](https://github.com/sgl-project/sglang-torchtpu)。
+Sources (checked 2026-12-09): [TPU architecture](https://docs.cloud.google.com/tpu/docs/system-architecture-tpu-vm), [Intro to Cloud TPU](https://docs.cloud.google.com/tpu/docs/intro-to-tpu), [TPU v6e](https://docs.cloud.google.com/tpu/docs/v6e), [TPU7x](https://docs.cloud.google.com/tpu/docs/tpu7x), [Inference on Cloud TPU](https://docs.cloud.google.com/tpu/docs/tpu-inference), [PyTorch on Cloud TPU](https://docs.cloud.google.com/tpu/docs/pytorch-on-tpu), [Release notes](https://docs.cloud.google.com/tpu/docs/release-notes), [SGLang TPU docs](https://docs.sglang.io/docs/hardware-platforms/tpu), [sglang-jax](https://github.com/sgl-project/sglang-jax), [sglang-jax Qwen3 guide](https://github.com/sgl-project/sglang-jax/blob/main/docs/cookbook/autoregressive/Qwen/Qwen3.md), [sglang-torchtpu](https://github.com/sgl-project/sglang-torchtpu).
 
-**小問題**：同樣是把模型切到多顆晶片跑 tensor parallelism，NVL72 機櫃和 TPU pod 在「晶片怎麼互連」上差在哪裡？
+**Quick question**: When you split a model across many chips with tensor parallelism, how do an NVL72 rack and a TPU pod differ in "how the chips are interconnected"?
 
-## 9. TOP500：2026 年 11 月
+## 9. TOP500: November 2026
 
-| 名次 | 系統 | HPL | 備註 |
+| Rank | System | HPL | Notes |
 | --- | --- | --- | --- |
-| 1 | **LineShine**（中國深圳國家超算中心） | 2.198 EF | 2026-06 首次上榜就拿第一；自 2017 年神威太湖之光後第一個中國的第一名；304 核 LX2 CPU、LingQi 互連 |
+| 1 | **LineShine** (National Supercomputing Center in Shenzhen, China) | 2.198 EF | Took first place on its debut in 2026-06; the first Chinese No. 1 since Sunway TaihuLight in 2017; 304-core LX2 CPU, LingQi interconnect |
 | 2 | El Capitan | 1.809 EF | |
 | 3 | Frontier | 1.353 EF | |
 | 4 | Aurora | 1.012 EF | |
-| 5 | JUPITER Booster | 1.000 EF | 歐洲第一台 exascale |
+| 5 | JUPITER Booster | 1.000 EF | Europe's first exascale system |
 
-這一期沒有新的 exascale 系統，前 10 名和 6 月相同。注意：LineShine 是 CPU 系統。HPL 是 FP64 雙精度，跟 AI 用的 FP4 / FP8 算力是兩回事（見 [GPU 底層原理筆記 §7](GPU-Foundations-Bottlenecks-Industry.md)）。
-
----
-
-## 10. 2026 下半年硬體大事
-
-1. Vera Rubin NVL72 在 Q3 開始量產出貨。
-2. AMD MI450 系列（MI455X）在 Q3 上市，Helios 在 Q4 擴大量產。
-3. Groq 3 LPX 全面量產（2026-08）。
-4. DGX Spark 64 GB 版以 $4,999 起上市（2026-10-23）；128 GB Founders Edition 官方商店現價 $6,950。
-5. DGX Spark 叢集擴到最多 8 台（2026-12-01）。
-6. Mac Studio M5 Ultra 出貨（2026-09-22；512 GB 選項 10 月底），最高 512 GB、1.2 TB/s。
-7. Google 新增 TPU 8tx 和 8i Max（2026-11），第 8 代仍標「即將推出」。
-8. AWS 發表 Trainium3SR（2026-12-01）。
+This list has no new exascale systems, and the top 10 is the same as in June. Note: LineShine is a CPU system. HPL is FP64 double precision, which is a different thing from the FP4 / FP8 compute used for AI (see [GPU fundamentals notes §7](GPU-Foundations-Bottlenecks-Industry.md)).
 
 ---
 
-## 11. 自我檢查
+## 10. Hardware highlights of the second half of 2026
 
-1. DGX Spark 的 AI 算力很高，為什麼跑 70B dense 模型 decode 還是很慢？用 §3.2 的公式算給自己看。
-2. 為什麼 GPT-OSS-120B 在 DGX Spark 上 decode 比 Qwen3 14B 快？
-3. 兩台 DGX Spark 串接，比較適合 tensor parallel 還是 pipeline parallel？為什麼？
-4. 你要在本機跑一個 judge 模型評估 10,000 筆資料，DGX Spark、Mac Studio M5 Ultra、一張 RTX 顯卡各有什麼優缺點？
-5. 「1 PFLOP FP4（含稀疏）」這句話裡，有哪兩個地方要打折扣才能跟其他卡比？
-6. TOP500 第一名是 CPU 系統，這跟 AI 訓練用哪種硬體有關係嗎？
+1. Vera Rubin NVL72 began volume shipments in Q3.
+2. AMD MI450 series (MI455X) launched in Q3, and Helios production expanded in Q4.
+3. Groq 3 LPX entered full production (2026-08).
+4. DGX Spark 64 GB launched from $4,999 (2026-10-23); the 128 GB Founders Edition is currently $6,950 on the official store.
+5. DGX Spark clusters expanded to up to 8 units (2026-12-01).
+6. Mac Studio M5 Ultra shipped (2026-09-22; 512 GB option late October), up to 512 GB, 1.2 TB/s.
+7. Google added TPU 8tx and 8i Max (2026-11); the 8th gen is still marked "coming soon".
+8. AWS announced Trainium3SR (2026-12-01).
 
 ---
 
-## 12. 來源
+## 11. Self-check
 
-查看日期都是 2026-12-07。
+1. DGX Spark has high AI compute, so why is decode on a 70B dense model still slow? Work it out yourself with the §3.2 formula.
+2. Why does GPT-OSS-120B decode faster than Qwen3 14B on DGX Spark?
+3. With two DGX Sparks connected, is tensor parallel or pipeline parallel the better fit? Why?
+4. You want to run a judge model locally to evaluate 10,000 records. What are the pros and cons of DGX Spark, Mac Studio M5 Ultra, and a single RTX card?
+5. In the phrase "1 PFLOP FP4 (with sparsity)", which two parts need discounting before you can compare with other cards?
+6. The TOP500 No. 1 is a CPU system. Does that say anything about what hardware AI training uses?
+
+---
+
+## 12. Sources
+
+All checked 2026-12-07.
 
 **DGX Spark**
-- 硬體規格（官方文件）<https://docs.nvidia.com/dgx/dgx-spark/hardware.html> ・DGX OS <https://docs.nvidia.com/dgx/dgx-spark/dgx-os.html>
-- 官方商店（價格）<https://marketplace.nvidia.com/en-us/enterprise/personal-ai-supercomputers/dgx-spark/>
-- 調價公告（2026-02-25，論壇）<https://forums.developer.nvidia.com/t/2-23-2026-price-change-announcement/361713>
-- 64 GB 版（2026-10-02）<https://blogs.nvidia.com/blog/local-ai-dgx-spark-64gb-sync/>
-- 官方效能數字（2025-10-24）<https://developer.nvidia.com/blog/how-nvidia-dgx-sparks-performance-enables-intensive-ai-tasks/>
-- llama.cpp 加速（2026-01-05）<https://blogs.nvidia.com/blog/dgx-spark-and-station-open-source-frontier-models/>
-- vLLM + NVFP4 + MTP（2026-06-01）<https://developer.nvidia.com/blog/run-local-ai-agents-with-faster-models-and-multi-node-clustering-on-nvidia-dgx-spark/>
-- 叢集最多 8 台（2026-12-01）<https://blogs.nvidia.com/blog/local-ai-openshell-rtx-spark-gtc-dc/>
-- Playbook：串接多台 <https://build.nvidia.com/spark/connect-multiple-sparks> ・PAIR <https://build.nvidia.com/spark/pair>
-- OEM：ASUS Ascent GX10 <https://www.asus.com/networking-iot-servers/desktop-ai-supercomputer/ultra-small-ai-supercomputers/asus-ascent-gx10/> ・Dell Pro Max with GB10 <https://www.dell.com/en-us/shop/desktop-computers/dell-pro-max-with-gb10/spd/dell-pro-max-fcm1253-micro> ・HP ZGX Nano <https://www.hp.com/us-en/workstations/zgx-nano-ai-station.html>
+- Hardware specs (official docs) <https://docs.nvidia.com/dgx/dgx-spark/hardware.html> · DGX OS <https://docs.nvidia.com/dgx/dgx-spark/dgx-os.html>
+- Official store (price) <https://marketplace.nvidia.com/en-us/enterprise/personal-ai-supercomputers/dgx-spark/>
+- Price change announcement (2026-02-25, forum) <https://forums.developer.nvidia.com/t/2-23-2026-price-change-announcement/361713>
+- 64 GB version (2026-10-02) <https://blogs.nvidia.com/blog/local-ai-dgx-spark-64gb-sync/>
+- Official performance numbers (2025-10-24) <https://developer.nvidia.com/blog/how-nvidia-dgx-sparks-performance-enables-intensive-ai-tasks/>
+- llama.cpp speedup (2026-01-05) <https://blogs.nvidia.com/blog/dgx-spark-and-station-open-source-frontier-models/>
+- vLLM + NVFP4 + MTP (2026-06-01) <https://developer.nvidia.com/blog/run-local-ai-agents-with-faster-models-and-multi-node-clustering-on-nvidia-dgx-spark/>
+- Clusters of up to 8 units (2026-12-01) <https://blogs.nvidia.com/blog/local-ai-openshell-rtx-spark-gtc-dc/>
+- Playbooks: connecting multiple units <https://build.nvidia.com/spark/connect-multiple-sparks> · PAIR <https://build.nvidia.com/spark/pair>
+- OEM: ASUS Ascent GX10 <https://www.asus.com/networking-iot-servers/desktop-ai-supercomputer/ultra-small-ai-supercomputers/asus-ascent-gx10/> · Dell Pro Max with GB10 <https://www.dell.com/en-us/shop/desktop-computers/dell-pro-max-with-gb10/spd/dell-pro-max-fcm1253-micro> · HP ZGX Nano <https://www.hp.com/us-en/workstations/zgx-nano-ai-station.html>
 - RTX Spark <https://www.nvidia.com/en-us/products/rtx-spark/>
 
-**桌上型與邊緣**
-- DGX Station <https://www.nvidia.com/en-us/products/workstations/dgx-station/> ・出貨（2026-05-31）<https://blogs.nvidia.com/blog/nvidia-gtc-taipei-computex-2026-news/>
-- AMD Ryzen AI Max+ 395 <https://www.amd.com/en/products/processors/desktops/ryzen/ryzen-ai-halo/ryzen-ai-max-plus-395.html> ・PRO 495（2026-10-12）<https://www.amd.com/en/blogs/2026/meet-the-next-amd-ryzen-ai-halo.html>
-- Apple Mac Studio M5（2026-08-25）<https://www.apple.com/newsroom/2026/08/apple-introduces-new-mac-studio-with-m5-max-and-m5-ultra/>
+**Desktop and edge**
+- DGX Station <https://www.nvidia.com/en-us/products/workstations/dgx-station/> · Shipping (2026-05-31) <https://blogs.nvidia.com/blog/nvidia-gtc-taipei-computex-2026-news/>
+- AMD Ryzen AI Max+ 395 <https://www.amd.com/en/products/processors/desktops/ryzen/ryzen-ai-halo/ryzen-ai-max-plus-395.html> · PRO 495 (2026-10-12) <https://www.amd.com/en/blogs/2026/meet-the-next-amd-ryzen-ai-halo.html>
+- Apple Mac Studio M5 (2026-08-25) <https://www.apple.com/newsroom/2026/08/apple-introduces-new-mac-studio-with-m5-max-and-m5-ultra/>
 - Jetson Thor <https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-thor/>
 
-**資料中心**
-- GB300 NVL72 <https://www.nvidia.com/en-us/data-center/gb300-nvl72/> ・Vera Rubin NVL72 <https://www.nvidia.com/en-us/data-center/vera-rubin-nvl72/>
-- NVIDIA Q3 FY27 財報（2026-11-17）<https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-third-quarter-fiscal-2027>
-- Vera Rubin POD 路線圖 <https://developer.nvidia.com/blog/nvidia-vera-rubin-pod-seven-chips-five-rack-scale-systems-one-ai-supercomputer/>
-- Groq 3 LPX（2026-08-24）<https://blogs.nvidia.com/blog/vera-rubin-lpx-spectrum-x-nvlink-fusion/>
-- AMD MI355X <https://www.amd.com/en/products/accelerators/instinct/mi350/mi355x.html> ・MI455X <https://www.amd.com/en/products/accelerators/instinct/mi400/mi455x.html> ・Helios <https://www.amd.com/en/blogs/2026/amd-launches-helios-the-highest-performing-rackscale-ai-infrastructure-solution.html> ・路線圖新聞稿（2026-07-23）<https://ir.amd.com/news-events/press-releases/detail/1294/> ・Q3 2026 財報 <https://ir.amd.com/news-events/press-releases/detail/1303/amd-reports-third-quarter-2026-financial-results>
-- Google Cloud TPU <https://cloud.google.com/tpu> ・Next '26（2026-04-22）<https://cloud.google.com/blog/products/compute/ai-infrastructure-at-next26> ・TPU 8i Max / 8tx（2026-11-09）<https://blog.google/innovation-and-ai/infrastructure-and-cloud/global-network/tpu-8i-max-and-8tx/>
-- AWS Trn3 <https://aws.amazon.com/ec2/instance-types/trn3/> ・Trainium3SR（2026-12-01）<https://www.aboutamazon.com/news/aws/aws-trainium3sr-ai-inference-chip>
+**Data center**
+- GB300 NVL72 <https://www.nvidia.com/en-us/data-center/gb300-nvl72/> · Vera Rubin NVL72 <https://www.nvidia.com/en-us/data-center/vera-rubin-nvl72/>
+- NVIDIA Q3 FY27 earnings (2026-11-17) <https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-third-quarter-fiscal-2027>
+- Vera Rubin POD roadmap <https://developer.nvidia.com/blog/nvidia-vera-rubin-pod-seven-chips-five-rack-scale-systems-one-ai-supercomputer/>
+- Groq 3 LPX (2026-08-24) <https://blogs.nvidia.com/blog/vera-rubin-lpx-spectrum-x-nvlink-fusion/>
+- AMD MI355X <https://www.amd.com/en/products/accelerators/instinct/mi350/mi355x.html> · MI455X <https://www.amd.com/en/products/accelerators/instinct/mi400/mi455x.html> · Helios <https://www.amd.com/en/blogs/2026/amd-launches-helios-the-highest-performing-rackscale-ai-infrastructure-solution.html> · Roadmap press release (2026-07-23) <https://ir.amd.com/news-events/press-releases/detail/1294/> · Q3 2026 earnings <https://ir.amd.com/news-events/press-releases/detail/1303/amd-reports-third-quarter-2026-financial-results>
+- Google Cloud TPU <https://cloud.google.com/tpu> · Next '26 (2026-04-22) <https://cloud.google.com/blog/products/compute/ai-infrastructure-at-next26> · TPU 8i Max / 8tx (2026-11-09) <https://blog.google/innovation-and-ai/infrastructure-and-cloud/global-network/tpu-8i-max-and-8tx/>
+- AWS Trn3 <https://aws.amazon.com/ec2/instance-types/trn3/> · Trainium3SR (2026-12-01) <https://www.aboutamazon.com/news/aws/aws-trainium3sr-ai-inference-chip>
 
 **TOP500**
-- 2026 年 11 月榜單 <https://www.top500.org/lists/top500/2026/11/>
+- November 2026 list <https://www.top500.org/lists/top500/2026/11/>
