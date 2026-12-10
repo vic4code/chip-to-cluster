@@ -68,6 +68,6 @@ goodput must be a number measured with Lab 08 or `vllm bench serve` under the cu
 
 ## Further exercises
 
-1. Following the hint on the last line of `tco.py`'s output, do a sensitivity analysis: halve utilization, change depreciation from 3 years to 5 years, cut goodput by 20%. Which configuration still comes out ahead?
+1. Following the hint on the last line of `tco.py`'s output, do a sensitivity analysis: halve utilization, change depreciation from the example's 4 years to 3 and then 5 years, cut goodput by 20%. Which configuration still comes out ahead?
 2. Fill in a `POC-Report-Template.md` with the numbers you measured in Lab 08.
 3. Add a "rack count" constraint: at a maximum of 40 kW per rack, how many racks does each need?
