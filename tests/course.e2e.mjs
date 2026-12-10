@@ -23,6 +23,7 @@ const browser = await engine.launch();
 
 async function check(name, fn, options = {}) {
   if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return; // ONLY=regex runs a subset
+  if (process.env.TRACE) console.error("RUN   " + name); // TRACE=1 shows which check is running
   const context = await browser.newContext({ viewport: options.viewport ?? { width: 1440, height: 900 }, reducedMotion: options.reducedMotion ?? "no-preference", hasTouch: options.hasTouch ?? false });
   const page = await context.newPage();
   const errors = [];
@@ -762,8 +763,25 @@ await check("Lesson 10: selecting a model changes the capacity diagram numerical
   assert(v100[2].endsWith(": 5") && b300[2].endsWith(": 1"), "GPUs needed " + v100[2] + " / " + b300[2]);
 });
 
-for (const width of [320, 390, 768, 881, 1024, 1440, 1920]) {
+for (const width of [320, 390, 768, 881, 1024, 1101, 1201, 1440, 1501, 1701, 1920]) {
   await check(`Home landing page: headline, chip stage, Start and Star in the header, labelled hero drawing, no overflow · ${width}px`, async (page) => {
+    // First with a saved position: "Continue NN" is the widest header label and must still fit.
+    await open(page, "home");
+    await page.evaluate(() => localStorage.setItem("hpc.lastLesson", "#/gpu-sm/6"));
+    await page.reload();
+    await page.waitForSelector("#home .home-scene svg text");
+    const resume = await page.evaluate(() => {
+      const link = document.querySelector("#top-resume");
+      const top = [...document.querySelectorAll(".course-top a, .course-top button")].filter((el) => el.offsetWidth);
+      const boxes = top.map((el) => el.getBoundingClientRect());
+      return { text: link.textContent, hash: link.hash, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        clash: top.filter((el, i) => boxes[i].right > innerWidth + .5 || boxes[i].width < 40 || boxes.slice(i + 1).some((o) => boxes[i].left < o.right && boxes[i].right > o.left && boxes[i].top < o.bottom && boxes[i].bottom > o.top)).map((el) => el.textContent.trim()) };
+    });
+    assert(/^Continue \d\d →$/.test(resume.text) && resume.hash === "#/gpu-sm/6", "resume link " + JSON.stringify(resume));
+    assert(resume.overflow <= 0 && !resume.clash.length, "header with Continue: overflow " + resume.overflow + ", " + resume.clash.join(", "));
+    await page.evaluate(() => { localStorage.removeItem("hpc.lastLesson"); location.hash = "#/gpu-sm/3"; });
+    await page.waitForFunction(() => document.querySelector("#top-resume").hidden);
+    await page.evaluate(() => localStorage.removeItem("hpc.lastLesson")); // opening a lesson saved it again
     await open(page, "home");
     await page.waitForSelector("#home .home-scene svg text");
     const info = await page.evaluate(() => {
