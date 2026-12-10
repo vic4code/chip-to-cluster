@@ -1,28 +1,28 @@
-# Lab 01 · 顯存計算機
+# Lab 01 · Memory Calculator
 
-## 目標
+## Goal
 
-客戶問「70B 模型要幾張卡？」時，能在 1 分鐘內用公式估出來，並講清楚每一塊顯存是什麼。
+When a customer asks "How many GPUs does a 70B model need?", you can estimate it with formulas in under 1 minute and clearly explain what each chunk of memory is.
 
-## 對應的面試技能
+## Interview skills covered
 
-- 訓練顯存：每個參數 16 bytes 從哪來、ZeRO-1/2/3 各省哪一塊
-- 推論顯存：權重 + KV cache，為什麼長 context 吃顯存
-- 選卡與 TCO：大 HBM 的卡能少用幾張、少跨節點
+- Training memory: where the 16 bytes per parameter come from, and which chunk ZeRO-1/2/3 each saves
+- Inference memory: weights + KV cache, and why long context eats memory
+- GPU choice and TCO: how many fewer GPUs, and how much less cross-node traffic, you need with large-HBM cards
 
-## 步驟
+## Steps
 
 ```sh
-python3 mem_calc.py                                  # 預設：Llama-3 70B，訓練與推論都算
+python3 mem_calc.py                                  # Default: Llama-3 70B, computes both training and inference
 python3 mem_calc.py --model llama3-70b --mode train --dp 8 --zero 1
 python3 mem_calc.py --model llama3-70b --mode train --dp 8 --zero 3 --recompute full
 python3 mem_calc.py --model llama3-70b --mode infer --weight-dtype fp8 --kv-dtype fp8 --context 32768 --batch 8
-python3 mem_calc.py --help                           # 公式與所有參數
+python3 mem_calc.py --help                           # Formulas and all parameters
 ```
 
-不需要 GPU 或任何套件，只用 Python 標準函式庫。
+No GPU or packages needed, only the Python standard library.
 
-## 參考輸出（Apple Silicon Mac，Python 3.9，節錄）
+## Reference output (Apple Silicon Mac, Python 3.9, excerpt)
 
 ```
 Model llama3-70b: 70.6 B parameters, 80 layers, hidden 8192, 64 heads / 8 KV heads
@@ -47,21 +47,21 @@ Inference · weights bf16 · KV bf16 · 16 sequences x 8192 tokens · TP=1
   MI355X  needs at least 1 GPU(s) at this load (10% headroom, before TP overheads)
 ```
 
-（實際輸出會列出全部 6 種 GPU。）
+(The actual output lists all 6 GPUs.)
 
-## 自己驗算一次（面試會叫你在白板上算）
+## Check it by hand once (interviewers will ask you to do this on a whiteboard)
 
-- **16 B/參數：** BF16 權重 2 + BF16 梯度 2 + FP32 master 權重 4 + Adam m、v 各 4 = 16。70.6B × 16 B ≈ 1,130 GB。
-- **ZeRO-3、DP=8：** 1,130 / 8 ≈ 141 GB（= 17.6 + 17.6 + 105.9）。
-- **KV cache 每 token：** 2（K、V）× 80 層 × 8 KV heads × 128 head_dim × 2 B = 327,680 B = 320 KiB。
-- **16 條 × 8192 token：** 320 KiB × 131,072 ≈ 42.9 GB。
+- **16 B/parameter:** BF16 weights 2 + BF16 gradients 2 + FP32 master weights 4 + Adam m and v at 4 each = 16. 70.6B × 16 B ≈ 1,130 GB.
+- **ZeRO-3, DP=8:** 1,130 / 8 ≈ 141 GB (= 17.6 + 17.6 + 105.9).
+- **KV cache per token:** 2 (K, V) × 80 layers × 8 KV heads × 128 head_dim × 2 B = 327,680 B = 320 KiB.
+- **16 sequences × 8192 tokens:** 320 KiB × 131,072 ≈ 42.9 GB.
 
-## 面試時怎麼講
+## How to say it in an interview
 
-> 「先拆成權重、梯度、optimizer 狀態、activation 四塊。混合精度 Adam 每個參數 16 bytes，70B 光模型狀態就要 1.1 TB，所以一定要 ZeRO-3 或 FSDP 切掉；activation 用 selective recompute 壓。推論則是權重加 KV cache，GQA 讓 70B 每 token 只要 320 KiB。我寫過一個小計算機，估完再用 profiler 看實際值，通常實際會多幾 GB 的 runtime 與通訊 buffer。」
+> "First I split it into four chunks: weights, gradients, optimizer state, and activations. Mixed-precision Adam takes 16 bytes per parameter, so a 70B model needs 1.1 TB just for model states. That means you have to shard it with ZeRO-3 or FSDP, and you squeeze activations down with selective recompute. For inference it's weights plus KV cache, and with GQA a 70B model only needs 320 KiB per token. I wrote a small calculator for this. After estimating, I check the real numbers with a profiler, and in practice it usually comes out a few GB higher because of runtime and communication buffers."
 
-## 延伸練習
+## Further exercises
 
-1. 把 `--weight-dtype` 換成 `fp8`、`fp4`，看哪些卡從「裝不下」變「裝得下」。
-2. 在 `MODELS` 加一個 MoE 模型（總參數 vs 啟用參數），想想訓練顯存跟推論顯存各看哪一個。
-3. 跟 [Ultra-Scale Playbook](https://huggingface.co/spaces/nanotron/ultrascale-playbook) 的顯存預估器對照，差在哪裡？
+1. Switch `--weight-dtype` to `fp8` or `fp4` and see which GPUs go from "doesn't fit" to "fits".
+2. Add an MoE model to `MODELS` (total parameters vs active parameters) and think about which one matters for training memory and which for inference memory.
+3. Compare against the memory estimator in the [Ultra-Scale Playbook](https://huggingface.co/spaces/nanotron/ultrascale-playbook). Where do they differ?

@@ -1,54 +1,54 @@
-# Lab 04 · CUDA → HIP 移植：warp 32 vs wavefront 64
+# Lab 04 · CUDA → HIP Port: warp 32 vs wavefront 64
 
-> **驗證狀態：** `reduce_sum.hipified.cpp` 是手動依 hipify-perl 的轉換規則產生的，三個檔案都沒有在本 repo 編譯或執行過（開發機沒有 GPU 與 ROCm）。請在有 `nvcc` 或 `hipcc` 的機器上自己驗證。
+> **Verification status:** `reduce_sum.hipified.cpp` was produced by hand following hipify-perl's conversion rules. None of the three files has been compiled or run in this repo (the dev machine has no GPU and no ROCm). Verify them yourself on a machine with `nvcc` or `hipcc`.
 
-## 目標
+## Goal
 
-親手走一次客戶最常見的移植流程：CUDA 程式 → HIPIFY 自動轉換 → 編譯通過 → **但結果算錯** → 找出原因並修好。
+Walk through the porting flow customers hit most often: CUDA program → automatic HIPIFY conversion → it compiles → **but the result is wrong** → find the cause and fix it.
 
-## 對應的面試技能
+## Interview skills covered
 
-- 筆記 §8.2 Q2：「HIPIFY 後編譯過卻算錯，最可能是什麼？」
-- 知道 HIPIFY 只換 API 名稱，不會改演算法裡的硬體假設
-- AMD CDNA（MI300X / MI355X）的 wavefront 是 64 個 lane，NVIDIA 的 warp 是 32
+- Notes §8.2 Q2: "After HIPIFY it compiles but gives wrong results. What's the most likely cause?"
+- Knowing that HIPIFY only renames APIs and does not change hardware assumptions baked into the algorithm
+- AMD CDNA (MI300X / MI355X) wavefronts have 64 lanes; NVIDIA warps have 32
 
-## 三個檔案
+## The three files
 
-| 檔案 | 內容 |
+| File | Contents |
 | --- | --- |
-| `reduce_sum.cu` | 原始 CUDA 程式：warp shuffle 做加總，寫死了 `32`、`offset = 16` 與 32-bit mask `0xffffffff` |
-| `reduce_sum.hipified.cpp` | HIPIFY 後的樣子：`cuda*` 都換成 `hip*`，但 32 的假設全部留著 |
-| `reduce_sum.hip.cpp` | 修正版：用 `warpSize`、64-bit mask `~0ull`、`warps = (blockDim.x + warpSize - 1) / warpSize` |
+| `reduce_sum.cu` | Original CUDA program: a warp-shuffle sum with hardcoded `32`, `offset = 16`, and the 32-bit mask `0xffffffff` |
+| `reduce_sum.hipified.cpp` | What it looks like after HIPIFY: every `cuda*` becomes `hip*`, but all the 32 assumptions remain |
+| `reduce_sum.hip.cpp` | Fixed version: uses `warpSize`, the 64-bit mask `~0ull`, and `warps = (blockDim.x + warpSize - 1) / warpSize` |
 
-## 步驟
+## Steps
 
 ```sh
-# 1. NVIDIA（Colab T4 也可以）：原始版應該印 OK
+# 1. NVIDIA (a Colab T4 works too): the original should print OK
 nvcc -O3 reduce_sum.cu -o reduce_sum_cuda && ./reduce_sum_cuda
 
-# 2. 自己跑一次 HIPIFY，跟 reduce_sum.hipified.cpp 比較（ROCm 機器上有 hipify-perl）
+# 2. Run HIPIFY yourself and compare with reduce_sum.hipified.cpp (hipify-perl is available on ROCm machines)
 hipify-perl reduce_sum.cu > my_hipified.cpp
 diff my_hipified.cpp reduce_sum.hipified.cpp
 
-# 3. AMD（MI300X 用 gfx942，MI355X 用 gfx950）
-hipcc -O3 --offload-arch=gfx942 reduce_sum.hipified.cpp -o naive && ./naive   # 預期：錯誤或編譯失敗
-hipcc -O3 --offload-arch=gfx942 reduce_sum.hip.cpp -o fixed && ./fixed         # 預期：OK
-diff reduce_sum.hipified.cpp reduce_sum.hip.cpp                                 # 看修了哪幾行
+# 3. AMD (gfx942 for MI300X, gfx950 for MI355X)
+hipcc -O3 --offload-arch=gfx942 reduce_sum.hipified.cpp -o naive && ./naive   # Expected: wrong result or compile failure
+hipcc -O3 --offload-arch=gfx942 reduce_sum.hip.cpp -o fixed && ./fixed         # Expected: OK
+diff reduce_sum.hipified.cpp reduce_sum.hip.cpp                                 # See which lines were fixed
 ```
 
-## 為什麼 naive 版會出問題
+## Why the naive version breaks
 
-- **只 shuffle 了一半：** `offset` 從 16 開始，只加總了 32 個 lane；wavefront 有 64 個 lane，另一半被丟掉。
-- **lane / warp 編號算錯：** `threadIdx.x % 32` 在 64-lane 的硬體上會讓兩個 lane 都以為自己是 lane 0。
-- **mask 寬度不對：** HIP 的 `_sync` shuffle 要求 64-bit mask，32-bit 的 `0xffffffff` 只蓋住一半 lane，新版 ROCm 會在編譯時用 static assert 擋下來。
-- **版本差異：** `__shfl_down_sync` 這類 `_sync` 內建函式在 ROCm 7.0 起預設開啟；更舊的版本要加 `-DHIP_ENABLE_WARP_SYNC_BUILTINS`。
+- **Only half gets shuffled:** `offset` starts at 16, so it only sums 32 lanes; a wavefront has 64 lanes, and the other half is dropped.
+- **Wrong lane / warp numbering:** On 64-lane hardware, `threadIdx.x % 32` makes two lanes both think they are lane 0.
+- **Wrong mask width:** HIP's `_sync` shuffles require a 64-bit mask. The 32-bit `0xffffffff` covers only half the lanes, and newer ROCm versions reject it at compile time with a static assert.
+- **Version differences:** `_sync` intrinsics such as `__shfl_down_sync` are enabled by default starting in ROCm 7.0; older versions need `-DHIP_ENABLE_WARP_SYNC_BUILTINS`.
 
-## 面試時怎麼講
+## How to say it in an interview
 
-> 「HIPIFY 只做 API 對照，不會理解程式的硬體假設。最常見的雷是 warp size：CUDA 程式常寫死 32，AMD CDNA 是 64，shuffle 的迴圈、lane 編號、mask 寬度都要改成用 `warpSize`。我的作法是先 grep `32`、`0xffffffff`、`__shfl`、`__ballot`，再用一個小測資比對 CPU 結果。第二類雷是 LDS 與暫存器用量不同導致 occupancy 下降，那就要靠 `rocprof-compute` 看。」
+> "HIPIFY only maps APIs. It doesn't understand the hardware assumptions in the code. The most common trap is warp size: CUDA code often hardcodes 32, but AMD CDNA uses 64, so the shuffle loops, lane numbering, and mask width all need to switch to `warpSize`. My approach is to grep for `32`, `0xffffffff`, `__shfl`, and `__ballot` first, then compare against a CPU result on a small test input. The second kind of trap is lower occupancy from different LDS and register usage, and for that you need `rocprof-compute`."
 
-## 延伸練習
+## Further exercises
 
-1. 在 `reduce_sum.cu` 裡用 `__ballot_sync` 數有幾個正數，再移植一次（ballot 回傳 64-bit）。
-2. 用 [HIPIFY 文件](https://rocm.docs.amd.com/projects/HIPIFY/en/latest/) 裡的 `hipify-clang`，比較跟 `hipify-perl` 的差別。
-3. 量一下修正版在 MI300X 上的 GB/s，跟 Lab 02 的記憶體頻寬比。
+1. In `reduce_sum.cu`, use `__ballot_sync` to count the positive numbers, then port it again (ballot returns 64 bits).
+2. Try `hipify-clang` from the [HIPIFY docs](https://rocm.docs.amd.com/projects/HIPIFY/en/latest/) and compare it with `hipify-perl`.
+3. Measure the fixed version's GB/s on MI300X and compare it with the memory bandwidth from Lab 02.
