@@ -9,7 +9,7 @@ A free interactive course that follows one prompt from a CPU core to a 72-GPU ra
 </p>
 
 <p align="center">
-  <a href="https://vic4code.github.io/high-performance-computing/"><img src="docs/img/home.png" alt="Home page: a prompt travels from a laptop through a CPU, a GPU and an 8-GPU server to a 72-GPU rack" width="900"></a>
+  <a href="https://vic4code.github.io/high-performance-computing/"><img src="docs/img/home.png" alt="Home page: a CPU, a GPU and a Google TPU side by side, each filling in the same matrix result" width="900"></a>
 </p>
 
 If it helps you, a ⭐ helps the next person find it.

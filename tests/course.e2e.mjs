@@ -23,6 +23,7 @@ const browser = await engine.launch();
 
 async function check(name, fn, options = {}) {
   if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return; // ONLY=regex runs a subset
+  if (process.env.TRACE) console.error("RUN   " + name); // TRACE=1 shows which check is running
   const context = await browser.newContext({ viewport: options.viewport ?? { width: 1440, height: 900 }, reducedMotion: options.reducedMotion ?? "no-preference", hasTouch: options.hasTouch ?? false });
   const page = await context.newPage();
   const errors = [];
@@ -762,21 +763,44 @@ await check("Lesson 10: selecting a model changes the capacity diagram numerical
   assert(v100[2].endsWith(": 5") && b300[2].endsWith(": 1"), "GPUs needed " + v100[2] + " / " + b300[2]);
 });
 
-for (const width of [320, 390, 768, 881, 1024, 1440, 1920]) {
-  await check(`Home landing page: headline, Start and Star buttons, labelled hero drawing, no overflow · ${width}px`, async (page) => {
+for (const width of [320, 390, 768, 881, 1024, 1101, 1201, 1440, 1501, 1701, 1920]) {
+  await check(`Home landing page: headline, chip stage, Start and Star in the header, labelled hero drawing, no overflow · ${width}px`, async (page) => {
+    // First with a saved position: "Continue NN" is the widest header label and must still fit.
+    await open(page, "home");
+    await page.evaluate(() => localStorage.setItem("hpc.lastLesson", "#/gpu-sm/6"));
+    await page.reload();
+    await page.waitForSelector("#home .home-scene svg text");
+    const resume = await page.evaluate(() => {
+      const link = document.querySelector("#top-resume");
+      const top = [...document.querySelectorAll(".course-top a, .course-top button")].filter((el) => el.offsetWidth);
+      const boxes = top.map((el) => el.getBoundingClientRect());
+      return { text: link.textContent, hash: link.hash, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        clash: top.filter((el, i) => boxes[i].right > innerWidth + .5 || boxes[i].width < 40 || boxes.slice(i + 1).some((o) => boxes[i].left < o.right && boxes[i].right > o.left && boxes[i].top < o.bottom && boxes[i].bottom > o.top)).map((el) => el.textContent.trim()) };
+    });
+    assert(/^Continue \d\d →$/.test(resume.text) && resume.hash === "#/gpu-sm/6", "resume link " + JSON.stringify(resume));
+    assert(resume.overflow <= 0 && !resume.clash.length, "header with Continue: overflow " + resume.overflow + ", " + resume.clash.join(", "));
+    await page.evaluate(() => { localStorage.removeItem("hpc.lastLesson"); location.hash = "#/gpu-sm/3"; });
+    await page.waitForFunction(() => document.querySelector("#top-resume").hidden);
+    await page.evaluate(() => localStorage.removeItem("hpc.lastLesson")); // opening a lesson saved it again
     await open(page, "home");
     await page.waitForSelector("#home .home-scene svg text");
     const info = await page.evaluate(() => {
       const home = document.querySelector("#home");
       const svgEl = home.querySelector(".home-scene svg");
       const fonts = [...svgEl.querySelectorAll("text")].filter((t) => t.textContent.trim() && !t.closest("g[aria-hidden]")).map((t) => t.getBoundingClientRect().height);
-      const stars = [...home.querySelectorAll("a")].filter((a) => /\bStar\b/.test(a.textContent));
+      const stars = [...document.querySelectorAll("#home a, .course-top a")].filter((a) => /\bStar\b/.test(a.textContent));
+      const top = [...document.querySelectorAll(".course-top a, .course-top button")].filter((el) => el.offsetWidth);
+      const topBoxes = top.map((el) => el.getBoundingClientRect());
+      const stage = [...home.querySelectorAll(".home-stage-chip")].map((el) => el.getBoundingClientRect());
       const box = svgEl.getBoundingClientRect();
       const pills = [...svgEl.querySelectorAll(".sa-namepill")].map((g) => g.getBoundingClientRect());
       return {
         headline: home.querySelector(".home-hero h2")?.textContent, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         stars: stars.map((a) => [a.href, a.target, a.rel]), markers: svgEl.querySelectorAll(".sa-marker").length, pills: pills.length,
         clipped: pills.filter((r) => r.left < box.left - 1 || r.right > box.right + 1 || r.bottom > box.bottom + 1).length,
+        topClash: top.filter((el, i) => topBoxes[i].right > innerWidth + .5 || topBoxes.slice(i + 1).some((o) => topBoxes[i].left < o.right && topBoxes[i].right > o.left && topBoxes[i].top < o.bottom && topBoxes[i].bottom > o.top)).map((el) => el.textContent.trim()),
+        stage: stage.length, stageRow: stage.every((r) => Math.abs(r.top - stage[0].top) < 1), stageBottom: Math.max(...stage.map((r) => r.bottom)),
+        stageArt: home.querySelectorAll(".home-stage-chip .home-chip-art svg").length, stageCells: home.querySelectorAll(".home-stage-chip .home-work-grid span").length,
         minFont: Math.min(...fonts), cards: home.querySelectorAll(".home-ladder a, .home-asks a").length,
       };
     });
@@ -786,7 +810,11 @@ for (const width of [320, 390, 768, 881, 1024, 1440, 1920]) {
     assert(info.markers === 0 && info.pills >= 3 && info.clipped === 0, `hero labels: ${info.pills} pills, ${info.markers} markers, ${info.clipped} clipped`);
     assert(info.minFont >= 11, "hero label " + info.minFont.toFixed(1) + " px");
     assert(info.cards >= 12, "cards " + info.cards);
-    await page.locator("#home .home-actions a", { hasText: "Start lesson 01" }).click();
+    assert(!info.topClash.length, "header controls collide or overflow: " + info.topClash.join(", "));
+    // The three chips sit side by side at every width and are fully on the first screen.
+    assert(info.stage === 3 && info.stageRow && info.stageArt === 3 && info.stageCells === 192, "chip stage " + JSON.stringify([info.stage, info.stageRow, info.stageArt, info.stageCells]));
+    assert(info.stageBottom <= 900, "chip stage ends at " + Math.round(info.stageBottom) + " px, below the first screen");
+    await page.locator("#top-resume", { hasText: "Start" }).click();
     await page.waitForFunction(() => location.hash === "#/machine/1");
   }, { viewport: { width, height: 900 } });
 }

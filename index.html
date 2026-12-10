@@ -219,10 +219,17 @@ body { font-size: 15px; }
 .wordmark-icon { width: 32px; height: 32px; display: grid; place-items: center; }
 .wordmark-icon svg { width: 32px; height: 32px; }
 .wordmark-short { display: none; }
-@media (max-width: 1100px) { .wordmark-long { display: none; } .wordmark-short { display: inline; } }
+@media (max-width: 1200px) { .wordmark-long { display: none; } .wordmark-short { display: inline; } }
 .top-links { display: flex; align-items: center; gap: 14px; margin-right: auto; margin-left: clamp(18px,8vw,130px); }
-.top-links a { display: grid; place-items: center; min-height: 44px; color: var(--quiet); font-weight: 650; }
+.top-links a { display: grid; place-items: center; min-height: 44px; white-space: nowrap; color: var(--quiet); font-weight: 650; }
 .top-links a:hover { color: var(--green); text-decoration: underline; }
+.top-cta, .top-star { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 13px; border: 1.5px solid var(--ink); border-radius: 9px; box-shadow: 0 2px 0 var(--ink); font: 750 .84rem/1 ui-monospace, monospace; white-space: nowrap; color: var(--ink); background: var(--panel); }
+.top-cta { background: var(--accent); color: #fff; }
+.top-cta[hidden] { display: none; }
+.top-cta:hover, .top-star:hover { transform: translateY(1px); box-shadow: 0 1px 0 var(--ink); }
+.top-star svg { width: 16px; height: 16px; flex: none; color: #d99a1c; }
+.top-star i { font-style: normal; }
+@media (max-width: 1700px) { .top-star i { display: none; } }
 .skip-link { position: absolute; left: 12px; top: 12px; z-index: 4; background: var(--panel); padding: 10px; transform: translateY(-150%); }
 .skip-link:focus { transform: translateY(0); }
 .layout {
@@ -426,18 +433,16 @@ footer { margin-top: 17px; }
 /* Home page: course map, continue, paths. */
 /* Home: a landing page. The generic lesson head stays for screen readers only. */
 #home .lesson-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.home-hero { display: grid; justify-items: center; gap: 14px; margin: 4px 0 8px; padding: 34px 16px 0; text-align: center; }
-.home-kicker { margin: 0; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); font: 700 .76rem/1.4 ui-monospace, monospace; letter-spacing: .04em; color: var(--quiet); }
+.home-hero { display: grid; justify-items: center; gap: 10px; margin: 4px 0 14px; padding: 22px 16px 0; text-align: center; }
 .home-hero h2 { margin: 0; max-width: 20ch; font-size: clamp(2rem, 4.6vw, 3.4rem); line-height: 1.08; letter-spacing: -.045em; color: var(--ink); }
 .home-hero h2 em { font-style: normal; color: var(--accent); white-space: nowrap; }
-.home-hero > p:not(.home-kicker) { margin: 0; max-width: 58ch; font-size: 1.05rem; line-height: 1.55; color: var(--quiet); }
+.home-hero > p { margin: 0; max-width: 58ch; font-size: 1.05rem; line-height: 1.55; color: var(--quiet); }
 .home-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 4px; }
-.home-actions a, .home-browse { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 12px; font: inherit; font-weight: 700; text-decoration: none; border: 1.5px solid var(--ink); background: var(--panel); color: var(--ink); box-shadow: 0 3px 0 var(--ink); cursor: pointer; }
-.home-actions a:hover, .home-browse:hover { transform: translateY(1px); box-shadow: 0 2px 0 var(--ink); }
+.home-actions a { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 12px; font: inherit; font-weight: 700; text-decoration: none; border: 1.5px solid var(--ink); background: var(--panel); color: var(--ink); box-shadow: 0 3px 0 var(--ink); cursor: pointer; }
+.home-actions a:hover { transform: translateY(1px); box-shadow: 0 2px 0 var(--ink); }
 .home-actions a.primary { background: var(--accent); color: #fff; }
 .home-actions svg { width: 17px; height: 17px; flex: none; }
-.home-browse { display: none; }
-.home-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin: 0; padding: 0; list-style: none; font: 650 .8rem/1.4 ui-monospace, monospace; color: var(--quiet); }
+.home-stats { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: -4px 0 12px; padding: 0; list-style: none; font: 650 .8rem/1.4 ui-monospace, monospace; color: var(--quiet); }
 .home-stats strong { color: var(--ink); }
 .home-scene { --fade: linear-gradient(to bottom, transparent 0, #000 44px, #000 calc(100% - 36px), transparent 100%); width: 100%; max-width: 1180px; margin: 0 auto; padding: 44px 0 36px; --sides: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); -webkit-mask-image: var(--fade), var(--sides); mask-image: var(--fade), var(--sides); -webkit-mask-composite: source-in; mask-composite: intersect; } /* the floor grid spills past the drawing: keep it inside this box and fade its edges, so it never runs under the buttons above or the heading below */
 .home-scene .sa-canvas { padding: 0 !important; border: 0; background: none; box-shadow: none; min-height: 0; }
@@ -459,28 +464,30 @@ footer { margin-top: 17px; }
 .home-asks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .home-ask-tag { font: 750 .72rem/1.3 ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
 .home-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.home-chip { --chip: #302c30; display: grid; grid-template-rows: auto auto 1fr auto; min-width: 0; gap: 10px; padding: 0 16px 16px; border: 1.5px solid var(--ink); border-top: 6px solid var(--chip); border-radius: 16px; background: var(--panel); color: var(--ink); text-decoration: none; box-shadow: 0 4px 0 var(--ink); transition: transform .15s, box-shadow .15s; }
+.home-chip { --chip: #302c30; display: grid; grid-template-rows: auto 1fr auto; min-width: 0; gap: 10px; padding: 14px 16px 16px; border: 1.5px solid var(--ink); border-top: 6px solid var(--chip); border-radius: 16px; background: var(--panel); color: var(--ink); text-decoration: none; box-shadow: 0 4px 0 var(--ink); transition: transform .15s, box-shadow .15s; }
 .home-chip[data-chip="gpu"] { --chip: #c9523c; } .home-chip[data-chip="tpu"] { --chip: #2a4f6b; }
 .home-chip:hover, .home-chip:focus-visible { transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
-.home-chip-top { display: grid; grid-template-columns: minmax(0, 1fr) 112px; align-items: center; gap: 12px; padding-top: 12px; }
+.home-stage { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(6px, 2vw, 28px); max-width: 1080px; margin: 0 auto; padding: clamp(10px, 2vw, 26px) clamp(8px, 2vw, 28px); border: 1.5px solid var(--ink); border-radius: 18px; background: var(--panel); box-shadow: 0 4px 0 var(--ink); }
+.home-stage-chip { --chip: #302c30; display: grid; justify-items: center; align-content: start; gap: 8px; min-width: 0; color: var(--ink); text-decoration: none; border-radius: 12px; }
+.home-stage-chip[data-chip="gpu"] { --chip: #c9523c; } .home-stage-chip[data-chip="tpu"] { --chip: #2a4f6b; }
+.home-stage-chip .home-chip-art { width: 100%; max-width: 290px; }
+.home-stage-chip > strong { font-size: clamp(1.5rem, 4vw, 2.6rem); line-height: 1; letter-spacing: -.03em; color: var(--chip); }
+.home-stage-chip:hover > strong, .home-stage-chip:focus-visible > strong { text-decoration: underline; }
 .home-chip-art .sa-canvas { padding: 0 !important; border: 0; background: none; box-shadow: none; min-height: 0; }
 .home-chip-art .sa-scene-tools, .home-chip-art .scene-state, .home-chip-art .sa-legend, .home-chip-art .sa-callouts, .home-chip-art .sa-step-caption { display: none !important; }
 .home-chip-art svg { display: block; width: 100%; height: auto; max-height: none; }
 .home-chip-art .scene-floor { display: none; }
 .home-work { display: grid; gap: 6px; justify-items: center; }
-.home-work-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; width: 112px; height: 112px; padding: 4px; box-sizing: border-box; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--panel); }
+.home-work-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: clamp(2px, .4vw, 5px); width: clamp(84px, 24vw, 168px); aspect-ratio: 1; padding: clamp(4px, .7vw, 9px); box-sizing: border-box; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--panel); }
 .home-work-grid span { border-radius: 2px; background: color-mix(in srgb, var(--chip) 10%, var(--panel)); animation: home-cell 6s linear infinite; }
-.home-chip[data-chip="cpu"] .home-work-grid span { animation-duration: 12s; animation-name: home-cell-slow; }
-.home-work-cap { min-height: 2.6em; font: 700 .7rem/1.3 ui-monospace, monospace; color: var(--quiet); text-align: center; }
+.home-stage-chip[data-chip="cpu"] .home-work-grid span { animation-duration: 12s; animation-name: home-cell-slow; }
+.home-work-cap { font: 700 clamp(.7rem, 1.2vw, .9rem)/1.3 ui-monospace, monospace; color: var(--quiet); text-align: center; }
 @keyframes home-cell { 0% { background: #e8a13a; transform: scale(1.25); } 8% { background: var(--chip); transform: none; } 88% { background: color-mix(in srgb, var(--chip) 45%, var(--panel)); } 100% { background: color-mix(in srgb, var(--chip) 10%, var(--panel)); } }
 @keyframes home-cell-slow { 0% { background: #e8a13a; transform: scale(1.25); } 4% { background: var(--chip); transform: none; } 92% { background: color-mix(in srgb, var(--chip) 45%, var(--panel)); } 100% { background: color-mix(in srgb, var(--chip) 10%, var(--panel)); } }
-.home-big-title { margin: 30px 0 14px; text-align: center; }
-.home-big-title h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.1rem); letter-spacing: -.03em; color: var(--ink); }
-.home-big-title p, .home-note { margin: 6px auto 0; max-width: 62ch; color: var(--quiet); font-size: .95rem; line-height: 1.5; }
-.home-note { margin: 12px auto 0; font-size: .8rem; text-align: center; }
+.home-note { margin: 12px auto 0; max-width: 62ch; color: var(--quiet); font-size: .8rem; line-height: 1.5; text-align: center; }
 .home-chip-head { display: grid; gap: 4px; justify-items: start; }
 .home-chip-role { padding: 3px 10px; border-radius: 999px; background: var(--chip); color: #fff9ef; font: 750 .74rem/1.3 ui-monospace, monospace; letter-spacing: .04em; }
-.home-chip-head strong { font-size: 2rem; line-height: 1.05; letter-spacing: -.03em; }
+.home-chip-head strong { font-size: 1.5rem; line-height: 1.05; letter-spacing: -.03em; }
 .home-chip-line { color: var(--ink); font-size: .98rem; line-height: 1.4; font-weight: 600; }
 .home-chip dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; padding-top: 10px; border-top: 1px dashed var(--line); align-content: start; font-size: .86rem; line-height: 1.4; }
 .home-chip dt { font: 750 .72rem/1.6 ui-monospace, monospace; letter-spacing: .05em; text-transform: uppercase; color: var(--quiet); }
@@ -497,19 +504,22 @@ footer { margin-top: 17px; }
 .home-star .home-actions a { border-color: #fff9ef; box-shadow: 0 3px 0 #171517; }
 .home-star .home-actions a:not(.primary) { background: transparent; color: #fff9ef; }
 @media (max-width: 1280px) { .home-ladder { grid-template-columns: repeat(3, minmax(0, 1fr)); } .home-ladder li:nth-child(4)::before { display: none; } }
-@media (max-width: 980px) { .home-asks { grid-template-columns: repeat(2, minmax(0, 1fr)); } .home-chips { grid-template-columns: 1fr; } .home-chip-top { max-width: 460px; width: 100%; margin: 0 auto; } }
-@media (max-width: 880px) { .home-browse { display: inline-flex; } }
-@media (max-width: 680px) { .home-hero { padding: 18px 0 0; } .home-ladder, .home-asks, .home-chips { grid-template-columns: 1fr; } .home-ladder li::before { display: none; } .home-actions a, .home-browse { flex: 1 1 100%; justify-content: center; } }
-@media (prefers-reduced-motion: reduce) { .home-ladder a, .home-ask, .home-actions a, .home-chip { transition: none; transform: none !important; } .home-work-grid span { animation: none !important; background: color-mix(in srgb, var(--chip) 45%, var(--panel)); } }
+@media (max-width: 980px) { .home-asks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 680px) { .home-hero { padding: 18px 0 0; } .home-ladder, .home-asks, .home-chips { grid-template-columns: 1fr; } .home-hero > p { font-size: .95rem; } .home-ladder li::before { display: none; } .home-actions a { flex: 1 1 100%; justify-content: center; } }
+@media (prefers-reduced-motion: reduce) { .home-ladder a, .home-ask, .home-actions a, .home-chip, .top-cta, .top-star { transition: none; transform: none !important; } .home-work-grid span { animation: none !important; background: color-mix(in srgb, var(--chip) 45%, var(--panel)); } }
 /* Very narrow phones: the wordmark already links home, so drop the Home tab to fit Glossary next to Contents. */
 @media (max-width: 360px) { .top-links a[data-route="home"] { display: none; } }
+@media (max-width: 880px) { .top-star span { display: none; } .top-star { padding: 0 12px; } }
+@media (max-width: 360px) { .wordmark-short { display: none; } }
 </style>
-<link rel="stylesheet" href="assets/scenes.css?v=20261210a"><link rel="stylesheet" href="assets/notebook.css?v=20261210a"></head>
+<link rel="stylesheet" href="assets/scenes.css?v=20261210b"><link rel="stylesheet" href="assets/notebook.css?v=20261210b"></head>
 <body><div class="wrap">
 <a class="skip-link" id="skip-link" href="#main">Skip to lesson</a>
 <header class="course-top">
   <a class="wordmark" href="#/home" aria-label="High Performance Computing home"><span class="wordmark-icon" aria-hidden="true"><svg viewBox="2 2 60 60"><path d="M11.166666666666666 34.083333333333336l-3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M11.166666666666666 34.083333333333336l-3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M36.166666666666664 42.416666666666664l3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M36.166666666666664 42.416666666666664l3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.333333333333332 36.166666666666664l-3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.333333333333332 36.166666666666664l-3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M40.33333333333333 40.333333333333336l3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M40.33333333333333 40.333333333333336l3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 38.25l-3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 38.25l-3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M44.5 38.25l3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M44.5 38.25l3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M23.666666666666664 40.33333333333333l-3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M23.666666666666664 40.33333333333333l-3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M48.666666666666664 36.16666666666667l3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M48.666666666666664 36.16666666666667l3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M27.833333333333336 42.41666666666667l-3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M27.833333333333336 42.41666666666667l-3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M52.833333333333336 34.08333333333333l3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M52.833333333333336 34.08333333333333l3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 27L32 39.5L32 43.5L7 31Z" fill="#3b7a52" stroke="#2d2a3e" stroke-width="2.2" stroke-linejoin="round"/><path d="M32 39.5L57 27L57 31L32 43.5Z" fill="#2f6a46" stroke="#2d2a3e" stroke-width="2.2" stroke-linejoin="round"/><path d="M32 14.5L57 27L32 39.5L7 27Z" fill="#4f9a6a" stroke="#2d2a3e" stroke-width="2.2" stroke-linejoin="round"/><path d="M32 17L52 27L32 37L12 27Z" fill="#63b07d" stroke="#2d2a3e" stroke-width="2.2" stroke-linejoin="round"/><path d="M15 19L32 27.5L32 35.5L15 27Z" fill="#55537a" stroke="#2d2a3e" stroke-width="2.2" stroke-linejoin="round"/><path d="M32 27.5L49 19L49 27L32 35.5Z" fill="#47456b" stroke="#2d2a3e" stroke-width="2.2" stroke-linejoin="round"/><path d="M32 10.5L49 19L32 27.5L15 19Z" fill="#6e6c93" stroke="#2d2a3e" stroke-width="2.2" stroke-linejoin="round"/><path d="M21 18L28 14.5" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/></svg></span><span><span class="wordmark-long">High Performance <b>Computing</b></span><span class="wordmark-short">HPC</span></span></a>
   <nav class="top-links" aria-label="Site"><a href="#/home" data-route="home">Home</a><a href="#/machine/1" data-route="foundations">Systems</a><a href="#/ai-software-stack/1" data-route="ai-stack">AI Stack</a><a href="#/glossary" data-route="glossary">Glossary</a></nav>
+  <a class="top-cta" id="top-resume" href="#/machine/1" hidden>Start →</a>
+  <a class="top-star" id="top-star" href="https://github.com/vic4code/high-performance-computing" target="_blank" rel="noopener" aria-label="Star on GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z" fill="currentColor"/></svg><span>Star<i> on GitHub</i></span></a>
   <button type="button" id="find-lesson" aria-label="Find a lesson" aria-haspopup="dialog"><span>Find a lesson</span><kbd>/</kbd></button>
   <button class="course-toggle" id="course-toggle" aria-label="Course contents" aria-controls="course-nav" aria-expanded="false">Contents</button>
 </header>
@@ -588,29 +598,29 @@ footer { margin-top: 17px; }
 <nav class="footnav" id="lesson-navigation" aria-label="Previous and next chapter"><a id="prev-chapter"></a><a id="next-chapter"></a></nav>
 <footer>Hardware positions and timing are teaching illustrations. <a href="https://github.com/wheresryan22/anatomy">Anatomy toolkit</a><a href="https://byte-sized-algorithms.vercel.app/">Lesson inspiration: Algo Lab</a><a href="https://github.com/vic4code/high-performance-computing">Source repository</a></footer>
 </main></div></div>
-<script src="assets/lesson-meta.js?v=20261210a"></script>
-<script src="assets/lesson-traces.js?v=20261210a"></script>
-<script src="assets/scene-floor.js?v=20261210a"></script>
-<script src="assets/scenes.js?v=20261210a"></script>
-<script src="assets/lessons-gpu.js?v=20261210a"></script>
-<script src="assets/lessons-ai-stack.js?v=20261210a"></script>
-<script src="assets/lessons-cluster.js?v=20261210a"></script>
-<script src="assets/lessons-datacenter.js?v=20261210a"></script>
-<script src="assets/lessons-machine.js?v=20261210a"></script>
-<script src="assets/lessons-cpu.js?v=20261210a"></script>
-<script src="assets/lessons-os.js?v=20261210a"></script>
-<script src="assets/lessons-gpu-basics.js?v=20261210a"></script>
-<script src="assets/lessons-sm.js?v=20261210a"></script>
-<script src="assets/lessons-kvcache.js?v=20261210a"></script>
-<script src="assets/lessons-quant.js?v=20261210a"></script>
-<script src="assets/lessons-pipeline.js?v=20261210a"></script>
-<script src="assets/glossary.js?v=20261210a"></script>
-<script src="assets/lessons-diagnose.js?v=20261210a"></script>
-<script src="assets/lessons-industry.js?v=20261210a"></script>
-<script src="assets/lessons-serving.js?v=20261210a"></script>
-<script src="assets/lessons-runtimes.js?v=20261210a"></script>
-<script src="assets/lessons-local-ai.js?v=20261210a"></script>
-<script src="assets/lessons-tpu.js?v=20261210a"></script>
+<script src="assets/lesson-meta.js?v=20261210b"></script>
+<script src="assets/lesson-traces.js?v=20261210b"></script>
+<script src="assets/scene-floor.js?v=20261210b"></script>
+<script src="assets/scenes.js?v=20261210b"></script>
+<script src="assets/lessons-gpu.js?v=20261210b"></script>
+<script src="assets/lessons-ai-stack.js?v=20261210b"></script>
+<script src="assets/lessons-cluster.js?v=20261210b"></script>
+<script src="assets/lessons-datacenter.js?v=20261210b"></script>
+<script src="assets/lessons-machine.js?v=20261210b"></script>
+<script src="assets/lessons-cpu.js?v=20261210b"></script>
+<script src="assets/lessons-os.js?v=20261210b"></script>
+<script src="assets/lessons-gpu-basics.js?v=20261210b"></script>
+<script src="assets/lessons-sm.js?v=20261210b"></script>
+<script src="assets/lessons-kvcache.js?v=20261210b"></script>
+<script src="assets/lessons-quant.js?v=20261210b"></script>
+<script src="assets/lessons-pipeline.js?v=20261210b"></script>
+<script src="assets/glossary.js?v=20261210b"></script>
+<script src="assets/lessons-diagnose.js?v=20261210b"></script>
+<script src="assets/lessons-industry.js?v=20261210b"></script>
+<script src="assets/lessons-serving.js?v=20261210b"></script>
+<script src="assets/lessons-runtimes.js?v=20261210b"></script>
+<script src="assets/lessons-local-ai.js?v=20261210b"></script>
+<script src="assets/lessons-tpu.js?v=20261210b"></script>
 <script>const trace={"duration":1200,"core":[[0,20,"w1"],[110,200,"b"],[300,350,"b"],[470,500,"b"],[500,520,"w2"],[520,530,"tool"],[550,620,"tool"],[640,650,"w2"],[730,790,"b"],[900,905,"w1"],[1195,1200,"w2"]],"net":[[20,30,"net"],[476,490,"net"],[640,650,"net"],[889,900,"net"],[1182,1195,"net"]],"cloudWork":[[50,476,"cloud"],[670,889,"cloud"],[901,1182,"cloud"]],"diskWork":[[530,550,"tool"]],"control":{"terminal":[0,0],"cpu":[113.18529962702826,29.25374741246614],"ram":[219.4690565938718,56.72372973880621],"disk":[325.7528135607154,84.19371206514634],"network":[440.31842171978053,113.80421249483763],"cloud":[596.2932858399536,154.11730344128486]}};
 const $ = (id) => document.getElementById(id);
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -1732,6 +1742,7 @@ function routeChapter() {
   const changed = activeLesson !== lesson;
   if (changed) { stopGpu(); menu(false); scenes.setPaused(false); }
   activeLesson = lesson;
+  $("top-resume").hidden = lesson.id !== "home";
   document.querySelectorAll(".top-links a[data-route]").forEach((link) => {
     const selected = link.dataset.route === trackOf(lesson);
     if (selected) link.setAttribute("aria-current","page");
@@ -1850,8 +1861,7 @@ function homeChipArt(name, sprite) {
 function homeWorkGrid(name, caption) {
   const box = make("div", "home-work");
   const grid = make("div", "home-work-grid");
-  grid.setAttribute("role", "img");
-  grid.setAttribute("aria-label", name + ": " + caption);
+  grid.setAttribute("aria-hidden", "true"); // the visible caption under the grid says the same thing
   for (let i = 0; i < 64; i++) {
     const row = Math.floor(i / 8), col = i % 8;
     const cell = make("span");
@@ -1860,7 +1870,7 @@ function homeWorkGrid(name, caption) {
     cell.style.animationDelay = delay + "s";
     grid.append(cell);
   }
-  box.append(grid, make("span", "home-work-cap", caption));
+  box.append(grid);
   return box;
 }
 
@@ -1878,33 +1888,18 @@ function renderHome() {
   const hero = make("div", "home-hero");
   const headline = make("h2");
   headline.append("AI runs on ", make("em", null, "matrix math"), ".");
-  hero.append(make("p", "home-kicker", "Free · no sign-up · " + stepLessons.length + " interactive lessons"), headline,
-    make("p", null, "Every answer from a language model is mostly a long chain of matrix multiplications. A CPU, a GPU and a Google TPU each do that math in a different way. Watch all three, then follow one prompt from a CPU core to a 72-GPU rack."));
-  const actions = make("div", "home-actions");
-  const go = make("a", "primary", resume ? "Continue lesson " + lessonNumber(resume) + (lastStep ? " · step " + lastStep : "") + " →" : completed.size ? "Next: lesson " + lessonNumber(next) + " →" : "Start lesson 01 →");
+  hero.append(headline, make("p", null, "Every answer from a language model is mostly a long chain of matrix multiplications. Watch a CPU, a GPU and a Google TPU fill in the same result."));
+  // Start / Continue lives in the page header so the drawings own the first screen.
+  const go = $("top-resume");
+  go.textContent = resume ? "Continue " + lessonNumber(resume) + " →" : completed.size ? "Next: " + lessonNumber(next) + " →" : "Start →";
   go.href = resume ? last : lessonHash(next);
-  go.title = (resume ?? next).title;
-  actions.append(go, starLink("Star on GitHub"));
+  go.title = (resume ? "Continue lesson " + lessonNumber(resume) + (lastStep ? ", step " + lastStep : "") : "Lesson " + lessonNumber(next)) + ": " + (resume ?? next).title;
   const stats = make("ul", "home-stats");
-  for (const [value, label] of [[chapters.length, "chapters"], ["≈ " + Math.round(minutes / 60 * 10) / 10 + " h", "of guided steps"], ["NVIDIA · AMD · Google TPU", "side by side"], [completed.size + " / " + stepLessons.length, "completed"]]) {
+  for (const [value, label] of [[stepLessons.length, "interactive lessons"], ["≈ " + Math.round(minutes / 60 * 10) / 10 + " h", "of guided steps"], ["Free", "no sign-up"], [completed.size + " / " + stepLessons.length, "completed"]]) {
     const item = make("li");
     item.append(make("strong", null, String(value)), " " + label);
     stats.append(item);
   }
-  hero.append(actions, stats);
-
-  // The middle of the page presents the subject itself; the lesson catalog lives in the left rail.
-  const browse = make("button", "home-browse", "Browse all " + stepLessons.length + " lessons");
-  browse.type = "button";
-  browse.setAttribute("aria-controls", "course-nav");
-  browse.setAttribute("aria-expanded", String(courseNav.dataset.open === "true"));
-  // On phones the rail opens above the page: scroll up and move focus into it so keyboard users land in the list.
-  browse.addEventListener("click", () => {
-    menu(true);
-    window.scrollTo(0, 0);
-    (courseNav.querySelector(".course-group:not([open]) summary") ?? courseNav.querySelector("a"))?.focus({ preventScroll: true });
-  });
-  actions.append(browse);
 
   const ladderTitle = make("h2", "home-section-title", "Zoom out one level at a time");
   const ladder = make("ol", "home-ladder");
@@ -1920,24 +1915,28 @@ function renderHome() {
     ladder.append(item);
   }
 
-  const chipTitle = make("div", "home-big-title");
-  chipTitle.append(make("h2", null, "One job, three chips"), make("p", null, "The job: multiply two matrices. Each grid is the result being filled in, the way that chip organises the work."));
+  // The stage: the three chips and their result grids side by side at every width. The cards below carry the words.
+  const stage = make("div", "home-stage");
+  const chipTitle = make("h2", "home-section-title", "One job, three chips");
   const chips = make("div", "home-chips");
   for (const [name, role, line, rows, ids, sprite, work] of homeChips) {
-    const card = make("a", "home-chip");
     const members = byId(ids).filter(Boolean);
+    const figure = make("a", "home-stage-chip");
+    figure.href = lessonHash(members[0]);
+    figure.dataset.chip = name.toLowerCase();
+    figure.append(homeChipArt(name, sprite), homeWorkGrid(name, work), make("strong", null, name), make("span", "home-work-cap", work));
+    stage.append(figure);
+    const card = make("a", "home-chip");
     card.href = lessonHash(members[0]);
     card.dataset.chip = name.toLowerCase();
     const facts = make("dl");
     for (const [term, text] of rows) facts.append(make("dt", null, term), make("dd", null, text));
     const head = make("div", "home-chip-head");
     head.append(make("span", "home-chip-role", role), make("strong", null, name), make("span", "home-chip-line", line));
-    const art = make("div", "home-chip-top");
-    art.append(homeChipArt(name, sprite), homeWorkGrid(name, work));
-    card.append(art, head, facts, make("span", "home-ladder-go", "Lesson " + members.map(lessonNumber).join(" · ") + " →"));
+    card.append(head, facts, make("span", "home-ladder-go", "Lesson " + members.map(lessonNumber).join(" · ") + " →"));
     chips.append(card);
   }
-  const chipNote = make("p", "home-note", "The grids are illustrations of how each chip organises the work, not measurements. The course does not rank GPUs against TPUs by speed.");
+  const chipNote = make("p", "home-note", "Same job for all three: multiply two matrices. The grids are illustrations of how each chip organises the work, not measurements. The course does not rank GPUs against TPUs by speed.");
 
   const askTitle = make("h2", "home-section-title", "The whole course in " + chapters.length + " chapters");
   const asks = make("ol", "home-asks");
@@ -1968,7 +1967,7 @@ function renderHome() {
   star.append(make("strong", null, "Learning something? Help the next person find it."),
     make("span", null, "The course, its notes and nine hands-on labs are free on GitHub. A star is the easiest way to support it."), starActions);
 
-  root.append(hero, chipTitle, chips, chipNote, ladderTitle, homeHeroArt(), ladder, askTitle, asks, star);
+  root.append(hero, stage, chipNote, chipTitle, chips, ladderTitle, homeHeroArt(), ladder, askTitle, stats, asks, star);
 }
 
 window.addEventListener("hashchange",routeChapter);
@@ -2011,6 +2010,6 @@ routeChapter();
 window.__hpcBooted = true;
 
 </script>
-<script src="assets/glossary-ui.js?v=20261210a"></script>
+<script src="assets/glossary-ui.js?v=20261210b"></script>
 <script>document.documentElement.classList.remove("booting");if(!window.__hpcBooted)document.documentElement.classList.add("boot-failed");</script>
 </body></html>
