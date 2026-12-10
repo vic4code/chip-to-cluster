@@ -9,7 +9,7 @@ These notes collect the current ways to "turn an LLM into an online service". Th
 | Inference optimization techniques | [Inference optimization](https://vic4code.github.io/high-performance-computing/#/inference-optimization/1) | [§4](#4-eight-core-techniques-2026-edition) |
 | Quantization | [Quantization](https://vic4code.github.io/high-performance-computing/#/quantization/1) | [§4.7](#47-low-precision-fp8-nvfp4-mxfp4-and-4-bit-kv-cache) |
 
-> **Rules for numbers:** Versions and features come from official GitHub releases, official docs or official blogs (checked 2026-12-07). Numbers marked **[self-reported]** were measured by the project or vendor itself and have not been independently reproduced. Numbers marked **illustrative** are teaching estimates. This field changes every month, so check the release notes again before you quote anything.
+> **Rules for numbers:** Versions and features come from official GitHub releases, official docs or official blogs (checked 2026-12-07; vLLM and llama.cpp / Ollama versions rechecked 2026-12-10). Numbers marked **[self-reported]** were measured by the project or vendor itself and have not been independently reproduced. Numbers marked **illustrative** are teaching estimates. This field changes every month, so check the release notes again before you quote anything.
 
 Related notes: [NVIDIA vs AMD AI stack §6](NVIDIA-AMD-AI-Stack-Notes.md) (quantization format details), [Rust and high-performance languages](Rust-and-HPC-Languages.md), [AI hardware 2026 and DGX Spark](AI-Hardware-2026-DGX-Spark.md), [full knowledge map](HPC-Knowledge-Map-2026.md).
 
@@ -172,11 +172,11 @@ flowchart LR
 
 | Engine | Latest version (2026-12-07) | Second-half 2026 highlights | Best for |
 | --- | --- | --- | --- |
-| **vLLM** | 0.34.0 (2026-11-16) | Model Runner V2 becomes the only execution core (V1 removed); default block 64; Rust frontend experimental; NVFP4 KV; DFlash / DSpark; Wide-EP, Elastic EP; TPU moves to the `vllm-torchtpu` plugin; CUDA 13.0 only | Most models, most hardware, biggest community; the default first choice |
+| **vLLM** | 0.35.0 (2026-12-08); highlights from 0.34.0 (2026-11-16) | Model Runner V2 becomes the only execution core (V1 removed); default block 64; Rust frontend experimental; NVFP4 KV; DFlash / DSpark; Wide-EP, Elastic EP; TPU moves to the `vllm-torchtpu` plugin; CUDA 13.0 only | Most models, most hardware, biggest community; the default first choice |
 | **SGLang** | 1.0.0 (2026-12-04) | 1.0 is about API stability: old flags removed, and startup fails with a hint showing the new name; `sgl-model-gateway` deleted and replaced by the slimmer Rust `sgl-router`; HiCache three-tier KV; UnifiedRadixTree; Rust HTTP frontend experimental | Heavy prefix reuse (agents, RAG), large-scale MoE, structured output |
 | **TensorRT-LLM** | 1.3.0 (2026-11-20) | **TensorRT backend removed, only the PyTorch backend remains**, `trtllm-build` is gone; KV Cache Manager V2; NVFP4 KV; supports Anthropic `/v1/messages` | Maximum performance on NVIDIA hardware, teams using the full NVIDIA stack |
 | **TGI (Hugging Face)** | 3.3.7, repo archived | Officially in maintenance mode; recommends vLLM or SGLang, and llama.cpp or MLX for local use | Not recommended for new projects |
-| **llama.cpp / Ollama** | b13045 / 0.40.21 | Runs locally, at the edge, on Apple Silicon and on DGX Spark | Single user on a local machine, laptops, offline |
+| **llama.cpp / Ollama** | v1.1.1 / 0.40.21 | Runs locally, at the edge, on Apple Silicon and on DGX Spark | Single user on a local machine, laptops, offline |
 | **mistral.rs** | 0.9.5 | Pure Rust inference engine with OpenAI / Anthropic compatible APIs | Embedding inference in Rust |
 
 ### vLLM renames and removals to remember
