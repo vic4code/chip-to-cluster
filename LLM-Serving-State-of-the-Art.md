@@ -65,7 +65,7 @@ tokens/s upper bound ≈ memory bandwidth ÷ bytes read per token (≈ active pa
 
 **Illustrative**: DGX Spark has 273 GB/s of bandwidth.
 - 70B dense, 4-bit (about 35 GB) → upper bound about 7.8 tok/s.
-- GPT-OSS-120B is MoE and activates only about 5.1B parameters per token, about 2.7 GB at 4-bit → upper bound about 100 tok/s. NVIDIA's published measurement is 55.4 tok/s (llama.cpp) [self-reported]. That is below the bound because the KV also has to be read, the active experts change, and kernels have extra overhead.
+- GPT-OSS-120B is MoE and activates only about 5.1B parameters per token, about 2.7 GB in MXFP4 (4.25 bits per weight: 4-bit values plus one shared 8-bit scale per 32 values) → upper bound about 100 tok/s. NVIDIA's published measurement is 55.4 tok/s (llama.cpp) [self-reported]. That is below the bound because the KV also has to be read, the active experts change, and kernels have extra overhead.
 
 This is why **MoE + low precision** pays off so well on low-bandwidth machines.
 
