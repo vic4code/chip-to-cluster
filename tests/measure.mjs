@@ -103,4 +103,3 @@ export function measureLesson(id) {
   }
   return { min: Math.round(min * 100) / 100, minText, markers: markers.length, overlaps: [...overlaps, ...new Set(collisions)], spills: [...spills, ...clipped] };
 }
-

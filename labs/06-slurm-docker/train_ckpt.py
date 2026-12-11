@@ -5,6 +5,7 @@ Run by train.sbatch (srun starts one task per rank, so SIGUSR1 from Slurm reache
 Also works on one machine:
   torchrun --nproc-per-node=2 train_ckpt.py --steps 60 --ckpt /tmp/ckpt.pt
 """
+
 import argparse
 import os
 import signal
@@ -17,7 +18,9 @@ import torch.distributed as dist
 import torch.nn.functional as F
 from torch.nn.parallel import DistributedDataParallel as DDP
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "05-distributed"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "05-distributed")
+)
 from train_ddp_fsdp import TinyLM  # noqa: E402  (same toy model as lab 05)
 
 stop_requested = False
@@ -31,17 +34,31 @@ def on_usr1(signum, frame):
 
 def save(path, model, opt, step, data_states):
     tmp = path + ".tmp"
-    torch.save({"model": model.module.state_dict(), "opt": opt.state_dict(), "step": step,
-                "data": data_states}, tmp)   # data: each rank's sampler state, so no batch is replayed
-    os.replace(tmp, path)            # atomic rename: a crash mid-write never leaves a broken file
+    torch.save(
+        {
+            "model": model.module.state_dict(),
+            "opt": opt.state_dict(),
+            "step": step,
+            "data": data_states,
+        },
+        tmp,
+    )  # data: each rank's sampler state, so no batch is replayed
+    os.replace(tmp, path)  # atomic rename: a crash mid-write never leaves a broken file
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--steps", type=int, default=120)
-    ap.add_argument("--every", type=int, default=10, help="checkpoint interval in steps")
+    ap.add_argument(
+        "--every", type=int, default=10, help="checkpoint interval in steps"
+    )
     ap.add_argument("--ckpt", required=True)
-    ap.add_argument("--sleep", type=float, default=0.5, help="slow each step down so you can requeue mid-run")
+    ap.add_argument(
+        "--sleep",
+        type=float,
+        default=0.5,
+        help="slow each step down so you can requeue mid-run",
+    )
     args = ap.parse_args()
     signal.signal(signal.SIGUSR1, on_usr1)
 
@@ -66,7 +83,10 @@ def main():
         if len(state.get("data", [])) == world:
             g.set_state(state["data"][rank])
         elif rank == 0:
-            print(f"checkpoint was saved by a different number of ranks; data order restarts from the seed", flush=True)
+            print(
+                "checkpoint was saved by a different number of ranks; data order restarts from the seed",
+                flush=True,
+            )
         if rank == 0:
             print(f"resumed from step {start} ({args.ckpt})", flush=True)
 
@@ -84,21 +104,33 @@ def main():
         done = step + 1
         if rank == 0 and done % 10 == 0:
             host = os.environ.get("SLURMD_NODENAME", "local")
-            print(f"step {done:4d}  loss {loss.item():.3f}  ({world} ranks, rank 0 on {host})", flush=True)
+            print(
+                f"step {done:4d}  loss {loss.item():.3f}  ({world} ranks, rank 0 on {host})",
+                flush=True,
+            )
         flag = torch.tensor([1 if stop_requested else 0])
-        dist.all_reduce(flag)            # every rank agrees on stopping together
+        dist.all_reduce(flag)  # every rank agrees on stopping together
         if done % args.every == 0 or done == args.steps or flag.item():
             states = [None] * world
-            dist.all_gather_object(states, g.get_state())   # collect every rank's data position
+            dist.all_gather_object(
+                states, g.get_state()
+            )  # collect every rank's data position
             if rank == 0:
                 save(args.ckpt, model, opt, done, states)
             dist.barrier()
         if flag.item():
             stopped = True
             if rank == 0:
-                print(f"SIGUSR1: checkpoint saved at step {done}, requeueing the job", flush=True)
-                if "SLURM_JOB_ID" in os.environ:   # put ourselves back in the queue; resume later
-                    subprocess.run(["scontrol", "requeue", os.environ["SLURM_JOB_ID"]], check=False)
+                print(
+                    f"SIGUSR1: checkpoint saved at step {done}, requeueing the job",
+                    flush=True,
+                )
+                if (
+                    "SLURM_JOB_ID" in os.environ
+                ):  # put ourselves back in the queue; resume later
+                    subprocess.run(
+                        ["scontrol", "requeue", os.environ["SLURM_JOB_ID"]], check=False
+                    )
             break
     if rank == 0 and not stopped:
         print("training finished", flush=True)

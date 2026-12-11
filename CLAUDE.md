@@ -21,7 +21,9 @@
 - **No unverified claims:** Clearly label illustrative timings/sizes; link primary official documentation verified HTTP 200.
 
 ## Verification
+Every PR must pass `pre-commit run --all-files` (whitespace, YAML/JSON, isort, black, ruff, `node --check`) and `npm test`; CI runs both in `.github/workflows/checks.yml`. Paste the results in the PR and do not merge on a red check.
 ```sh
+pre-commit install && pre-commit run --all-files                  # isort, black, ruff, JS syntax and file hygiene
 npm test                                                         # runs course.e2e.mjs + scene-floor.e2e.mjs locally
 node tests/course.e2e.mjs https://vic4code.github.io/high-performance-computing/       # verify live site
 node tests/scene-floor.e2e.mjs https://vic4code.github.io/high-performance-computing/  # verify live floor contacts

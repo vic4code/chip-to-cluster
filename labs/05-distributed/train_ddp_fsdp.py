@@ -10,6 +10,7 @@ CPU (gloo) on a laptop, or NCCL/RCCL on GPUs. What to compare between the two ru
     FSDP (ZeRO-3 style) keeps only 1/N of each and all-gathers weights layer by layer.
   * loss: both must go down the same way - sharding changes memory, not the math.
 """
+
 import argparse
 import os
 import time
@@ -30,7 +31,9 @@ class Block(nn.Module):
 
     def forward(self, x):
         h = self.ln1(x)
-        mask = torch.triu(torch.ones(x.size(1), x.size(1), dtype=torch.bool, device=x.device), 1)
+        mask = torch.triu(
+            torch.ones(x.size(1), x.size(1), dtype=torch.bool, device=x.device), 1
+        )
         x = x + self.attn(h, h, h, attn_mask=mask, need_weights=False)[0]
         return x + self.mlp(self.ln2(x))
 
@@ -60,27 +63,45 @@ def main():
     ap.add_argument("--strategy", choices=["ddp", "fsdp"], default="ddp")
     ap.add_argument("--steps", type=int, default=30)
     ap.add_argument("--batch", type=int, default=8, help="sequences per rank")
-    ap.add_argument("--bucket-mb", type=float, default=25, help="DDP gradient bucket size (PyTorch default 25)")
+    ap.add_argument(
+        "--bucket-mb",
+        type=float,
+        default=25,
+        help="DDP gradient bucket size (PyTorch default 25)",
+    )
     ap.add_argument("--profile", action="store_true")
     args = ap.parse_args()
 
     use_gpu = torch.cuda.is_available()
     dist.init_process_group("nccl" if use_gpu else "gloo")
     rank, world = dist.get_rank(), dist.get_world_size()
-    device = torch.device("cuda", int(os.environ.get("LOCAL_RANK", 0))) if use_gpu else torch.device("cpu")
+    device = (
+        torch.device("cuda", int(os.environ.get("LOCAL_RANK", 0)))
+        if use_gpu
+        else torch.device("cpu")
+    )
     if use_gpu:
         torch.cuda.set_device(device)
-    torch.manual_seed(0)                         # same initial weights on every rank
+    torch.manual_seed(0)  # same initial weights on every rank
 
     model = TinyLM().to(device)
     if args.strategy == "ddp":
-        model = DDP(model, device_ids=[device.index] if use_gpu else None, bucket_cap_mb=args.bucket_mb)
+        model = DDP(
+            model,
+            device_ids=[device.index] if use_gpu else None,
+            bucket_cap_mb=args.bucket_mb,
+        )
     else:
         from torch.distributed.device_mesh import init_device_mesh
-        from torch.distributed.fsdp import fully_shard   # FSDP2, PyTorch 2.6+
-        mesh = init_device_mesh(device.type, (world,))    # explicit mesh: never guesses the device
+        from torch.distributed.fsdp import fully_shard  # FSDP2, PyTorch 2.6+
+
+        mesh = init_device_mesh(
+            device.type, (world,)
+        )  # explicit mesh: never guesses the device
         for block in model.blocks:
-            fully_shard(block, mesh=mesh)         # shard each block, all-gather it just in time
+            fully_shard(
+                block, mesh=mesh
+            )  # shard each block, all-gather it just in time
         fully_shard(model, mesh=mesh)
     opt = torch.optim.AdamW(model.parameters(), lr=3e-3)
 
@@ -99,24 +120,32 @@ def main():
         x, y = batch()
         loss = F.cross_entropy(model(x).flatten(0, 1), y.flatten())
         opt.zero_grad(set_to_none=True)
-        loss.backward()                           # DDP: bucketed all-reduce; FSDP: reduce-scatter
+        loss.backward()  # DDP: bucketed all-reduce; FSDP: reduce-scatter
         opt.step()
         return loss
 
     prof = None
     if args.profile:
         from torch.profiler import ProfilerActivity, profile, schedule
+
         acts = [ProfilerActivity.CPU] + ([ProfilerActivity.CUDA] if use_gpu else [])
+
         def on_ready(p):
             # Called once the "active" steps are recorded; without it the scheduled trace is dropped.
             out = f"trace_{args.strategy}_rank{rank}.json"
             p.export_chrome_trace(out)
             if rank == 0:
                 print(f"wrote {out} - open it at https://ui.perfetto.dev")
-                print(p.key_averages().table(sort_by="self_cpu_time_total", row_limit=12))
+                print(
+                    p.key_averages().table(sort_by="self_cpu_time_total", row_limit=12)
+                )
 
-        prof = profile(activities=acts, schedule=schedule(wait=2, warmup=2, active=3, repeat=1),
-                       on_trace_ready=on_ready, record_shapes=True)
+        prof = profile(
+            activities=acts,
+            schedule=schedule(wait=2, warmup=2, active=3, repeat=1),
+            on_trace_ready=on_ready,
+            record_shapes=True,
+        )
         prof.start()
 
     t0 = time.perf_counter()
@@ -129,13 +158,20 @@ def main():
     elapsed = time.perf_counter() - t0
 
     params = sum(local_numel(p) for p in model.parameters())
-    adam = sum(local_numel(v) for st in opt.state.values() for v in st.values() if torch.is_tensor(v) and v.dim() > 0)
-    state_mb = (params * 2 + adam) * 4 / 2 ** 20  # fp32 weights + grads + Adam m, v
+    adam = sum(
+        local_numel(v)
+        for st in opt.state.values()
+        for v in st.values()
+        if torch.is_tensor(v) and v.dim() > 0
+    )
+    state_mb = (params * 2 + adam) * 4 / 2**20  # fp32 weights + grads + Adam m, v
     total = torch.tensor([state_mb], device=device)
     dist.all_reduce(total)
     if rank == 0:
-        print(f"{args.strategy.upper()} · {world} ranks · model state per rank {state_mb:.1f} MB "
-              f"(sum over ranks {total.item():.1f} MB) · {elapsed / args.steps * 1e3:.0f} ms/step")
+        print(
+            f"{args.strategy.upper()} · {world} ranks · model state per rank {state_mb:.1f} MB "
+            f"(sum over ranks {total.item():.1f} MB) · {elapsed / args.steps * 1e3:.0f} ms/step"
+        )
     if prof:
         prof.stop()
     dist.destroy_process_group()

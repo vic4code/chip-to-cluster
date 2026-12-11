@@ -3,7 +3,7 @@
 (() => {
   const ns = "http://www.w3.org/2000/svg";
   const floors = new WeakMap();
-  
+
   function element(name, attributes) {
     const node = document.createElementNS(ns, name);
     for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
