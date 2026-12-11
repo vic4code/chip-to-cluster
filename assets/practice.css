@@ -72,6 +72,7 @@
 
 .pr-feedback { margin: 0 0 12px; padding: 10px 14px; border-radius: 13px; border: 1px solid var(--line); background: var(--panel); max-width: 900px; line-height: 1.45; }
 .pr-feedback[hidden] { display: none; }
+.pr-feedback[data-empty] { margin: 0; padding: 0; border: 0; min-height: 0; }
 .pr-feedback[data-result="right"] { border-color: #9cc27a; background: #f1f7e8; }
 .pr-feedback[data-result="wrong"] { border-color: #e2b3a7; background: #fbefeb; }
 .pr-feedback p { margin: 4px 0 0; }

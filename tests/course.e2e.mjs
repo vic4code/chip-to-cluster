@@ -405,6 +405,8 @@ await check("Practice catalog: 28 cards, counter, type filters, valid lesson lin
   // Every "Review the lesson" target is a real lesson step.
   const bad = await page.evaluate(() => window.HPCPractice.items().filter((x) => !document.getElementById(x.lesson) || !(x.step >= 1 && x.step <= (window.SystemsAnatomyScenes.lessons[x.lesson]?.steps?.length ?? 0))).map((x) => x.id));
   assert(bad.length === 0, "bad lesson links " + bad);
+  // The launch kernel<<<8, 256>>> is on gpu-cores step 3 ("Launch"), not the chip map.
+  assert(await page.evaluate(() => window.HPCPractice.items().find((x) => x.id === "idle-sms").step) === 3, "idle-sms links to the Launch step");
   assert(await page.locator("#lesson-navigation").isHidden(), "lesson footer hidden on practice");
   let text = await page.evaluate(() => document.body.innerText);
   for (const id of await page.evaluate(() => window.HPCPractice.items().map((x) => x.id))) {
@@ -416,6 +418,25 @@ await check("Practice catalog: 28 cards, counter, type filters, valid lesson lin
   assert(!/[぀-ヿ㐀-鿿가-힯]/.test(text), "non-English characters found");
   await open(page, "machine/1");
   assert(await page.locator("#practice").isHidden() && await page.locator("#machine").isVisible(), "leaving practice shows the lesson");
+});
+
+await check("Practice: back/forward, unknown id, bad saved progress, focus on the title", async (page) => {
+  await open(page, "practice");
+  await page.evaluate(() => localStorage.setItem("hpc.practice", "{not json"));
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector("#practice .pr-counter"));
+  assert((await page.textContent("#practice .pr-counter")).trim() === `0 of ${PRACTICE_TOTAL} done`, "corrupt progress reads as none");
+  await page.locator("#practice .pr-card-link").first().click();
+  await page.waitForFunction(() => /^#\/practice\/./.test(location.hash));
+  assert(await page.evaluate(() => document.activeElement?.matches("#practice h1")), "focus moves to the item title");
+  await page.goBack();
+  await page.waitForFunction(() => location.hash === "#/practice");
+  assert(await page.locator("#practice .pr-card").count() === PRACTICE_TOTAL, "back returns to the catalog");
+  await page.goForward();
+  await page.waitForFunction(() => /^#\/practice\/./.test(location.hash));
+  assert(await page.locator("#practice .pr-prompt").isVisible(), "forward reopens the item");
+  await open(page, "practice/no-such-item");
+  assert(await page.evaluate(() => location.hash) === "#/practice" && await page.locator("#practice .pr-card").count() === PRACTICE_TOTAL, "unknown id falls back to the catalog");
 });
 
 await check("Practice: solving a fix and a math item marks Solved, counts, and survives a reload", async (page) => {
@@ -433,9 +454,16 @@ await check("Practice: solving a fix and a math item marks Solved, counts, and s
   await page.locator("#practice .pr-check").click();
   assert(await page.$eval("#practice .pr-feedback", (f) => f.dataset.result) === "wrong", "far-off number rejected");
   assert((await page.textContent("#practice .pr-feedback")).includes("131,072"), "formula shown after answering");
-  await page.fill("#practice .pr-math input", "250,000"); // within a factor of 2
+  await page.fill("#practice .pr-math input", "65,536"); // forgot K and V: close, but not solved
   await page.locator("#practice .pr-check").click();
-  assert(await page.$eval("#practice .pr-feedback", (f) => f.dataset.result) === "right", "factor-of-2 answer accepted");
+  assert(await page.$eval("#practice .pr-feedback", (f) => f.dataset.result) === "wrong", "half answer (missing K and V) not accepted");
+  assert((await page.textContent("#practice .pr-counter")).startsWith("1 of"), "close answer does not count");
+  await page.fill("#practice .pr-math input", "abc");
+  await page.locator("#practice .pr-check").click();
+  assert((await page.textContent("#practice .pr-feedback")).includes("Enter a number"), "text input asks for a number");
+  await page.fill("#practice .pr-math input", "130,000"); // within 15%
+  await page.locator("#practice .pr-check").click();
+  assert(await page.$eval("#practice .pr-feedback", (f) => f.dataset.result) === "right", "answer within 15% accepted");
   assert((await page.textContent("#practice .pr-counter")).trim() === `2 of ${PRACTICE_TOTAL} done`, "counter after math");
   await open(page, "practice/decode-wait");
   await page.locator('#practice [data-part="hbm"]').click();

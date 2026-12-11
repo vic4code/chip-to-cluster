@@ -139,7 +139,7 @@
       parts: [
         ["ram", "RAM", "DDR5 · 2 channels", [0, 0], "RAM holds the weights; the pipe they squeeze through to reach the GPU comes next."],
         ["cpu", "CPU", "16 cores", [1, 0], "The CPU hands the copy to PCIe; it is not the pipe the bytes squeeze through."],
-        ["pcie", "PCIe 5.0 x16", "64 GB/s each way", [2, 0], true],
+        ["pcie", "PCIe 5.0 x16", "64 GB/s each way (x16 assumed)", [2, 0], true],
         ["gddr", "GDDR7", "896 GB/s", [3, 0], "GDDR7 is about 14× wider than PCIe; that is why the weights stay there."],
         ["cores", "GPU cores", "do the math", [4, 0], "The cores wait for bytes; they are not the pipe."],
       ],
@@ -167,7 +167,7 @@
     // lessons-gpu-basics.js: H100 132 SMs (31), 8 GPCs, 128 lanes, 50 MB L2 (103, 105), kernel<<<8, 256>>> (121),
     // busy = round(8 ÷ 132 × 100) = 6 % and "launch far more blocks than SMs" (123-125), warp 32 threads (229).
     {
-      id: "idle-sms", lesson: "gpu-cores", step: 2, level: "Beginner", minutes: 2,
+      id: "idle-sms", lesson: "gpu-cores", step: 3, level: "Beginner", minutes: 2,
       title: "Most of the GPU is idle",
       prompt: "A kernel launched as kernel<<<8, 256>>> on an H100 keeps most of the chip idle. Click the thing to change.",
       parts: [
@@ -259,7 +259,7 @@
     ["stack", 0, "torch.matmul returned. Now what?"],
     ["memory-precision", 0, "More bandwidth, same 8 GB"],
     ["ai-software-stack", 1, "Why fused operator engines?"],
-    ["kv-cache", 1, "Raise concurrency on the same GPU"],
+    ["os-basics", 0, "The SSD is busy. What does the CPU do?"],
     ["serving-engines", 0, "How many tokens can be reused?"],
     ["bottlenecks", 1, "All-reduce grows with nodes"],
     ["datacenter", 0, "Memory in one NVLink domain"],
@@ -421,7 +421,7 @@
     const feedback = el("div", "pr-feedback");
     feedback.setAttribute("role", "status");
     feedback.setAttribute("aria-live", "polite");
-    feedback.hidden = true;
+    feedback.dataset.empty = ""; // stays in the page (empty) so screen readers hear the first result
 
     const work = el("div", "pr-work");
     const solved = () => {
@@ -430,7 +430,7 @@
       if (!facts.querySelector(".pr-solved")) facts.append(" ", el("span", "pr-solved", "Solved ✓"));
     };
     const show = (right, lines) => {
-      feedback.hidden = false;
+      delete feedback.dataset.empty;
       feedback.dataset.result = right;
       feedback.replaceChildren(...lines);
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches) feedback.animate?.([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "ease-out" });
@@ -449,11 +449,12 @@
     next.setAttribute("aria-label", "Next item: " + following.title);
     actions.append(review, next);
 
+    h1.tabIndex = -1;
     host.replaceChildren(crumb, head, prompt, work, feedback, actions);
     document.title = item.title + " · Practice | High Performance Computing";
   }
 
-  function verdict(text, right) { return el("strong", "pr-verdict", text); }
+  function verdict(text) { return el("strong", "pr-verdict", text); }
 
   function renderChoices(item, work, show, solved) {
     const list = el("div", "pr-options");
@@ -554,23 +555,26 @@
     const submit = el("button", "pr-check", "Check");
     submit.type = "submit";
     row.append(input, unit, submit);
-    form.append(label, row, el("p", "pr-tolerance", "Within a factor of 2 counts."));
+    form.append(label, row, el("p", "pr-tolerance", "Within 15% counts; rounding is fine."));
     form.addEventListener("submit", (event) => {
       event.preventDefault();
-      const value = Number(input.value.replace(/[,\s%]/g, "").replace(/[^\d.eE+-]/g, ""));
-      if (!input.value.trim() || !Number.isFinite(value)) {
-        show("wrong", [verdict("Enter a number."), el("p", "pr-why", "Type a plain number in " + item.unit + ", for example 12.5.")]);
+      const cleaned = input.value.replace(/[,\s%]/g, "");
+      const value = Number(cleaned);
+      if (!cleaned || !/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(cleaned) || !Number.isFinite(value) || value <= 0) {
+        show("wrong", [verdict("Enter a number."), el("p", "pr-why", "Type a plain number above 0 in " + item.unit + ", for example 12.5.")]);
         return;
       }
       const ratio = value / item.answer;
-      const close = ratio >= 0.9 && ratio <= 1.1;
-      const ok = ratio >= 0.5 && ratio <= 2;
-      const formula = el("p", "pr-formula", item.formula);
+      const ok = ratio >= 0.85 && ratio <= 1.15;
+      const near = ratio >= 0.5 && ratio <= 2;
       if (ok) {
-        show("right", [verdict(close ? "Correct." : "Close enough: within a factor of 2."), formula]);
+        show("right", [verdict("Correct."), el("p", "pr-formula", item.formula)]);
         solved();
+      } else if (near) {
+        // Close but not right: a common slip (one factor missing) lands here, so give a hint, not the formula.
+        show("wrong", [verdict(ratio > 1 ? "Close, but too high." : "Close, but too low."), el("p", "pr-why", "Check each factor once more, then try again.")]);
       } else {
-        show("wrong", [verdict(ratio > 2 ? "Too high, by more than 2×." : "Too low, by more than 2×."), formula]);
+        show("wrong", [verdict(ratio > 1 ? "Too high, by more than 2×." : "Too low, by more than 2×."), el("p", "pr-formula", item.formula)]);
       }
     });
     work.append(form);
@@ -586,6 +590,9 @@
       else renderCatalog();
       host.hidden = false;
       document.documentElement.classList.add("is-practice");
+      // Move focus to the new page title so keyboard and screen-reader users start at the top.
+      const title = host.querySelector("h1");
+      if (title) { title.tabIndex = -1; title.focus({ preventScroll: true }); }
     },
     hide() {
       if (section) section.hidden = true;
