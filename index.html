@@ -512,7 +512,7 @@ footer { margin-top: 17px; }
 @media (max-width: 880px) { .top-star span { display: none; } .top-star { padding: 0 12px; } }
 @media (max-width: 360px) { .wordmark-short { display: none; } }
 </style>
-<link rel="stylesheet" href="assets/scenes.css?v=20261210b"><link rel="stylesheet" href="assets/notebook.css?v=20261210b"></head>
+<link rel="stylesheet" href="assets/scenes.css?v=20261212a"><link rel="stylesheet" href="assets/notebook.css?v=20261212a"></head>
 <body><div class="wrap">
 <a class="skip-link" id="skip-link" href="#main">Skip to lesson</a>
 <header class="course-top">
@@ -598,29 +598,29 @@ footer { margin-top: 17px; }
 <nav class="footnav" id="lesson-navigation" aria-label="Previous and next chapter"><a id="prev-chapter"></a><a id="next-chapter"></a></nav>
 <footer>Hardware positions and timing are teaching illustrations. <a href="https://github.com/wheresryan22/anatomy">Anatomy toolkit</a><a href="https://byte-sized-algorithms.vercel.app/">Lesson inspiration: Algo Lab</a><a href="https://github.com/vic4code/high-performance-computing">Source repository</a></footer>
 </main></div></div>
-<script src="assets/lesson-meta.js?v=20261210b"></script>
-<script src="assets/lesson-traces.js?v=20261210b"></script>
-<script src="assets/scene-floor.js?v=20261210b"></script>
-<script src="assets/scenes.js?v=20261210b"></script>
-<script src="assets/lessons-gpu.js?v=20261210b"></script>
-<script src="assets/lessons-ai-stack.js?v=20261210b"></script>
-<script src="assets/lessons-cluster.js?v=20261210b"></script>
-<script src="assets/lessons-datacenter.js?v=20261210b"></script>
-<script src="assets/lessons-machine.js?v=20261210b"></script>
-<script src="assets/lessons-cpu.js?v=20261210b"></script>
-<script src="assets/lessons-os.js?v=20261210b"></script>
-<script src="assets/lessons-gpu-basics.js?v=20261210b"></script>
-<script src="assets/lessons-sm.js?v=20261210b"></script>
-<script src="assets/lessons-kvcache.js?v=20261210b"></script>
-<script src="assets/lessons-quant.js?v=20261210b"></script>
-<script src="assets/lessons-pipeline.js?v=20261210b"></script>
-<script src="assets/glossary.js?v=20261210b"></script>
-<script src="assets/lessons-diagnose.js?v=20261210b"></script>
-<script src="assets/lessons-industry.js?v=20261210b"></script>
-<script src="assets/lessons-serving.js?v=20261210b"></script>
-<script src="assets/lessons-runtimes.js?v=20261210b"></script>
-<script src="assets/lessons-local-ai.js?v=20261210b"></script>
-<script src="assets/lessons-tpu.js?v=20261210b"></script>
+<script src="assets/lesson-meta.js?v=20261212a"></script>
+<script src="assets/lesson-traces.js?v=20261212a"></script>
+<script src="assets/scene-floor.js?v=20261212a"></script>
+<script src="assets/scenes.js?v=20261212a"></script>
+<script src="assets/lessons-gpu.js?v=20261212a"></script>
+<script src="assets/lessons-ai-stack.js?v=20261212a"></script>
+<script src="assets/lessons-cluster.js?v=20261212a"></script>
+<script src="assets/lessons-datacenter.js?v=20261212a"></script>
+<script src="assets/lessons-machine.js?v=20261212a"></script>
+<script src="assets/lessons-cpu.js?v=20261212a"></script>
+<script src="assets/lessons-os.js?v=20261212a"></script>
+<script src="assets/lessons-gpu-basics.js?v=20261212a"></script>
+<script src="assets/lessons-sm.js?v=20261212a"></script>
+<script src="assets/lessons-kvcache.js?v=20261212a"></script>
+<script src="assets/lessons-quant.js?v=20261212a"></script>
+<script src="assets/lessons-pipeline.js?v=20261212a"></script>
+<script src="assets/glossary.js?v=20261212a"></script>
+<script src="assets/lessons-diagnose.js?v=20261212a"></script>
+<script src="assets/lessons-industry.js?v=20261212a"></script>
+<script src="assets/lessons-serving.js?v=20261212a"></script>
+<script src="assets/lessons-runtimes.js?v=20261212a"></script>
+<script src="assets/lessons-local-ai.js?v=20261212a"></script>
+<script src="assets/lessons-tpu.js?v=20261212a"></script>
 <script>const trace={"duration":1200,"core":[[0,20,"w1"],[110,200,"b"],[300,350,"b"],[470,500,"b"],[500,520,"w2"],[520,530,"tool"],[550,620,"tool"],[640,650,"w2"],[730,790,"b"],[900,905,"w1"],[1195,1200,"w2"]],"net":[[20,30,"net"],[476,490,"net"],[640,650,"net"],[889,900,"net"],[1182,1195,"net"]],"cloudWork":[[50,476,"cloud"],[670,889,"cloud"],[901,1182,"cloud"]],"diskWork":[[530,550,"tool"]],"control":{"terminal":[0,0],"cpu":[113.18529962702826,29.25374741246614],"ram":[219.4690565938718,56.72372973880621],"disk":[325.7528135607154,84.19371206514634],"network":[440.31842171978053,113.80421249483763],"cloud":[596.2932858399536,154.11730344128486]}};
 const $ = (id) => document.getElementById(id);
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -1238,16 +1238,58 @@ function readState(lesson) {
   return [...$(lesson.id).querySelectorAll(".state-rows > div")].map((row) => [row.querySelector("dt").textContent, row.querySelector("dd").textContent]);
 }
 
+// Roll a metric value from its old text to the new one. Values like "12 GB" or "$1,024" tween every
+// number inside them when the words around the numbers stay the same; anything else swaps with a short fade.
+const numberPattern = /-?\d[\d,]*(?:\.\d+)?/g;
+function rollNumber(dd, from, to) {
+  cancelAnimationFrame(dd.rollFrame);
+  if (from === to) { dd.textContent = to; return; }
+  const shape = (text) => text.replace(numberPattern, "#");
+  const a = from.match(numberPattern), b = to.match(numberPattern);
+  if (motion.matches) { dd.textContent = to; return; }
+  if (!a || !b || a.length !== b.length || shape(from) !== shape(to)) {
+    dd.textContent = to;
+    dd.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "cubic-bezier(.2,.7,.2,1)" });
+    return;
+  }
+  const parse = (s) => Number(s.replace(/,/g, ""));
+  const pieces = to.split(numberPattern);
+  const start = performance.now(), length = 360;
+  const frame = (now) => {
+    const t = Math.min(1, (now - start) / length), k = 1 - Math.pow(1 - t, 3);
+    if (t >= 1) { dd.textContent = to; return; }
+    dd.textContent = pieces.reduce((out, piece, i) => {
+      if (i === 0) return piece;
+      const target = b[i - 1], places = (target.split(".")[1] ?? "").length;
+      const value = parse(a[i - 1]) + (parse(target) - parse(a[i - 1])) * k;
+      const text = target.includes(",") ? value.toLocaleString("en-US", { minimumFractionDigits: places, maximumFractionDigits: places }) : value.toFixed(places);
+      return out + text + piece;
+    }, "");
+    dd.rollFrame = requestAnimationFrame(frame);
+  };
+  dd.rollFrame = requestAnimationFrame(frame);
+}
+
 function syncCoach(lesson, index) {
   if (!lesson.metrics) return;
   const meta = lesson.meta;
   const pairs = readState(lesson);
   const shown = meta.metrics ? meta.metrics.map((label) => pairs.find(([name]) => name === label)).filter(Boolean) : pairs.slice(0, 4);
+  // Keep the cards that stay and roll their numbers to the new value instead of swapping text.
+  const oldCards = new Map([...lesson.metrics.children].map((card) => [card.querySelector("dt").textContent, card]));
   lesson.metrics.replaceChildren(...shown.map(([label, value]) => {
-    const card = make("div", "metric");
-    const dd = make("dd", null, value);
+    const card = oldCards.get(label);
+    if (!card) {
+      const fresh = make("div", "metric");
+      const dd = make("dd", null, value);
+      dd.title = value;
+      fresh.append(make("dt", null, label), dd);
+      return fresh;
+    }
+    const dd = card.querySelector("dd");
+    const from = dd.title;
     dd.title = value;
-    card.append(make("dt", null, label), dd);
+    rollNumber(dd, from, value);
     return card;
   }));
   lesson.metrics.hidden = !shown.length;
@@ -1672,8 +1714,11 @@ function syncStep(lesson) {
   // On phones, keep the diagram on screen after a step change from a control below it.
   if (lesson.lastStage !== undefined && lesson.lastStage !== index && lesson === activeLesson) revealScene(lesson);
   if (lesson.lastStage !== index) {
+    const dir = lesson.lastStage === undefined || index > lesson.lastStage ? 1 : -1; // text slides in from the side you are heading to
     lesson.lastStage = index;
-    if (!motion.matches) lesson.panel.animate([{opacity:.65},{opacity:1}],{duration:230,easing:"ease-out"});
+    // Fade the step text in place; the buttons and toggles stay put so the eye can rest on them.
+    if (!motion.matches) [...lesson.panel.querySelectorAll(":scope > :not(.controls, .sa-toggles, .step-switch, .key-hints, .steps, [hidden])")].slice(0, 6).forEach((box, i) =>
+      box.animate([{opacity:0,transform:`translateX(${dir*16}px)`},{opacity:1,transform:"none"}],{duration:300,delay:i*30,easing:"cubic-bezier(.2,.7,.2,1)",fill:"backwards"}));
   }
   if (lesson === activeLesson) requestAnimationFrame(() => phoneLabels(lesson.scene));
   if (lesson.state) {
@@ -2010,6 +2055,6 @@ routeChapter();
 window.__hpcBooted = true;
 
 </script>
-<script src="assets/glossary-ui.js?v=20261210b"></script>
+<script src="assets/glossary-ui.js?v=20261212a"></script>
 <script>document.documentElement.classList.remove("booting");if(!window.__hpcBooted)document.documentElement.classList.add("boot-failed");</script>
 </body></html>

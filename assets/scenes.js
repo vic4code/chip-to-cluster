@@ -1499,8 +1499,13 @@
       const highlight = animate && !motion.matches && this.prev.size > 0;
       group.querySelectorAll("[data-key]").forEach((node) => {
         next.set(node.dataset.key, node.dataset.sig);
-        if (highlight && this.prev.get(node.dataset.key) !== node.dataset.sig) node.classList.add("sa-changed");
+        if (!highlight || this.prev.get(node.dataset.key) === node.dataset.sig) return;
+        // New items fade in; items that only changed stay put and get a short glow.
+        node.classList.add("sa-changed");
+        if (!this.prev.has(node.dataset.key)) node.classList.add("sa-new");
       });
+      // Live wires keep their dash phase across steps instead of restarting.
+      if (!motion.matches) this.svgEl.style.setProperty("--sa-flow-phase", -Math.round(sceneNow() % 900) + "ms");
       this.before = this.prev;
       this.prev = next;
       liftCrossedLabels(this.svgEl, group);
@@ -1757,6 +1762,7 @@
         const block = host.classList.contains("sa-block");
         const wrap = svg("g", { class: block ? "sa-block sa-lift" : "sa-lift", "data-dim": host.getAttribute("data-dim") });
         if (host.classList.contains("sa-changed")) wrap.classList.add("sa-changed");
+        if (host.classList.contains("sa-new")) wrap.classList.add("sa-new");
         // The block's front face, invisible, so label checks can still find the face it belongs to.
         const face = block ? host.querySelector(".sa-left") : null;
         if (face) {
@@ -1926,13 +1932,29 @@
     const panel = html("div");
     const tag = html("p", "sa-tag");
     const title = html("h2");
-    const copy = html("p");
+    // The step text leads with one sentence; the rest of the explanation opens with "More", so the
+    // panel reads at a glance and Next stays in reach. The full text stays in the page for search,
+    // screen readers and the glossary.
+    const copy = html("p", "sa-copy");
+    const lead = html("span", "sa-lead");
+    const rest = html("span", "sa-rest");
+    copy.append(lead, rest);
+    const more = html("button", "sa-more");
+    more.type = "button";
+    more.setAttribute("aria-expanded", "false");
+    more.addEventListener("click", () => {
+      const open = more.getAttribute("aria-expanded") !== "true";
+      more.setAttribute("aria-expanded", String(open));
+      panel.classList.toggle("sa-open", open);
+      more.textContent = open ? "Less" : "More";
+    });
+    more.textContent = "More";
     const notice = html("div", "sa-notice");
     const noticeLabel = html("strong");
     const noticeText = html("span");
     notice.append(noticeLabel, noticeText);
     const toggleBox = html("div", "sa-toggles");
-    panel.append(tag, title, copy, notice, toggleBox);
+    panel.append(tag, title, copy, more, notice, toggleBox);
 
     const values = {};
     const toggleRows = (def.toggles ?? []).map((toggle) => {
@@ -2019,9 +2041,12 @@
       const current = def.steps[step];
       tag.textContent = resolve(current.tag, c) ?? def.tag ?? "Step";
       title.textContent = resolve(current.title, c);
-      copy.textContent = resolve(current.copy, c);
-      // The explanation slides in with the new step, like the diagram does.
-      if (animate && !motion.matches) for (const el of [tag, title, copy, notice]) el.animate?.([{ opacity: 0, transform: "translateX(-8px)" }, { opacity: 1, transform: "none" }], { duration: 360, easing: "cubic-bezier(.2,.7,.2,1)" });
+      const full = resolve(current.copy, c) ?? "";
+      const cut = full.search(/[.!?](?=\s+[A-Z(“"])/);
+      const first = cut > 0 && full.length > 160 ? full.slice(0, cut + 1) : full;
+      lead.textContent = first;
+      rest.textContent = full.slice(first.length);
+      more.hidden = !rest.textContent;
       captionTitle.textContent = `Step ${step + 1} · ${title.textContent}`;
       captionText.textContent = copy.textContent;
       const note = resolve(current.note, c);
@@ -2057,6 +2082,11 @@
       scene.frame = box.split(/\s+/).map(Number); // the lesson's own frame, also on phones (card markers)
       scene.asMarker = new Set();
       const previous = scene.prev;
+      // Fast clicking: finish whatever the last step was still doing before measuring, so moves never
+      // stack up and the reader is never made to wait.
+      scene.svgEl.getAnimations?.({ subtree: true }).forEach((a) => { if (a.id === "sa-move" || a.id === "sa-exit" || a.animationName === "sa-enter") a.finish(); });
+      scene.motionLayer?.replaceChildren();
+      const flip = animate && !motion.matches && previous.size > 0 ? snapshotKeys() : null;
       // Later layout passes compare against the previous step too, so change highlights survive.
       const redraw = () => { scene.prev = previous; scene.render((painter) => def.draw(painter, c), animate); };
       scene.render((painter) => def.draw(painter, c), animate);
@@ -2101,6 +2131,7 @@
       });
       declutter(scene.svgEl, [...scene.layer.querySelectorAll(".sa-marker")], scene.restingPackets);
       stackMarkers(scene.layer);
+      if (flip) settleMotion(flip);
       scene.drawnScale = sceneScale();
       calloutList.replaceChildren(...scene.callouts.map(({ n, text, tone }) => {
         const li = html("li");
@@ -2120,6 +2151,79 @@
       }));
       lastValues.clear();
       for (const [label, value] of pairs) lastValues.set(label, value);
+    }
+
+    // Step-to-step motion: remember where every keyed item sat on screen before the redraw.
+    function snapshotKeys() {
+      if (!scene.svgEl.checkVisibility?.() || !scene.svgEl.getBoundingClientRect().width) return null;
+      const old = new Map();
+      scene.layer.querySelectorAll("[data-key]").forEach((node) => {
+        const b = node.getBoundingClientRect();
+        if (b.width || b.height) old.set(node.dataset.key, { node, x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width, h: b.height });
+      });
+      return old;
+    }
+    // After the final layout pass: items that moved slide from their old spot, and items that left
+    // fade out as copies in the motion layer (cleared on the next step). Nothing here changes the
+    // drawn markup, so replay and change checks see the same diagram.
+    // Order, so the eye can follow one thing at a time: leaving items fade and lift first, then
+    // kept items slide, then new items rise in one after another with a small settle.
+    const MOTION = { exit: 360, move: 620, moveAt: 200, enter: 520, enterGap: 340, stagger: 70, staggerMax: 6 };
+    function settleMotion(old) {
+      const rect = scene.svgEl.getBoundingClientRect();
+      const vb = scene.svgEl.viewBox.baseVal;
+      if (!rect.width || !rect.height || !vb?.width) return;
+      const k = Math.max(vb.width / rect.width, vb.height / rect.height); // view-box units per pixel
+      const ease = "cubic-bezier(.65,0,.35,1)"; // ease in and out, like a hand moving a block
+      const seen = new Set();
+      const leaving = [...old.keys()].some((key) => !scene.layer.querySelector(`[data-key="${CSS.escape(key)}"]`));
+      const moveAt = leaving ? MOTION.moveAt : 0;
+      const moved = new Set();
+      const movingAncestor = (node) => {
+        for (let up = node.parentElement?.closest("[data-key]"); up; up = up.parentElement?.closest("[data-key]")) if (moved.has(up)) return true;
+        return false;
+      };
+      scene.layer.querySelectorAll("[data-key]").forEach((node) => {
+        seen.add(node.dataset.key);
+        const was = old.get(node.dataset.key);
+        if (!was || node.hasAttribute("transform") || movingAncestor(node)) return;
+        const b = node.getBoundingClientRect();
+        // A big change in size is a different shape, not a move: let it glow in place.
+        if (!b.width || Math.abs(b.width - was.w) > Math.max(24, was.w * 0.35) || Math.abs(b.height - was.h) > Math.max(24, was.h * 0.35)) return;
+        const dx = was.x - (b.left + b.width / 2);
+        const dy = was.y - (b.top + b.height / 2);
+        if (Math.hypot(dx, dy) < 2 || Math.hypot(dx, dy) > 600) return;
+        moved.add(node);
+        node.animate?.([{ transform: `translate(${round(dx * k)}px,${round(dy * k)}px)` }, { transform: "translate(0px,0px)" }], { duration: MOTION.move, delay: moveAt, easing: ease, fill: "backwards", id: "sa-move" });
+      });
+      // New items wait for the slide to get going, then rise in one after another.
+      const enterAt = moved.size ? moveAt + MOTION.enterGap : leaving ? MOTION.moveAt : 0;
+      let order = 0;
+      scene.layer.querySelectorAll(".sa-new").forEach((node) => {
+        if (node.parentElement?.closest(".sa-new")) return;
+        node.style.setProperty("--sa-delay", enterAt + Math.min(order, MOTION.staggerMax) * MOTION.stagger + "ms");
+        order += 1;
+      });
+      let ghosts = 0;
+      for (const [key, was] of old) {
+        if (seen.has(key) || ghosts >= 40) continue;
+        const up = was.node.parentElement?.closest("[data-key]");
+        if (up && !seen.has(up.dataset.key)) continue; // its parent fades out as a whole
+        const ghost = was.node.cloneNode(true);
+        for (const n of [ghost, ...ghost.querySelectorAll("*")]) {
+          n.removeAttribute("data-key"); n.removeAttribute("data-sig"); n.removeAttribute("data-lk"); n.removeAttribute("id");
+          n.classList?.remove("sa-changed", "sa-new");
+        }
+        // Animate a wrapper: a CSS transform on the copy itself would replace its own transform attribute.
+        const shell = document.createElementNS(NS, "g");
+        shell.setAttribute("pointer-events", "none");
+        shell.append(ghost);
+        scene.motionLayer.prepend(shell);
+        ghosts += 1;
+        const fade = shell.animate?.([{ opacity: 1, transform: "translate(0px,0px)" }, { opacity: 0, transform: `translate(0px,${round(-10)}px)` }], { duration: MOTION.exit, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards", id: "sa-exit" });
+        if (fade) fade.onfinish = () => shell.remove();
+        else shell.remove();
+      }
     }
 
     // Label ids (data-lk) that must give way: a label whose shape overlaps an earlier label, a

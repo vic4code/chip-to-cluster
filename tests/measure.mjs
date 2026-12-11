@@ -24,7 +24,7 @@ export function measureLesson(id) {
     if (px < min) { min = px; minText = t.textContent.trim().slice(0, 40); }
   }
   // Markers: numbered circles must not cover each other or a visible label.
-  const markers = [...cell.querySelectorAll("svg .sa-marker")].filter(shown).map((g) => {
+  const markers = [...cell.querySelectorAll("svg .sa-marker")].filter((g) => shown(g) && !g.closest("g[aria-hidden]")).map((g) => {
     const c = g.querySelector("circle").getBoundingClientRect();
     return { n: g.querySelector("text").textContent, x: c.x + c.width / 2, y: c.y + c.height / 2, r: c.width / 2, box: c, g };
   });

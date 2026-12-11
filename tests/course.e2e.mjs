@@ -54,7 +54,8 @@ const sceneHash = (page, lesson) => page.$eval(`#${lesson} svg`, (svg) => {
   clone.querySelectorAll("g[aria-hidden]").forEach((g) => g.replaceChildren()); // in-flight packets
   // Hash only what is drawn: drop bookkeeping attributes that are never rendered.
   clone.querySelectorAll("[data-key],[data-sig]").forEach((n) => { n.removeAttribute("data-key"); n.removeAttribute("data-sig"); });
-  return clone.getAttribute("viewBox") + clone.innerHTML.replace(/ class="sa-changed"| sa-changed/g, "");
+  // The entry delay is timing, not drawing: a replay staggers the same items differently.
+  return clone.getAttribute("viewBox") + clone.innerHTML.replace(/ class="sa-changed( sa-new)?"| sa-changed( sa-new)?/g, "").replace(/ ?--sa-delay: \d+ms;/g, "").replace(/ style=""/g, "");
 });
 
 // What the diagram says: text drawn in the SVG plus the numbered-marker list under it
@@ -557,7 +558,7 @@ const sweepSteps = (page, id, all) => page.evaluate(async ([id, sel, all, fn]) =
     if (all) { buttons[i].click(); await frames(); }
     await frames();
     // Measure the settled drawing: a block that is still sliding in (sa-enter moves it 10 px) is not where it will rest.
-    for (const anim of document.getAnimations()) if (anim.animationName === "sa-enter") anim.finish();
+    for (const anim of document.getAnimations()) if (anim.animationName === "sa-enter" || anim.id === "sa-move") anim.finish();
     const m = measure(id);
     out.push({ step: i + 1, min: m.min, text: m.minText, markers: m.overlaps.filter((o) => o.startsWith("markers ") || o.includes(" runs into ")), spills: m.spills });
   }
