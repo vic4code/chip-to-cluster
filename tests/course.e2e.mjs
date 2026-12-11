@@ -246,7 +246,7 @@ await check("Navigation: 4 header tabs, 10 numbered chapters in the rail, lesson
   assert(title.length > "KV Cache".length && hook?.endsWith("?"), "long H1 and hook: " + title + " | " + hook);
   // Learn reopens the last lesson; Practice and Cheatsheets are routes of their own.
   await open(page, "practice");
-  assert(await page.locator("#practice-root").count() === 1 && await page.textContent("#practice h1") === "Practice", "practice placeholder");
+  assert(await page.locator("#practice").count() === 1 && await page.textContent("#practice h1") === "Practice", "practice page");
   assert(await page.locator(".top-links [aria-current=page]").textContent() === "Practice", "practice tab active");
   assert(await page.$eval("#tab-learn", (a) => a.hash) === "#/kv-cache/1", "Learn goes back to the last lesson");
   assert(await page.locator("#course-nav a[aria-current=page]").count() === 0, "no rail lesson selected on Practice");

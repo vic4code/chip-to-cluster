@@ -582,7 +582,7 @@ footer { margin-top: 17px; }
 <section data-lesson="home" id="home"><div id="home-root"></div></section>
 <section data-lesson="glossary" id="glossary"><div id="glossary-root"></div></section>
 <section data-lesson="cheatsheets" id="cheatsheets"><div id="cheatsheets-root"></div></section>
-<section data-lesson="practice" id="practice"><section id="practice-root"></section></section>
+<section data-lesson="practice" id="practice"></section>
 <section data-lesson="cookbook" id="cookbook">
 <div class="lesson-head"><p class="eyebrow">Learning cookbook</p><h2>Learn one mechanism at a time</h2><p>Start with one question you can answer after a short lesson. Use the same structure across CPU, GPU, HPC, and AI infrastructure topics.</p></div>
 <div class="card module"><h3>Recipe for a new lesson</h3><ol><li>Write one learning goal and list any prerequisites.</li><li>Pick a familiar analogy. State where it stops matching reality.</li><li>Draw one system and show three to five changes in its state.</li><li>Explain one real case and give one measure that could test the explanation.</li><li>Answer a checkpoint from memory, then cite the primary sources.</li></ol><p><a href="https://github.com/vic4code/high-performance-computing/blob/main/Learning%20Recipe%20Template.md">Reusable learning recipe template</a></p></div>
@@ -1372,7 +1372,7 @@ for (const lesson of lessons) {
   const chapter = chapterOf.get(lesson.id);
   heading.append(
     make("h1",null,lesson.title),
-    make("p","eyebrow lesson-meta",chapter ? "Lesson " + (chapter.members.indexOf(lesson) + 1) + " of " + chapter.members.length : ({ home: "Course home · " + stepLessons.length + " interactive lessons", glossary: "Reference · every term in the course", cheatsheets: "Reference · cookbook and study notes", practice: "Coming soon" })[lesson.id] ?? "Cheatsheet · lesson template and sources"),
+    make("p","eyebrow lesson-meta",chapter ? "Lesson " + (chapter.members.indexOf(lesson) + 1) + " of " + chapter.members.length : ({ home: "Course home · " + stepLessons.length + " interactive lessons", glossary: "Reference · every term in the course", cheatsheets: "Reference · cookbook and study notes", practice: "Practice · short exercises on the lessons" })[lesson.id] ?? "Cheatsheet · lesson template and sources"),
     make("p",null,lesson.goal),
   );
   if (!lesson.scene && ["home","glossary","cheatsheets","practice"].includes(lesson.id)) {

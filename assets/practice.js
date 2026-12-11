@@ -338,6 +338,9 @@
   let filter = "all";
   function root() {
     if (section) return section;
+    // index.html ships an empty <section id="practice"> so the lesson loops can find it; reuse it.
+    section = document.getElementById("practice");
+    if (section) { section.classList.add("practice"); section.hidden = true; return section; }
     section = el("section", "practice");
     section.id = "practice";
     section.hidden = true;
