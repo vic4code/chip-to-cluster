@@ -1964,20 +1964,24 @@
     const tag = html("p", "sa-tag");
     const title = html("h2");
     // The step text leads with one sentence; the rest of the explanation opens with "More", so the
-    // panel reads at a glance and Next stays in reach. The full text stays in the page for search,
-    // screen readers and the glossary.
+    // panel reads at a glance and Next stays in reach. While closed, the rest is visually hidden but
+    // still read by screen readers.
     const copy = html("p", "sa-copy");
     const lead = html("span", "sa-lead");
     const rest = html("span", "sa-rest");
+    rest.id = `sa-rest-${(Scene.restSeq = (Scene.restSeq || 0) + 1)}`;
     copy.append(lead, rest);
     const more = html("button", "sa-more");
     more.type = "button";
     more.setAttribute("aria-expanded", "false");
+    more.setAttribute("aria-controls", rest.id);
+    more.setAttribute("aria-label", "Show full explanation");
     more.addEventListener("click", () => {
       const open = more.getAttribute("aria-expanded") !== "true";
       more.setAttribute("aria-expanded", String(open));
       panel.classList.toggle("sa-open", open);
       more.textContent = open ? "Less" : "More";
+      more.setAttribute("aria-label", open ? "Show less" : "Show full explanation");
     });
     more.textContent = "More";
     const notice = html("div", "sa-notice");
@@ -2116,7 +2120,6 @@
       // Fast clicking: finish whatever the last step was still doing before measuring, so moves never
       // stack up and the reader is never made to wait.
       scene.svgEl.getAnimations?.({ subtree: true }).forEach((a) => { if (a.id === "sa-move" || a.id === "sa-exit" || a.animationName === "sa-enter") a.finish(); });
-      scene.motionLayer?.replaceChildren();
       const flip = animate && !motion.matches && previous.size > 0 ? snapshotKeys() : null;
       // Later layout passes compare against the previous step too, so change highlights survive.
       const redraw = () => { scene.prev = previous; scene.render((painter) => def.draw(painter, c), animate); };

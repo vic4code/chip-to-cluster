@@ -112,7 +112,7 @@
 
 /* Change highlight for objects whose state changed in this step */
 .sa-changed { animation: sa-glow 460ms ease-out; }
-.sa-changed.sa-new { animation: sa-enter 520ms cubic-bezier(.34,1.4,.64,1) var(--sa-delay, 0ms) both; }
+.sa-changed.sa-new { transform-box: fill-box; transform-origin: 50% 100%; animation: sa-enter 520ms cubic-bezier(.34,1.4,.64,1) var(--sa-delay, 0ms) both; }
 .sa-measuring .sa-changed { animation: none !important; }
 @keyframes sa-enter { from { opacity: 0; transform: translateY(14px) scale(.96); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
 @keyframes sa-glow { from { filter: brightness(1.16) saturate(1.2); } to { filter: none; } }

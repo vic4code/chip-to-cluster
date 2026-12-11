@@ -557,7 +557,7 @@ const sweepSteps = (page, id, all) => page.evaluate(async ([id, sel, all, fn]) =
   for (const i of all ? buttons.keys() : [current]) {
     if (all) { buttons[i].click(); await frames(); }
     await frames();
-    // Measure the settled drawing: a block that is still sliding in (sa-enter moves it 10 px) is not where it will rest.
+    // Measure the settled drawing: a block that is still sliding in (sa-enter lifts and scales it) is not where it will rest.
     for (const anim of document.getAnimations()) if (anim.animationName === "sa-enter" || anim.id === "sa-move") anim.finish();
     const m = measure(id);
     out.push({ step: i + 1, min: m.min, text: m.minText, markers: m.overlaps.filter((o) => o.startsWith("markers ") || o.includes(" runs into ")), spills: m.spills });
