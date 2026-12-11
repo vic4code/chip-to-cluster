@@ -10,12 +10,22 @@ Standard library only. It reads the same JSON file you open in https://ui.perfet
   * the top operators by total time
 On a GPU trace the same file also has the kernels (cat "kernel"): the script lists the top ones.
 """
+
 import json
 import sys
 from collections import defaultdict
 
-COLLECTIVES = ("all_reduce", "allreduce", "all_gather", "allgather", "reduce_scatter",
-               "reducescatter", "broadcast", "all_to_all", "alltoall")
+COLLECTIVES = (
+    "all_reduce",
+    "allreduce",
+    "all_gather",
+    "allgather",
+    "reduce_scatter",
+    "reducescatter",
+    "broadcast",
+    "all_to_all",
+    "alltoall",
+)
 
 
 def summarize(path):
@@ -32,7 +42,11 @@ def summarize(path):
         name, cat = e.get("name", ""), e.get("cat", "")
         low = name.lower()
         # Count the backend-level span (gloo:/nccl:/rccl:), not every wrapper around it.
-        if any(c in low for c in COLLECTIVES) and ":" in name and not name.startswith("c10d::"):
+        if (
+            any(c in low for c in COLLECTIVES)
+            and ":" in name
+            and not name.startswith("c10d::")
+        ):
             coll_calls[name] += 1
             coll_us[name] += e["dur"]
         elif cat == "cpu_op" and name.startswith("aten::"):
@@ -43,8 +57,10 @@ def summarize(path):
     print(f"\n{path}")
     print(f"  steps recorded {len(steps)} · average step {step_ms:.1f} ms")
     for name in sorted(coll_calls):
-        print(f"  {name:<28} {coll_calls[name] / n_steps:6.1f} calls/step  "
-              f"{coll_us[name] / n_steps / 1e3:8.2f} ms/step (sum of spans, async ones may overlap)")
+        print(
+            f"  {name:<28} {coll_calls[name] / n_steps:6.1f} calls/step  "
+            f"{coll_us[name] / n_steps / 1e3:8.2f} ms/step (sum of spans, async ones may overlap)"
+        )
     print("  top aten ops (ms per step, CPU time incl. children):")
     for name, us in sorted(ops.items(), key=lambda kv: -kv[1])[:6]:
         print(f"    {name:<44} {us / n_steps / 1e3:8.2f}")
