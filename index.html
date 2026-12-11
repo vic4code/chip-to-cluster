@@ -512,7 +512,7 @@ footer { margin-top: 17px; }
 @media (max-width: 880px) { .top-star span { display: none; } .top-star { padding: 0 12px; } }
 @media (max-width: 360px) { .wordmark-short { display: none; } }
 </style>
-<link rel="stylesheet" href="assets/scenes.css?v=20261212x"><link rel="stylesheet" href="assets/notebook.css?v=20261212x"></head>
+<link rel="stylesheet" href="assets/scenes.css?v=20261212y"><link rel="stylesheet" href="assets/notebook.css?v=20261212y"><link rel="stylesheet" href="assets/practice.css?v=20261212y"></head>
 <body><div class="wrap">
 <a class="skip-link" id="skip-link" href="#main">Skip to lesson</a>
 <header class="course-top">
@@ -599,29 +599,30 @@ footer { margin-top: 17px; }
 <nav class="footnav" id="lesson-navigation" aria-label="Previous and next chapter"><a id="prev-chapter"></a><a id="next-chapter"></a></nav>
 <footer>Hardware positions and timing are teaching illustrations. <a href="https://github.com/wheresryan22/anatomy">Anatomy toolkit</a><a href="https://byte-sized-algorithms.vercel.app/">Lesson inspiration: Algo Lab</a><a href="https://github.com/vic4code/high-performance-computing">Source repository</a></footer>
 </main></div></div>
-<script src="assets/lesson-meta.js?v=20261212x"></script>
-<script src="assets/lesson-traces.js?v=20261212x"></script>
-<script src="assets/scene-floor.js?v=20261212x"></script>
-<script src="assets/scenes.js?v=20261212x"></script>
-<script src="assets/lessons-gpu.js?v=20261212x"></script>
-<script src="assets/lessons-ai-stack.js?v=20261212x"></script>
-<script src="assets/lessons-cluster.js?v=20261212x"></script>
-<script src="assets/lessons-datacenter.js?v=20261212x"></script>
-<script src="assets/lessons-machine.js?v=20261212x"></script>
-<script src="assets/lessons-cpu.js?v=20261212x"></script>
-<script src="assets/lessons-os.js?v=20261212x"></script>
-<script src="assets/lessons-gpu-basics.js?v=20261212x"></script>
-<script src="assets/lessons-sm.js?v=20261212x"></script>
-<script src="assets/lessons-kvcache.js?v=20261212x"></script>
-<script src="assets/lessons-quant.js?v=20261212x"></script>
-<script src="assets/lessons-pipeline.js?v=20261212x"></script>
-<script src="assets/glossary.js?v=20261212x"></script>
-<script src="assets/lessons-diagnose.js?v=20261212x"></script>
-<script src="assets/lessons-industry.js?v=20261212x"></script>
-<script src="assets/lessons-serving.js?v=20261212x"></script>
-<script src="assets/lessons-runtimes.js?v=20261212x"></script>
-<script src="assets/lessons-local-ai.js?v=20261212x"></script>
-<script src="assets/lessons-tpu.js?v=20261212x"></script>
+<script src="assets/lesson-meta.js?v=20261212y"></script>
+<script src="assets/lesson-traces.js?v=20261212y"></script>
+<script src="assets/scene-floor.js?v=20261212y"></script>
+<script src="assets/scenes.js?v=20261212y"></script>
+<script src="assets/lessons-gpu.js?v=20261212y"></script>
+<script src="assets/lessons-ai-stack.js?v=20261212y"></script>
+<script src="assets/lessons-cluster.js?v=20261212y"></script>
+<script src="assets/lessons-datacenter.js?v=20261212y"></script>
+<script src="assets/lessons-machine.js?v=20261212y"></script>
+<script src="assets/lessons-cpu.js?v=20261212y"></script>
+<script src="assets/lessons-os.js?v=20261212y"></script>
+<script src="assets/lessons-gpu-basics.js?v=20261212y"></script>
+<script src="assets/lessons-sm.js?v=20261212y"></script>
+<script src="assets/lessons-kvcache.js?v=20261212y"></script>
+<script src="assets/lessons-quant.js?v=20261212y"></script>
+<script src="assets/lessons-pipeline.js?v=20261212y"></script>
+<script src="assets/glossary.js?v=20261212y"></script>
+<script src="assets/lessons-diagnose.js?v=20261212y"></script>
+<script src="assets/lessons-industry.js?v=20261212y"></script>
+<script src="assets/lessons-serving.js?v=20261212y"></script>
+<script src="assets/lessons-runtimes.js?v=20261212y"></script>
+<script src="assets/lessons-local-ai.js?v=20261212y"></script>
+<script src="assets/lessons-tpu.js?v=20261212y"></script>
+<script src="assets/practice.js?v=20261212y"></script>
 <script>const trace={"duration":1200,"core":[[0,20,"w1"],[110,200,"b"],[300,350,"b"],[470,500,"b"],[500,520,"w2"],[520,530,"tool"],[550,620,"tool"],[640,650,"w2"],[730,790,"b"],[900,905,"w1"],[1195,1200,"w2"]],"net":[[20,30,"net"],[476,490,"net"],[640,650,"net"],[889,900,"net"],[1182,1195,"net"]],"cloudWork":[[50,476,"cloud"],[670,889,"cloud"],[901,1182,"cloud"]],"diskWork":[[530,550,"tool"]],"control":{"terminal":[0,0],"cpu":[113.18529962702826,29.25374741246614],"ram":[219.4690565938718,56.72372973880621],"disk":[325.7528135607154,84.19371206514634],"network":[440.31842171978053,113.80421249483763],"cloud":[596.2932858399536,154.11730344128486]}};
 const $ = (id) => document.getElementById(id);
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -967,7 +968,7 @@ const lessons = [
   {id:"home", title:"Start here", goal:"How AI runs on real hardware, from one CPU core to a data hall. Every lesson is in the course list."},
   {id:"glossary", title:"Glossary", goal:"Look up every term in the course, with the NVIDIA and AMD names side by side and the lesson that teaches it."},
   {id:"cheatsheets", title:"Cheatsheets", goal:"The Learning Cookbook and the companion study notes, one click away."},
-  {id:"practice", title:"Practice", goal:"Practice problems are on the way. Until then, every lesson ends with Check yourself questions."},
+  {id:"practice", title:"Practice", goal:"Short exercises built on the lessons: fix a bottleneck, spot the weak point, do the math."},
 ];
 
 function elevateHeading(element, level) {
@@ -1775,6 +1776,18 @@ function routeChapter() {
     history.replaceState(null,"","#/" + id + "/" + position);
     [target, step] = [id, String(position)];
   }
+  // practice route: #/practice and #/practice/<id> are drawn into <main> by assets/practice.js
+  if (target === "practice" && window.HPCPractice) {
+    routedHash = location.hash; stopGpu(); menu(false); scenes.setPaused(false);
+    activeLesson = lessons.find((item) => item.id === "home"); // no steps, so arrow keys stay idle
+    for (const item of lessons) { $(item.id).hidden = true; navLinks.get(item.id)?.removeAttribute("aria-current"); }
+    document.querySelectorAll(".top-links a[data-route]").forEach((link) => {
+      if (link.dataset.route === "practice") link.setAttribute("aria-current","page"); else link.removeAttribute("aria-current");
+    });
+    window.HPCPractice.show(step ?? ""); window.scrollTo(0,0);
+    return;
+  }
+  window.HPCPractice?.hide();
   routedHash = location.hash;
   // No route at all (a first visit) opens the home page; an unknown route opens lesson 01.
   const lesson = lessons.find((item) => item.id === target) ?? (target ? lessons[0] : lessons.find((item) => item.id === "home"));
@@ -2083,6 +2096,6 @@ routeChapter();
 window.__hpcBooted = true;
 
 </script>
-<script src="assets/glossary-ui.js?v=20261212x"></script>
+<script src="assets/glossary-ui.js?v=20261212y"></script>
 <script>document.documentElement.classList.remove("booting");if(!window.__hpcBooted)document.documentElement.classList.add("boot-failed");</script>
 </body></html>

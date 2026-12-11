@@ -1,0 +1,108 @@
+/* Practice page (#/practice): catalog of short exercises and one-item view. Uses notebook.css variables. */
+.practice { max-width: 1080px; margin: 0 auto; padding: 22px 24px 26px; color: var(--ink); }
+.practice[hidden] { display: none; }
+.practice h1 { margin: 0; font-size: 26px; line-height: 1.2; letter-spacing: -0.01em; }
+.practice a { color: var(--accent); }
+
+/* Catalog */
+.pr-title-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.pr-counter { margin: 0; font-family: var(--ui-mono); font-size: 13px; font-weight: 700; color: var(--ink); background: var(--mint); border-radius: 999px; padding: 4px 12px; white-space: nowrap; }
+.pr-lede { margin: 8px 0 14px; color: var(--quiet); max-width: 70ch; line-height: 1.5; }
+.pr-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.pr-chip { font: inherit; font-size: 13px; color: var(--ink); background: #fffdf8; border: 1.5px solid var(--edge); border-radius: 999px; padding: 5px 12px; cursor: pointer; box-shadow: 0 2px 0 var(--edge); }
+.pr-chip small { font-size: 11px; color: var(--quiet); margin-left: 2px; }
+.pr-chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.pr-chip[aria-pressed="true"] small { color: var(--line); }
+.pr-chip:hover { background: var(--mint); }
+.pr-chip[aria-pressed="true"]:hover { background: var(--ink); }
+.pr-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.pr-card { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 13px 14px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 13px; min-height: 128px; }
+.pr-card:hover, .pr-card:focus-within { border-color: var(--edge); }
+.pr-card[data-solved="true"] { background: #f4f8ee; }
+.pr-card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.pr-type { margin: 0; font-family: var(--ui-mono); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); }
+.pr-card[data-type="spot"] .pr-type { color: #8a6418; }
+.pr-card[data-type="math"] .pr-type { color: #3a6a7a; }
+.pr-card[data-type="check"] .pr-type { color: var(--quiet); }
+.pr-solved { font-family: var(--ui-mono); font-size: 11px; font-weight: 700; color: var(--go-ink); background: var(--go); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+.pr-card h3 { margin: 0; font-size: 15px; line-height: 1.3; }
+.pr-card-link { color: var(--ink) !important; text-decoration: none; }
+.pr-card-link::after { content: ""; position: absolute; inset: 0; border-radius: 13px; }
+.pr-card-link:focus-visible { outline: none; }
+.pr-card:has(.pr-card-link:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pr-card-lesson { position: relative; z-index: 1; font-size: 12px; align-self: flex-start; }
+.pr-facts { margin: auto 0 0; font-size: 12px; color: var(--quiet); }
+
+/* Item */
+.pr-crumb { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; font-size: 13px; }
+.pr-crumb a { text-decoration: none; font-weight: 700; }
+.pr-item-head .pr-type { margin-bottom: 4px; }
+.pr-item-head .pr-facts { margin: 6px 0 0; }
+.pr-prompt { margin: 12px 0 12px; font-size: 16px; line-height: 1.5; max-width: 76ch; }
+.pr-illus { font-size: 12px; color: var(--quiet); }
+.pr-work { margin-bottom: 12px; }
+.pr-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 900px; }
+.pr-option { font: inherit; font-size: 14px; text-align: left; color: var(--ink); background: #fffdf8; border: 1.5px solid var(--edge); border-radius: 9px; box-shadow: 0 2px 0 var(--edge); padding: 10px 12px; cursor: pointer; line-height: 1.35; }
+.pr-option:hover { background: var(--mint); }
+.pr-option[data-result="right"] { background: var(--go); color: var(--go-ink); }
+.pr-option[data-result="wrong"] { background: #f3d6cf; }
+.pr-option:active, .pr-chip:active, .pr-check:active, .pr-next:active { transform: translateY(2px); box-shadow: none; }
+
+.pr-diagram { margin: 0; padding: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 13px; max-width: 900px; }
+.pr-svg { display: block; width: 100%; height: auto; margin: 0 auto; max-height: 300px; font-family: var(--ui-mono); }
+.pr-wire { stroke: var(--quiet); stroke-width: 2; stroke-dasharray: 5 4; }
+.pr-part { cursor: pointer; outline: none; }
+.pr-part-shadow { fill: var(--edge); }
+.pr-part-box { fill: #fffdf8; stroke: var(--edge); stroke-width: 1.5; transition: fill 0.15s; }
+.pr-part:hover .pr-part-box, .pr-part:focus-visible .pr-part-box { fill: var(--mint); }
+.pr-part:focus-visible .pr-part-box { stroke: var(--accent); stroke-width: 3; }
+.pr-part[data-result="right"] .pr-part-box { fill: var(--go); }
+.pr-part[data-result="wrong"] .pr-part-box { fill: #f3d6cf; }
+.pr-part-label { font-size: 15px; font-weight: 700; fill: var(--ink); text-anchor: middle; pointer-events: none; }
+.pr-part-sub { font-size: 12px; fill: var(--quiet); text-anchor: middle; pointer-events: none; }
+
+.pr-math label { display: block; font-size: 13px; color: var(--quiet); margin-bottom: 6px; }
+.pr-math-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pr-math input { font: inherit; font-size: 16px; width: 180px; padding: 9px 11px; border: 1.5px solid var(--edge); border-radius: 9px; background: #fffdf8; color: var(--ink); }
+.pr-math input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pr-unit { font-weight: 700; }
+.pr-tolerance { margin: 6px 0 0; font-size: 12px; color: var(--quiet); }
+.pr-check, .practice .pr-next { font: inherit; font-size: 14px; font-weight: 700; color: var(--go-ink); background: var(--go); border: 1.5px solid var(--edge); border-radius: 9px; box-shadow: 0 2px 0 var(--edge); padding: 9px 16px; cursor: pointer; text-decoration: none; display: inline-block; }
+.pr-check:hover, .practice .pr-next:hover { background: var(--go-hover); }
+
+.pr-feedback { margin: 0 0 12px; padding: 10px 14px; border-radius: 13px; border: 1px solid var(--line); background: var(--panel); max-width: 900px; line-height: 1.45; }
+.pr-feedback[hidden] { display: none; }
+.pr-feedback[data-result="right"] { border-color: #9cc27a; background: #f1f7e8; }
+.pr-feedback[data-result="wrong"] { border-color: #e2b3a7; background: #fbefeb; }
+.pr-feedback p { margin: 4px 0 0; }
+.pr-verdict { font-size: 14px; }
+.pr-formula { font-family: var(--ui-mono); }
+.pr-after-title { font-size: 12px; color: var(--quiet); font-weight: 700; }
+.pr-after { margin: 4px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 6px 14px; }
+.pr-after div { display: flex; flex-direction: column; }
+.pr-after dt { font-size: 12px; color: var(--quiet); }
+.pr-after dd { margin: 0; font-weight: 700; }
+
+.pr-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; max-width: 900px; flex-wrap: wrap; }
+.pr-review { font-weight: 700; }
+
+/* Practice owns <main> while it is shown: the lesson footer nav has nothing to point at. */
+html.is-practice #lesson-navigation { display: none; }
+
+@media (max-width: 680px) {
+  .practice { padding: 16px 14px 22px; }
+  .practice h1 { font-size: 22px; }
+  .pr-grid { grid-template-columns: 1fr; }
+  .pr-card { min-height: 0; }
+  .pr-options { grid-template-columns: 1fr; }
+  .pr-prompt { font-size: 15px; }
+  .pr-svg { max-height: none; }
+  .pr-diagram { padding: 8px; }
+  .pr-math input { width: 140px; }
+  .pr-actions { flex-direction: column-reverse; align-items: stretch; text-align: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .practice *, .practice *::before, .practice *::after { transition: none !important; animation: none !important; }
+  .pr-option:active, .pr-chip:active, .pr-check:active, .pr-next:active { transform: none; }
+}
