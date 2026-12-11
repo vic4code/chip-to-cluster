@@ -199,7 +199,7 @@ flowchart LR
 
 ### Five tools that often get compared actually do different things (checked 2026-12-09)
 
-The interactive version is lesson 26 of the course: <https://vic4code.github.io/high-performance-computing/#/inference-runtimes/1>. There is no speed ranking here, because none of these projects publishes a current comparison on "the same machine with the same model".
+The interactive version is the course lesson "Choosing a Runtime" (07. Serving Engines): <https://vic4code.github.io/high-performance-computing/#/inference-runtimes/1>. There is no speed ranking here, because none of these projects publishes a current comparison on "the same machine with the same model".
 
 | Tool | What it is | Model files it reads | How it reaches the chip | When memory runs short | External interface | Latest version / license |
 | --- | --- | --- | --- | --- | --- | --- |

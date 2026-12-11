@@ -96,7 +96,7 @@ The CUDA Best Practices Guide says that when accessing uncached global memory, "
 - If that is the only warp on the SM, the lanes sit idle.
 - If there are many resident warps, the scheduler immediately switches to a warp whose data has already arrived. Official wording: "the SM switches to execute another warp while memory operations complete", and "switching between warps incurs no cost" ([CUDA Programming Guide](https://docs.nvidia.com/cuda/cuda-programming-guide/03-advanced/advanced-kernel-programming.html)).
 - This is how a GPU fights memory latency with "lots of threads" instead of "big caches", and it is why occupancy matters.
-- Compare with the CPU: a CPU context switch has to save registers to memory (course lesson 03, "What the operating system does"); on a GPU each warp's registers already stay on the SM, so switching moves nothing.
+- Compare with the CPU: a CPU context switch has to save registers to memory (course chapter 01. Foundations, "What the operating system does"); on a GPU each warp's registers already stay on the SM, so switching moves nothing.
 
 ### 2.5 Coalescing: read adjacent addresses together
 

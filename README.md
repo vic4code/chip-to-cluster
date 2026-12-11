@@ -109,6 +109,7 @@ The site's left rail shows each chapter with short lesson names; the full titles
 3. [DGX Spark: a data center on your desk](https://vic4code.github.io/high-performance-computing/#/dgx-spark/1)
 4. [AI hardware in 2026: racks, HBM4 and inference chips](https://vic4code.github.io/high-performance-computing/#/ai-hardware-2026/1)
 5. [Google TPU next to GPUs: the chip, the pod and SGLang](https://vic4code.github.io/high-performance-computing/#/tpu/1) — TensorCores and matrix units, HBM, the XLA compiler, the torus between chips, and SGLang's JAX and PyTorch backends
+
 Older links keep working: the former lesson 07 address (`#/gpu-technologies/n`) opens the matching step of the Bandwidth & Precision, GPU-to-GPU Links and Prefill & Decode lessons, the retired hand-drawn CPU lessons (`#/cpu`, `#/context-switch`) open "What the operating system does" (01. Foundations), links to the retired Security lessons open the first lesson, and saved progress carries over.
 
 The page draws its own illustrations. All timings, sizes and board layouts are teaching examples unless a source is linked in the lesson.
