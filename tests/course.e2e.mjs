@@ -72,10 +72,13 @@ const calloutText = (page, id, key) => page.$eval(`#${id} .visual-cell`, (cell, 
 }, key);
 
 // The notebooks share one route and step model across the diagram, code and navigation.
-await check("Notebook tracks, search and context match the selected lesson", async (page) => {
+await check("Header tabs, search and context match the selected lesson", async (page) => {
   await open(page, "machine/1");
-  await page.getByRole("navigation", { name: "Site" }).getByText("AI Stack").click();
-  assert(await page.locator(".top-links [aria-current=page]").textContent() === "AI Stack", "ai-stack entry");
+  assert(await page.locator(".top-links [aria-current=page]").textContent() === "Learn", "a lesson sits under Learn");
+  await page.getByRole("navigation", { name: "Site" }).getByText("Glossary").click();
+  await page.waitForURL("**/#/glossary");
+  assert(await page.locator(".top-links [aria-current=page]").textContent() === "Glossary", "glossary entry");
+  await open(page, "machine/1"); // the glossary page has a search box of its own
   await page.keyboard.press("/");
   await page.getByRole("searchbox").fill("no such topic");
   assert(await page.locator("#search-empty").isVisible(), "empty search");
@@ -83,12 +86,12 @@ await check("Notebook tracks, search and context match the selected lesson", asy
   await page.locator("#search-results a").first().filter({ hasText: "Prefill and decode" }).waitFor();
   await page.getByRole("searchbox").press("Enter");
   await page.waitForURL("**/#/prefill-decode/1");
-  assert(await page.locator(".top-links [aria-current=page]").textContent() === "AI Stack", "track follows search (prefill-decode is in LLM inference engineering)");
+  assert(await page.locator(".top-links [aria-current=page]").textContent() === "Learn", "tab follows search (prefill-decode is a lesson)");
   assert(!await page.locator("#lesson-search").isVisible(), "search closes");
   await page.keyboard.press("ArrowRight");
   await page.waitForURL("**/#/prefill-decode/2");
   await page.locator(".complete-button").click();
-  assert(await page.locator(".course-group", { has: page.locator("a[aria-current=page]") }).locator(".group-count").textContent() === "1/3", "group progress (LLM inference engineering has 3 lessons)");
+  assert(await page.locator(".course-group", { has: page.locator("a[aria-current=page]") }).locator(".group-count").textContent() === "1/4", "group progress (06. LLM Inference has 4 lessons)");
 });
 
 await check("Coach layer: chips, metric cards, key idea, what changed, checklist, pause and replay keys", async (page) => {
@@ -214,16 +217,41 @@ await check("Notebook pseudocode follows deep links, models, and vendor toggles"
 });
 
 // A · Engineering
-await check("A1 lesson count: 38 lessons in 11 chapters, numbered, Cookbook stays in Reference", async (page) => {
+await check("A1 lesson count: 38 lessons in 10 numbered chapters, Cookbook on Cheatsheets", async (page) => {
   await open(page, "machine/1");
   const meta = await page.$$eval("[data-lesson] .lesson-meta", (els) => els.map((e) => e.textContent));
-  assert(meta.filter((m) => /Lesson \d\d \/ 38/.test(m)).length === 38, "expected 38 numbered lessons, got " + meta.join(";"));
+  assert(meta.filter((m) => /^Lesson \d of \d$/.test(m)).length === 38, "expected 38 lessons placed in a chapter, got " + meta.join(";"));
   // Read only the group name (the summary also holds a "0/3" progress counter).
   const groups = await page.$$eval(".course-group", (gs) => gs.map((g) => g.querySelector("summary > span").textContent + ":" + g.querySelectorAll("a").length));
-  const want = ["Start here:2", "Foundations: inside the machine:3", "GPU fundamentals:3", "From a prompt to the GPU:3", "Reading GPU hardware:5", "AI software & training at scale:4", "LLM inference engineering:3", "LLM serving engines:6", "Find & fix bottlenecks:2", "Clusters & data centers:3", "Industry, benchmarks & customers:3", "Hardware in 2026: desk, rack & TPU:3", "Study paths:3", "Reference:10"];
+  const want = ["01. Foundations:3", "02. GPU Basics:4", "03. Request Path:4", "04. Reading Hardware:3", "05. Multi-GPU Training:4", "06. LLM Inference:4", "07. Serving Engines:5", "08. Clusters:3", "09. Find & Fix:3", "10. Industry:5"];
   const got = groups;
   assert(JSON.stringify(got) === JSON.stringify(want), "groups " + got.join(" | "));
   assert((await page.textContent(".course-progress")).includes("0 / 38"), "progress total");
+  // The cookbook and the companion notes moved from the rail to the Cheatsheets page.
+  await open(page, "cheatsheets");
+  const sheets = await page.$$eval("#cheatsheets-root a", (as) => as.map((a) => [a.getAttribute("href"), a.textContent]));
+  assert(sheets[0][0] === "#/cookbook" && sheets.length === 10 && sheets.slice(1).every(([href, text]) => href.startsWith("https://github.com/vic4code/high-performance-computing/blob/main/") && text.includes("↗")), "cheatsheets " + JSON.stringify(sheets));
+});
+
+await check("Navigation: 4 header tabs, 10 numbered chapters in the rail, lesson head shows its chapter and Lesson k of n", async (page) => {
+  await open(page, "kv-cache/1");
+  const tabs = await page.$$eval(".course-top .top-links a", (as) => as.map((a) => a.textContent));
+  assert(JSON.stringify(tabs) === JSON.stringify(["Learn", "Practice", "Cheatsheets", "Glossary"]), "tabs " + tabs.join(","));
+  const chapters = await page.$$eval("#course-nav .course-group summary > span", (s) => s.map((x) => x.textContent));
+  assert(chapters.length === 10 && chapters.every((c, i) => c.startsWith(String(i + 1).padStart(2, "0") + ". ")), "chapters " + chapters.join(","));
+  assert(await page.textContent(".rail-title") === "Course · 38 lessons", "rail heading");
+  assert(await page.locator("#course-nav a[aria-current=page]").textContent() === "KV Cache", "short rail name");
+  const [chapter, position, title, hook] = await page.$eval("#kv-cache .lesson-head", (h) => [h.querySelector(".lesson-context strong").textContent, h.querySelector(".lesson-meta").textContent, h.querySelector("h1").textContent, h.querySelector(".lesson-hook")?.textContent]);
+  assert(chapter === "06. LLM Inference" && position === "Lesson 2 of 4", "lesson head " + chapter + " / " + position);
+  assert(title.length > "KV Cache".length && hook?.endsWith("?"), "long H1 and hook: " + title + " | " + hook);
+  // Learn reopens the last lesson; Practice and Cheatsheets are routes of their own.
+  await open(page, "practice");
+  assert(await page.locator("#practice-root").count() === 1 && await page.textContent("#practice h1") === "Practice", "practice placeholder");
+  assert(await page.locator(".top-links [aria-current=page]").textContent() === "Practice", "practice tab active");
+  assert(await page.$eval("#tab-learn", (a) => a.hash) === "#/kv-cache/1", "Learn goes back to the last lesson");
+  assert(await page.locator("#course-nav a[aria-current=page]").count() === 0, "no rail lesson selected on Practice");
+  await open(page, "cookbook");
+  assert(await page.locator(".top-links [aria-current=page]").textContent() === "Cheatsheets", "cookbook sits under Cheatsheets");
 });
 
 await check("A1 direct step URLs open the right step with matching text", async (page) => {
@@ -784,23 +812,23 @@ await check("Lesson 10: selecting a model changes the capacity diagram numerical
 });
 
 for (const width of [320, 390, 768, 881, 1024, 1101, 1201, 1440, 1501, 1701, 1920]) {
-  await check(`Home landing page: headline, chip stage, Start and Star in the header, labelled hero drawing, no overflow · ${width}px`, async (page) => {
-    // First with a saved position: "Continue NN" is the widest header label and must still fit.
+  await check(`Home landing page: headline, chip stage, Learn and Star in the header, labelled hero drawing, no overflow · ${width}px`, async (page) => {
+    // First with a saved position: the Learn tab reopens it.
     await open(page, "home");
     await page.evaluate(() => localStorage.setItem("hpc.lastLesson", "#/gpu-sm/6"));
     await page.reload();
     await page.waitForSelector("#home .home-scene svg text");
     const resume = await page.evaluate(() => {
-      const link = document.querySelector("#top-resume");
+      const link = document.querySelector("#tab-learn");
       const top = [...document.querySelectorAll(".course-top a, .course-top button")].filter((el) => el.offsetWidth);
       const boxes = top.map((el) => el.getBoundingClientRect());
       return { text: link.textContent, hash: link.hash, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         clash: top.filter((el, i) => boxes[i].right > innerWidth + .5 || boxes[i].width < 40 || boxes.slice(i + 1).some((o) => boxes[i].left < o.right && boxes[i].right > o.left && boxes[i].top < o.bottom && boxes[i].bottom > o.top)).map((el) => el.textContent.trim()) };
     });
-    assert(/^Continue \d\d →$/.test(resume.text) && resume.hash === "#/gpu-sm/6", "resume link " + JSON.stringify(resume));
-    assert(resume.overflow <= 0 && !resume.clash.length, "header with Continue: overflow " + resume.overflow + ", " + resume.clash.join(", "));
+    assert(resume.text === "Learn" && resume.hash === "#/gpu-sm/6", "resume link " + JSON.stringify(resume));
+    assert(resume.overflow <= 0 && !resume.clash.length, "header: overflow " + resume.overflow + ", " + resume.clash.join(", "));
     await page.evaluate(() => { localStorage.removeItem("hpc.lastLesson"); location.hash = "#/gpu-sm/3"; });
-    await page.waitForFunction(() => document.querySelector("#top-resume").hidden);
+    await page.waitForFunction(() => document.querySelector("#tab-learn").hash === "#/gpu-sm/3");
     await page.evaluate(() => localStorage.removeItem("hpc.lastLesson")); // opening a lesson saved it again
     await open(page, "home");
     await page.waitForSelector("#home .home-scene svg text");
@@ -834,7 +862,8 @@ for (const width of [320, 390, 768, 881, 1024, 1101, 1201, 1440, 1501, 1701, 192
     // The three chips sit side by side at every width and are fully on the first screen.
     assert(info.stage === 3 && info.stageRow && info.stageArt === 3 && info.stageCells === 192, "chip stage " + JSON.stringify([info.stage, info.stageRow, info.stageArt, info.stageCells]));
     assert(info.stageBottom <= 900, "chip stage ends at " + Math.round(info.stageBottom) + " px, below the first screen");
-    await page.locator("#top-resume", { hasText: "Start" }).click();
+    assert(await page.$eval("#tab-learn", (a) => a.hash) === "#/machine/1", "Learn without a saved lesson opens lesson 01");
+    await page.locator("#tab-learn").click();
     await page.waitForFunction(() => location.hash === "#/machine/1");
   }, { viewport: { width, height: 900 } });
 }

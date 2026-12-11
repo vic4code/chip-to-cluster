@@ -298,3 +298,66 @@ button:not(:disabled):active { transform: translateY(2px); box-shadow: 0 0 0 var
 }
 /* Hover feedback on every scene control, not just Next. */
 @media (hover: hover) { .sa-toggle button:hover:not([aria-pressed="true"]), .sa-replay:hover, .sa-pause:hover, .sa-more:hover { transform: translateY(-1px); background: color-mix(in srgb, var(--panel) 94%, var(--edge)); } }
+
+/* Header: brand left, activity tabs in the center, a wide search and an icon-only Star on the right.
+   About 54 px tall and not sticky. Phones: a second row holds the tabs, scrollable if they do not fit. */
+.course-top { min-height: 54px; padding: 6px 20px; gap: 16px; position: static; }
+.top-links { flex: 1; justify-content: center; margin: 0; gap: 4px; }
+.top-links a::before { display: none; }
+.top-links a, .top-links a[aria-current="page"] { min-height: 38px; padding: 6px 14px; font-weight: 650; }
+.top-links a:not([aria-current="page"]):hover { background: #ebe0d2; color: var(--ink); text-decoration: none; }
+#find-lesson { width: clamp(220px, 21vw, 320px); height: 40px; min-height: 40px; padding: 0 12px; justify-content: flex-start; }
+#find-lesson span, #find-lesson kbd { display: inline; }
+#find-lesson span { overflow: hidden; text-overflow: ellipsis; }
+.top-star { width: 40px; min-width: 40px; height: 40px; padding: 0; justify-content: center; }
+.top-star svg { width: 18px; height: 18px; }
+.layout { min-height: calc(100dvh - 54px); }
+.rail { min-height: calc(100dvh - 54px); }
+@media (min-width: 881px) { .rail { height: calc(100svh - 54px); } }
+@media (max-width: 1100px) and (min-width: 881px) {
+  #find-lesson { width: 44px; padding: 0; justify-content: center; }
+  #find-lesson span, #find-lesson kbd { display: none; }
+}
+@media (max-width: 880px) {
+  .course-top { display: grid; grid-template-columns: minmax(0,1fr) auto auto auto; grid-template-areas: "brand search star contents" "tabs tabs tabs tabs"; gap: 4px 6px; padding: 4px 12px; }
+  .top-links { grid-area: tabs; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; gap: 2px; margin: 0 -4px; padding: 2px 4px 4px; }
+  .top-links::-webkit-scrollbar { display: none; }
+  .top-links a, .top-links a[aria-current="page"] { flex: 1 0 auto; justify-content: center; min-height: 40px; padding: 4px 10px; font-size: .84rem; }
+  #find-lesson { grid-area: search; width: 44px; height: 44px; padding: 0; justify-content: center; }
+  #find-lesson span, #find-lesson kbd { display: none; }
+  .top-star { grid-area: star; width: 44px; height: 44px; min-height: 44px; }
+  .course-toggle { grid-area: contents; }
+}
+@media (max-width: 360px) {
+  .top-links a, .top-links a[aria-current="page"] { padding: 4px 6px; font-size: .78rem; }
+}
+
+/* Rail: numbered chapters with a done count, short lesson names, a progress block at the bottom. */
+.course-group summary { justify-content: flex-start; }
+.course-group summary > span { min-width: 0; }
+.rail .group-items a > span { min-width: 0; }
+.rail a[data-complete="true"]::after { content: "✓"; margin-left: auto; padding-left: 6px; color: #3a6b1f; font-weight: 800; }
+.course-progress { display: grid; gap: 7px; margin-top: auto; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.course-progress-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.course-progress-head strong { font: 750 .7rem/1.3 var(--ui-mono, ui-monospace, monospace); letter-spacing: .08em; text-transform: uppercase; color: var(--quiet); }
+.course-progress progress { width: 100%; height: 8px; }
+
+/* Lesson head: chapter and position above the title, then the chapter's hook question. */
+.visual-cell > .lesson-head { grid-template-areas: "context chips" "name name" "hook hook" "goal goal"; }
+.lesson-hook { grid-area: hook; margin: 0; font-size: .9rem; font-style: italic; color: var(--ink); max-width: none !important; }
+@media (max-width: 680px) {
+  .visual-cell > .lesson-head { grid-template-areas: "context" "name" "chips" "hook" "goal"; }
+}
+
+/* Home: ten chapter cards, then the study paths. */
+@media (min-width: 1200px) { .home-asks:not(.home-paths) { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (max-width: 1199px) and (min-width: 681px) { .home-asks:not(.home-paths) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Cheatsheets: the cookbook and the companion notes as a list of cards. */
+.cheat-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cheat-list a { display: grid; gap: 4px; height: 100%; box-sizing: border-box; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); text-decoration: none; }
+.cheat-list a:hover, .cheat-list a:focus-visible { border-color: var(--accent); }
+.cheat-list a span { color: var(--quiet); font-size: .85rem; }
+#cheatsheets, #practice { padding: 8px 4px; }
+#cheatsheets .lesson-meta, #practice .lesson-meta { justify-self: start; white-space: normal; }
+@media (max-width: 680px) { .lesson-context { justify-content: flex-start; } }

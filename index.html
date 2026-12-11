@@ -23,7 +23,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -->
-<html lang="en" data-type="software"><head><meta charset="utf-8"><script>(function(){var root=document.documentElement;root.classList.add("booting");function fail(){root.classList.remove("booting");if(!window.__hpcBooted)root.classList.add("boot-failed");}addEventListener("error",function(event){var node=event.target;if(node&&node.tagName==="SCRIPT"&&/assets\//.test(node.src||""))root.classList.add("boot-failed");},true);addEventListener("load",fail);setTimeout(function(){root.classList.remove("booting");},20000);})();</script><link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png"><meta name="viewport" content="width=device-width,initial-scale=1"><title>High Performance Computing | CPU, GPU &amp; AI infrastructure</title><meta name="description" content="Explore CPU scheduling, AI requests, the GPU software stack, memory and precision, GPU links, and the NVIDIA CUDA vs AMD ROCm stack for parallel training and inference and GPU clusters with Slurm, LLM serving with vLLM and SGLang, and DGX Spark in thirty-six interactive lessons, from inside a chip to racks, clusters and the AI industry."><meta name="page-type" content="software"><meta name="site-kind" content="software">
+<html lang="en" data-type="software"><head><meta charset="utf-8"><script>(function(){var root=document.documentElement;root.classList.add("booting");function fail(){root.classList.remove("booting");if(!window.__hpcBooted)root.classList.add("boot-failed");}addEventListener("error",function(event){var node=event.target;if(node&&node.tagName==="SCRIPT"&&/assets\//.test(node.src||""))root.classList.add("boot-failed");},true);addEventListener("load",fail);setTimeout(function(){root.classList.remove("booting");},20000);})();</script><link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png"><meta name="viewport" content="width=device-width,initial-scale=1"><title>High Performance Computing | CPU, GPU &amp; AI infrastructure</title><meta name="description" content="Explore CPU scheduling, AI requests, the GPU software stack, memory and precision, GPU links, and the NVIDIA CUDA vs AMD ROCm stack for parallel training and inference and GPU clusters with Slurm, LLM serving with vLLM and SGLang, and DGX Spark in thirty-eight interactive lessons, from inside a chip to racks, clusters and the AI industry."><meta name="page-type" content="software"><meta name="site-kind" content="software">
 <style>
 
 
@@ -512,15 +512,14 @@ footer { margin-top: 17px; }
 @media (max-width: 880px) { .top-star span { display: none; } .top-star { padding: 0 12px; } }
 @media (max-width: 360px) { .wordmark-short { display: none; } }
 </style>
-<link rel="stylesheet" href="assets/scenes.css?v=20261212w"><link rel="stylesheet" href="assets/notebook.css?v=20261212w"></head>
+<link rel="stylesheet" href="assets/scenes.css?v=20261212x"><link rel="stylesheet" href="assets/notebook.css?v=20261212x"></head>
 <body><div class="wrap">
 <a class="skip-link" id="skip-link" href="#main">Skip to lesson</a>
 <header class="course-top">
   <a class="wordmark" href="#/home" aria-label="High Performance Computing home"><span class="wordmark-icon" aria-hidden="true"><svg viewBox="2 2 60 60"><path d="M11.166666666666666 34.083333333333336l-3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M11.166666666666666 34.083333333333336l-3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M36.166666666666664 42.416666666666664l3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M36.166666666666664 42.416666666666664l3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.333333333333332 36.166666666666664l-3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.333333333333332 36.166666666666664l-3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M40.33333333333333 40.333333333333336l3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M40.33333333333333 40.333333333333336l3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 38.25l-3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 38.25l-3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M44.5 38.25l3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M44.5 38.25l3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M23.666666666666664 40.33333333333333l-3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M23.666666666666664 40.33333333333333l-3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M48.666666666666664 36.16666666666667l3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M48.666666666666664 36.16666666666667l3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M27.833333333333336 42.41666666666667l-3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M27.833333333333336 42.41666666666667l-3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M52.833333333333336 34.08333333333333l3.6 1.8v4.2" fill="none" stroke="#2d2a3e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M52.833333333333336 34.08333333333333l3.6 1.8v4.2" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 27L32 39.5L32 43.5L7 31Z" fill="#3b7a52" stroke="#2d2a3e" stroke-width="2.2" stroke-linejoin="round"/><path d="M32 39.5L57 27L57 31L32 43.5Z" fill="#2f6a46" stroke="#2d2a3e" stroke-width="2.2" stroke-linejoin="round"/><path d="M32 14.5L57 27L32 39.5L7 27Z" fill="#4f9a6a" stroke="#2d2a3e" stroke-width="2.2" stroke-linejoin="round"/><path d="M32 17L52 27L32 37L12 27Z" fill="#63b07d" stroke="#2d2a3e" stroke-width="2.2" stroke-linejoin="round"/><path d="M15 19L32 27.5L32 35.5L15 27Z" fill="#55537a" stroke="#2d2a3e" stroke-width="2.2" stroke-linejoin="round"/><path d="M32 27.5L49 19L49 27L32 35.5Z" fill="#47456b" stroke="#2d2a3e" stroke-width="2.2" stroke-linejoin="round"/><path d="M32 10.5L49 19L32 27.5L15 19Z" fill="#6e6c93" stroke="#2d2a3e" stroke-width="2.2" stroke-linejoin="round"/><path d="M21 18L28 14.5" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/></svg></span><span><span class="wordmark-long">High Performance <b>Computing</b></span><span class="wordmark-short">HPC</span></span></a>
-  <nav class="top-links" aria-label="Site"><a href="#/home" data-route="home">Home</a><a href="#/machine/1" data-route="foundations">Systems</a><a href="#/ai-software-stack/1" data-route="ai-stack">AI Stack</a><a href="#/glossary" data-route="glossary">Glossary</a></nav>
-  <a class="top-cta" id="top-resume" href="#/machine/1" hidden>Start →</a>
-  <a class="top-star" id="top-star" href="https://github.com/vic4code/high-performance-computing" target="_blank" rel="noopener" aria-label="Star on GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z" fill="currentColor"/></svg><span>Star<i> on GitHub</i></span></a>
-  <button type="button" id="find-lesson" aria-label="Find a lesson" aria-haspopup="dialog"><span>Find a lesson</span><kbd>/</kbd></button>
+  <nav class="top-links" aria-label="Site"><a href="#/machine/1" id="tab-learn" data-route="learn">Learn</a><a href="#/practice" data-route="practice">Practice</a><a href="#/cheatsheets" data-route="cheatsheets">Cheatsheets</a><a href="#/glossary" data-route="glossary">Glossary</a></nav>
+  <button type="button" id="find-lesson" aria-label="Search lessons and terms" aria-haspopup="dialog"><span>Search lessons &amp; terms…</span><kbd>/</kbd></button>
+  <a class="top-star" id="top-star" href="https://github.com/vic4code/high-performance-computing" target="_blank" rel="noopener" aria-label="Star on GitHub" title="Star on GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z" fill="currentColor"/></svg><span class="visually-hidden">Star on GitHub</span></a>
   <button class="course-toggle" id="course-toggle" aria-label="Course contents" aria-controls="course-nav" aria-expanded="false">Contents</button>
 </header>
 <dialog id="lesson-search" aria-labelledby="search-title">
@@ -582,45 +581,47 @@ footer { margin-top: 17px; }
 
 <section data-lesson="home" id="home"><div id="home-root"></div></section>
 <section data-lesson="glossary" id="glossary"><div id="glossary-root"></div></section>
+<section data-lesson="cheatsheets" id="cheatsheets"><div id="cheatsheets-root"></div></section>
+<section data-lesson="practice" id="practice"><section id="practice-root"></section></section>
 <section data-lesson="cookbook" id="cookbook">
 <div class="lesson-head"><p class="eyebrow">Learning cookbook</p><h2>Learn one mechanism at a time</h2><p>Start with one question you can answer after a short lesson. Use the same structure across CPU, GPU, HPC, and AI infrastructure topics.</p></div>
 <div class="card module"><h3>Recipe for a new lesson</h3><ol><li>Write one learning goal and list any prerequisites.</li><li>Pick a familiar analogy. State where it stops matching reality.</li><li>Draw one system and show three to five changes in its state.</li><li>Explain one real case and give one measure that could test the explanation.</li><li>Answer a checkpoint from memory, then cite the primary sources.</li></ol><p><a href="https://github.com/vic4code/high-performance-computing/blob/main/Learning%20Recipe%20Template.md">Reusable learning recipe template</a></p></div>
 <div class="subsection"><h3>CPU &amp; operating systems</h3><div class="card module"><p>Start with process, scheduling, address space, and concurrency in <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/">Operating Systems: Three Easy Pieces</a>. Use <a href="https://www.nand2tetris.org/">Nand to Tetris</a> if you want to see how a CPU is built from logic. The <a href="https://training.linuxfoundation.org/certification/linux-foundation-certified-sysadmin-lfcs/">LFCS objectives</a> give you a practical Linux operations track.</p></div></div>
 <div class="subsection"><h3>GPU &amp; AI infrastructure</h3><div class="card module"><p>Read the <a href="https://www.nvidia.com/en-gb/learn/certification/ai-infrastructure-operations-associate/">NVIDIA NCA-AIIO blueprint</a> for accelerated computing, architecture, software, and operations. Pair it with the <a href="https://www.amd.com/en/developer/resources/technical-articles/2026/announcing-the-rocm-certification-program.html">AMD ROCm Associate curriculum</a> for GPU programming, profiling, and multi-GPU work.</p><p>Practise in order: <a href="#/stack/1">the GPU software stack</a>, <a href="#/memory-precision/1">memory, bandwidth and precision</a>, <a href="#/prefill-decode/1">prefill and decode</a>, then <a href="#/gpu-links/1">two GPUs on one job</a>.</p></div></div>
-<div class="subsection"><h3>AI frameworks, parallelism, training &amp; inference</h3><div class="card module"><p>Interactive lessons 15–21, 25 and 29 compare NVIDIA CUDA and AMD ROCm from kernels to cluster scale: <a href="#/ai-software-stack/1">CUDA vs ROCm software stack</a>, <a href="#/model-parallelism/1">model &amp; data parallelism (DP, TP, PP, CP, EP)</a>, <a href="#/pipeline-bubbles/1">pipeline bubbles from GPipe to DualPipe</a>, <a href="#/training-optimization/1">large-scale training (NeMo vs Primus)</a>, <a href="#/inference-optimization/1">inference serving (TensorRT-LLM &amp; Dynamo vs Quark, AITER, vLLM/SGLang)</a>, <a href="#/kv-cache/1">KV cache engineering</a>, <a href="#/quantization/1">quantization</a>, and <a href="#/optimization-playbook/1">choosing an optimization and its trade-offs</a>.</p><ol>
+<div class="subsection"><h3>AI frameworks, parallelism, training &amp; inference</h3><div class="card module"><p>These interactive lessons compare NVIDIA CUDA and AMD ROCm from kernels to cluster scale: <a href="#/ai-software-stack/1">CUDA vs ROCm software stack</a>, <a href="#/model-parallelism/1">model &amp; data parallelism (DP, TP, PP, CP, EP)</a>, <a href="#/pipeline-bubbles/1">pipeline bubbles from GPipe to DualPipe</a>, <a href="#/training-optimization/1">large-scale training (NeMo vs Primus)</a>, <a href="#/inference-optimization/1">inference serving (TensorRT-LLM &amp; Dynamo vs Quark, AITER, vLLM/SGLang)</a>, <a href="#/kv-cache/1">KV cache engineering</a>, <a href="#/quantization/1">quantization</a>, and <a href="#/optimization-playbook/1">choosing an optimization and its trade-offs</a>.</p><ol>
 <li><strong>Software stack &amp; portability.</strong> Compare <a href="https://docs.nvidia.com/cuda/cuda-programming-guide/01-introduction/cuda-platform.html">CUDA</a> with <a href="https://rocm.docs.amd.com/en/latest/about/what-is-rocm.html">ROCm</a>, plus kernel libraries (<a href="https://github.com/NVIDIA/cutlass">CUTLASS</a> vs <a href="https://rocm.docs.amd.com/projects/composable_kernel/en/latest/">Composable Kernel</a> and <a href="https://github.com/ROCm/aiter">AITER</a>).</li>
 <li><strong>Parallelism &amp; training.</strong> Map 5D parallelism across <a href="https://github.com/NVIDIA/Megatron-LM">Megatron-Core</a> / <a href="https://docs.nvidia.com/nemo-framework/user-guide/latest/index.html">NeMo</a> and <a href="https://github.com/AMD-AGI/Primus">AMD ROCm Primus</a>.</li>
 <li><strong>Inference &amp; quantization.</strong> Compare NVFP4 and OCP MXFP4 across <a href="https://github.com/NVIDIA/Model-Optimizer">Model Optimizer</a>, <a href="https://quark.docs.amd.com/latest/">AMD Quark</a>, <a href="https://github.com/NVIDIA/TensorRT-LLM">TensorRT-LLM</a>, <a href="https://github.com/ai-dynamo/dynamo">Dynamo</a>, <a href="https://docs.vllm.ai/en/latest/">vLLM</a>, and <a href="https://docs.sglang.io/">SGLang</a>.</li>
 </ol><p><a href="https://github.com/vic4code/high-performance-computing/blob/main/NVIDIA-AMD-AI-Stack-Notes.md">Read the full NVIDIA vs AMD AI stack &amp; HPC notes</a> · <a href="https://github.com/vic4code/high-performance-computing/blob/main/Learning%20Cookbook.md">Full learning map</a></p></div></div>
-<div class="subsection"><h3>CUDA &amp; ROCm ecosystem, GPU clusters &amp; Slurm</h3><div class="card module"><p>Interactive lessons 30–32 and 14 zoom from <a href="#/datacenter/1">a whole data center down to one GPU lane</a>, then move from one GPU package to a whole cluster: <a href="#/gpu-packages/1">NVIDIA vs AMD packages, nodes and racks</a>, <a href="#/slurm-cluster/1">a training job on a Slurm GPU cluster</a>, and <a href="#/cluster-optimization/1">multi-node optimization</a>.</p><ol><li><strong>Kernels first.</strong> Read <em>Programming Massively Parallel Processors</em> from the <a href="https://github.com/alternbits/awesome-cuda-books">awesome-cuda-books</a> list, then profile and optimize kernels on ROCm with <a href="https://github.com/datawhalechina/hello-gpu">hello-gpu</a>.</li><li><strong>Optimization habits.</strong> Profile before changing code, keep work data-parallel and avoid branches in inner loops (<a href="https://developer.nvidia.com/gpugems/gpugems2/part-iv-general-purpose-computation-gpus-primer/chapter-35-gpu-program-optimization">GPU Gems 2, chapter 35</a>).</li><li><strong>Clusters.</strong> Configure <a href="https://slurm.schedmd.com/gres.html">Slurm GRES</a> and <a href="https://slurm.schedmd.com/topology.html">topology</a>, then follow <a href="https://www.amd.com/en/products/software/rocm/hpc.html">ROCm for HPC</a> and the <a href="https://www.amd.com/en/developer.html">AMD Developer Central</a> guides.</li></ol><p><a href="https://github.com/vic4code/high-performance-computing/blob/main/GPU-Cluster-CUDA-Learning-Map.md">Read the GPU cluster &amp; CUDA/ROCm learning map</a></p></div></div>
-<div class="subsection"><h3>GPU internals, bottlenecks, industry &amp; customers</h3><div class="card module"><p>Lessons 01–03 open the machine itself (<a href="#/machine/1">what is inside a computer</a>, <a href="#/cpu-core/1">inside a CPU</a>, <a href="#/os-basics/1">what the operating system does</a>); lessons 04–06 open the GPU: <a href="#/gpu-cores/1">cores, warps and SIMT</a>, <a href="#/gpu-sm/1">inside one SM</a> and <a href="#/gpu-memory/1">the memory hierarchy and latency hiding</a>. Lessons 11 and 28 teach you to <a href="#/product-names/1">decode product names</a> and <a href="#/bottlenecks/1">find where a GPU job waits</a>. Lessons 33–35 map <a href="#/vendor-map/1">Intel, AMD and NVIDIA</a>, <a href="#/benchmarks/1">benchmarks and leaderboards</a>, and <a href="#/customer-problems/1">real customer problems with each vendor's answer</a>.</p><p><a href="https://github.com/vic4code/high-performance-computing/blob/main/GPU-Foundations-Bottlenecks-Industry.md">Read the GPU foundations, bottlenecks and industry notes</a></p></div></div>
+<div class="subsection"><h3>CUDA &amp; ROCm ecosystem, GPU clusters &amp; Slurm</h3><div class="card module"><p>These lessons zoom from <a href="#/datacenter/1">a whole data center down to one GPU lane</a>, then move from one GPU package to a whole cluster: <a href="#/gpu-packages/1">NVIDIA vs AMD packages, nodes and racks</a>, <a href="#/slurm-cluster/1">a training job on a Slurm GPU cluster</a>, and <a href="#/cluster-optimization/1">multi-node optimization</a>.</p><ol><li><strong>Kernels first.</strong> Read <em>Programming Massively Parallel Processors</em> from the <a href="https://github.com/alternbits/awesome-cuda-books">awesome-cuda-books</a> list, then profile and optimize kernels on ROCm with <a href="https://github.com/datawhalechina/hello-gpu">hello-gpu</a>.</li><li><strong>Optimization habits.</strong> Profile before changing code, keep work data-parallel and avoid branches in inner loops (<a href="https://developer.nvidia.com/gpugems/gpugems2/part-iv-general-purpose-computation-gpus-primer/chapter-35-gpu-program-optimization">GPU Gems 2, chapter 35</a>).</li><li><strong>Clusters.</strong> Configure <a href="https://slurm.schedmd.com/gres.html">Slurm GRES</a> and <a href="https://slurm.schedmd.com/topology.html">topology</a>, then follow <a href="https://www.amd.com/en/products/software/rocm/hpc.html">ROCm for HPC</a> and the <a href="https://www.amd.com/en/developer.html">AMD Developer Central</a> guides.</li></ol><p><a href="https://github.com/vic4code/high-performance-computing/blob/main/GPU-Cluster-CUDA-Learning-Map.md">Read the GPU cluster &amp; CUDA/ROCm learning map</a></p></div></div>
+<div class="subsection"><h3>GPU internals, bottlenecks, industry &amp; customers</h3><div class="card module"><p>Chapter 01 opens the machine itself (<a href="#/machine/1">what is inside a computer</a>, <a href="#/cpu-core/1">inside a CPU</a>, <a href="#/os-basics/1">what the operating system does</a>); chapter 02 opens the GPU: <a href="#/gpu-cores/1">cores, warps and SIMT</a>, <a href="#/gpu-sm/1">inside one SM</a> and <a href="#/gpu-memory/1">the memory hierarchy and latency hiding</a>. Two lessons teach you to <a href="#/product-names/1">decode product names</a> and <a href="#/bottlenecks/1">find where a GPU job waits</a>. Three lessons map <a href="#/vendor-map/1">Intel, AMD and NVIDIA</a>, <a href="#/benchmarks/1">benchmarks and leaderboards</a>, and <a href="#/customer-problems/1">real customer problems with each vendor's answer</a>.</p><p><a href="https://github.com/vic4code/high-performance-computing/blob/main/GPU-Foundations-Bottlenecks-Industry.md">Read the GPU foundations, bottlenecks and industry notes</a></p></div></div>
 </section>
 <nav class="footnav" id="lesson-navigation" aria-label="Previous and next chapter"><a id="prev-chapter"></a><a id="next-chapter"></a></nav>
 <footer>Hardware positions and timing are teaching illustrations. <a href="https://github.com/wheresryan22/anatomy">Anatomy toolkit</a><a href="https://byte-sized-algorithms.vercel.app/">Lesson inspiration: Algo Lab</a><a href="https://github.com/vic4code/high-performance-computing">Source repository</a></footer>
 </main></div></div>
-<script src="assets/lesson-meta.js?v=20261212w"></script>
-<script src="assets/lesson-traces.js?v=20261212w"></script>
-<script src="assets/scene-floor.js?v=20261212w"></script>
-<script src="assets/scenes.js?v=20261212w"></script>
-<script src="assets/lessons-gpu.js?v=20261212w"></script>
-<script src="assets/lessons-ai-stack.js?v=20261212w"></script>
-<script src="assets/lessons-cluster.js?v=20261212w"></script>
-<script src="assets/lessons-datacenter.js?v=20261212w"></script>
-<script src="assets/lessons-machine.js?v=20261212w"></script>
-<script src="assets/lessons-cpu.js?v=20261212w"></script>
-<script src="assets/lessons-os.js?v=20261212w"></script>
-<script src="assets/lessons-gpu-basics.js?v=20261212w"></script>
-<script src="assets/lessons-sm.js?v=20261212w"></script>
-<script src="assets/lessons-kvcache.js?v=20261212w"></script>
-<script src="assets/lessons-quant.js?v=20261212w"></script>
-<script src="assets/lessons-pipeline.js?v=20261212w"></script>
-<script src="assets/glossary.js?v=20261212w"></script>
-<script src="assets/lessons-diagnose.js?v=20261212w"></script>
-<script src="assets/lessons-industry.js?v=20261212w"></script>
-<script src="assets/lessons-serving.js?v=20261212w"></script>
-<script src="assets/lessons-runtimes.js?v=20261212w"></script>
-<script src="assets/lessons-local-ai.js?v=20261212w"></script>
-<script src="assets/lessons-tpu.js?v=20261212w"></script>
+<script src="assets/lesson-meta.js?v=20261212x"></script>
+<script src="assets/lesson-traces.js?v=20261212x"></script>
+<script src="assets/scene-floor.js?v=20261212x"></script>
+<script src="assets/scenes.js?v=20261212x"></script>
+<script src="assets/lessons-gpu.js?v=20261212x"></script>
+<script src="assets/lessons-ai-stack.js?v=20261212x"></script>
+<script src="assets/lessons-cluster.js?v=20261212x"></script>
+<script src="assets/lessons-datacenter.js?v=20261212x"></script>
+<script src="assets/lessons-machine.js?v=20261212x"></script>
+<script src="assets/lessons-cpu.js?v=20261212x"></script>
+<script src="assets/lessons-os.js?v=20261212x"></script>
+<script src="assets/lessons-gpu-basics.js?v=20261212x"></script>
+<script src="assets/lessons-sm.js?v=20261212x"></script>
+<script src="assets/lessons-kvcache.js?v=20261212x"></script>
+<script src="assets/lessons-quant.js?v=20261212x"></script>
+<script src="assets/lessons-pipeline.js?v=20261212x"></script>
+<script src="assets/glossary.js?v=20261212x"></script>
+<script src="assets/lessons-diagnose.js?v=20261212x"></script>
+<script src="assets/lessons-industry.js?v=20261212x"></script>
+<script src="assets/lessons-serving.js?v=20261212x"></script>
+<script src="assets/lessons-runtimes.js?v=20261212x"></script>
+<script src="assets/lessons-local-ai.js?v=20261212x"></script>
+<script src="assets/lessons-tpu.js?v=20261212x"></script>
 <script>const trace={"duration":1200,"core":[[0,20,"w1"],[110,200,"b"],[300,350,"b"],[470,500,"b"],[500,520,"w2"],[520,530,"tool"],[550,620,"tool"],[640,650,"w2"],[730,790,"b"],[900,905,"w1"],[1195,1200,"w2"]],"net":[[20,30,"net"],[476,490,"net"],[640,650,"net"],[889,900,"net"],[1182,1195,"net"]],"cloudWork":[[50,476,"cloud"],[670,889,"cloud"],[901,1182,"cloud"]],"diskWork":[[530,550,"tool"]],"control":{"terminal":[0,0],"cpu":[113.18529962702826,29.25374741246614],"ram":[219.4690565938718,56.72372973880621],"disk":[325.7528135607154,84.19371206514634],"network":[440.31842171978053,113.80421249483763],"cloud":[596.2932858399536,154.11730344128486]}};
 const $ = (id) => document.getElementById(id);
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -930,41 +931,43 @@ const lessons = [
   mounted["gpu-cores"],
   mounted["gpu-sm"],
   mounted["gpu-memory"],
+  mounted["memory-precision"],
   {id:"openbot", title:"Follow one AI request", goal:"See what your CPU does while the cloud model works.", scene:$("flow-art"), steps:$("flow-steps"), panel:$("request-copy").parentElement},
   {id:"gpu", title:"Watch work reach the GPU", goal:"Follow a prompt through the server, from the network card to GPU memory and back.", scene:$("board-art"), steps:$("gpu-steps"), panel:$("gpu-copy").parentElement},
   mounted.stack,
+  mounted["ai-software-stack"],
   {id:"products", title:"NVIDIA and AMD generations", goal:"Compare memory capacity across data-center GPU models.", scene:$("product-grid"), panel:$("model-copy").parentElement},
   mounted["product-names"],
-  mounted["memory-precision"],
-  mounted["gpu-links"],
   mounted["gpu-packages"],
-  mounted["ai-software-stack"],
+  mounted["gpu-links"],
   mounted["model-parallelism"],
   mounted["pipeline-bubbles"],
   mounted["training-optimization"],
   mounted["prefill-decode"],
   mounted["kv-cache"],
   mounted["quantization"],
+  mounted["speculative-decoding"],
+  mounted["inference-runtimes"],
   mounted["serving-engines"],
   mounted["disaggregated-serving"],
-  mounted["speculative-decoding"],
-  mounted["inference-optimization"],
-  mounted["inference-runtimes"],
   mounted["rust-serving"],
-  mounted["bottlenecks"],
-  mounted["optimization-playbook"],
+  mounted["inference-optimization"],
   mounted["datacenter"],
   mounted["slurm-cluster"],
   mounted["cluster-optimization"],
+  mounted["bottlenecks"],
+  mounted["optimization-playbook"],
+  mounted["customer-problems"],
   mounted["vendor-map"],
   mounted["benchmarks"],
-  mounted["customer-problems"],
   mounted["dgx-spark"],
   mounted["ai-hardware-2026"],
   mounted["tpu"],
   {id:"cookbook", title:"Learning Cookbook", goal:"Use a repeatable lesson template for CPU, GPU, HPC, and AI infrastructure."},
   {id:"home", title:"Start here", goal:"How AI runs on real hardware, from one CPU core to a data hall. Every lesson is in the course list."},
   {id:"glossary", title:"Glossary", goal:"Look up every term in the course, with the NVIDIA and AMD names side by side and the lesson that teaches it."},
+  {id:"cheatsheets", title:"Cheatsheets", goal:"The Learning Cookbook and the companion study notes, one click away."},
+  {id:"practice", title:"Practice", goal:"Practice problems for the course."},
 ];
 
 function elevateHeading(element, level) {
@@ -1144,28 +1147,55 @@ function showStateRows(rows, pairs) {
 localCpuState.setAttribute("role","status");
 
 const stepLessons = lessons.filter((lesson) => lesson.scene);
-const lessonTotal = String(stepLessons.length).padStart(2,"0");
 const byId = (ids) => ids.map((id) => lessons.find((lesson) => lesson.id === id));
+// The course in numbered chapters. The first field is a stable key: the home chapter map, the
+// header tabs and anything else that needs a chapter look it up by key, never by its display name.
 const groups = [
-  ["Start here",byId(["home","glossary"])],
-  ["Foundations: inside the machine",byId(["machine","cpu-core","os-basics"])],
-  ["GPU fundamentals",byId(["gpu-cores","gpu-sm","gpu-memory"])],
-  ["From a prompt to the GPU",byId(["openbot","gpu","stack"])],
-  ["Reading GPU hardware",byId(["products","product-names","memory-precision","gpu-links","gpu-packages"])],
-  ["AI software & training at scale",byId(["ai-software-stack","model-parallelism","pipeline-bubbles","training-optimization"])],
-  ["LLM inference engineering",byId(["prefill-decode","kv-cache","quantization"])],
-  ["LLM serving engines",byId(["serving-engines","disaggregated-serving","speculative-decoding","inference-optimization","inference-runtimes","rust-serving"])],
-  ["Find & fix bottlenecks",byId(["bottlenecks","optimization-playbook"])],
-  ["Clusters & data centers",byId(["datacenter","slurm-cluster","cluster-optimization"])],
-  ["Industry, benchmarks & customers",byId(["vendor-map","benchmarks","customer-problems"])],
-  ["Hardware in 2026: desk, rack & TPU",byId(["dgx-spark","ai-hardware-2026","tpu"])],
-  ["Reference",byId(["cookbook"])],
+  ["foundations", "01. Foundations", byId(["machine","cpu-core","os-basics"])],
+  ["gpu-basics", "02. GPU Basics", byId(["gpu-cores","gpu-sm","gpu-memory","memory-precision"])],
+  ["request-path", "03. Request Path", byId(["openbot","gpu","stack","ai-software-stack"])],
+  ["reading-hardware", "04. Reading Hardware", byId(["products","product-names","gpu-packages"])],
+  ["multi-gpu", "05. Multi-GPU Training", byId(["gpu-links","model-parallelism","pipeline-bubbles","training-optimization"])],
+  ["llm-inference", "06. LLM Inference", byId(["prefill-decode","kv-cache","quantization","speculative-decoding"])],
+  ["serving", "07. Serving Engines", byId(["inference-runtimes","serving-engines","disaggregated-serving","rust-serving","inference-optimization"])],
+  ["clusters", "08. Clusters", byId(["datacenter","slurm-cluster","cluster-optimization"])],
+  ["find-fix", "09. Find & Fix", byId(["bottlenecks","optimization-playbook","customer-problems"])],
+  ["industry", "10. Industry", byId(["vendor-map","benchmarks","dgx-spark","ai-hardware-2026","tpu"])],
 ];
-const aiStackGroup = groups.filter(([name]) => ["AI software", "LLM inference", "LLM serving", "Find & fix", "Clusters", "Industry", "Hardware in 2026"].some((prefix) => name.startsWith(prefix))).flatMap(([, members]) => members);
-function trackOf(lesson) {
-  if (lesson.id === "home" || lesson.id === "glossary") return lesson.id;
-  if (lesson.id === "cookbook") return "reference";
-  return aiStackGroup.includes(lesson) ? "ai-stack" : "foundations";
+// Short names for the left rail; the full title stays as the lesson's H1.
+const railNames = {
+  "machine": "Inside a Computer", "cpu-core": "Inside a CPU", "os-basics": "Operating System",
+  "gpu-cores": "Inside a GPU", "gpu-sm": "Inside an SM", "gpu-memory": "GPU Memory", "memory-precision": "Bandwidth & Precision",
+  "openbot": "One AI Request", "gpu": "Request to GPU", "stack": "Drivers & Runtimes", "ai-software-stack": "CUDA vs ROCm",
+  "products": "GPU Generations", "product-names": "Product Names", "gpu-packages": "Packages & Racks",
+  "gpu-links": "GPU-to-GPU Links", "model-parallelism": "Parallelism Types", "pipeline-bubbles": "Pipeline Bubbles", "training-optimization": "NeMo vs Primus",
+  "prefill-decode": "Prefill & Decode", "kv-cache": "KV Cache", "quantization": "Quantization", "speculative-decoding": "Speculative Decoding",
+  "inference-runtimes": "Choosing a Runtime", "serving-engines": "Serving Engines", "disaggregated-serving": "Rack-Scale Serving", "rust-serving": "Rust in Serving", "inference-optimization": "NVIDIA vs AMD Serving",
+  "datacenter": "Data Center", "slurm-cluster": "Slurm Jobs", "cluster-optimization": "Multi-Node Tuning",
+  "bottlenecks": "Where Jobs Wait", "optimization-playbook": "Optimization Map", "customer-problems": "Customer Problems",
+  "vendor-map": "Who Builds What", "benchmarks": "Benchmarks", "dgx-spark": "DGX Spark", "ai-hardware-2026": "2026 Hardware", "tpu": "TPU vs GPU",
+};
+// One hook question per chapter (by key), and the part of the course it belongs to. The home page
+// chapter map reads this, and each lesson head shows its chapter's question under the title.
+const homeChapters = {
+  "foundations": ["The machine", "What is inside a computer, and what does one CPU core do?"],
+  "gpu-basics": ["The machine", "Why do thousands of small lanes beat a few big cores?"],
+  "request-path": ["The machine", "What happens between pressing Enter and the GPU starting work?"],
+  "reading-hardware": ["The machine", "How do you read an NVIDIA or AMD spec sheet?"],
+  "multi-gpu": ["The software", "How is one model split across many GPUs?"],
+  "llm-inference": ["The software", "Why is serving an LLM limited by memory, not math?"],
+  "serving": ["The software", "How do vLLM and SGLang keep GPUs busy?"],
+  "clusters": ["At scale", "How does a scheduler hand GPUs to jobs?"],
+  "find-fix": ["At scale", "Where does the time actually go?"],
+  "industry": ["The field", "Who builds what, and which fits the job: a desk machine, a rack or a TPU?"],
+};
+const railName = (lesson) => railNames[lesson.id] ?? lesson.title;
+// lesson id -> { key, label, members } of its chapter.
+const chapterOf = new Map(groups.flatMap(([key, label, members]) => members.map((lesson) => [lesson.id, { key, label, members }])));
+// Which header tab a page belongs to: every chapter lesson is under Learn; the home page has none.
+function tabOf(lesson) {
+  if (chapterOf.has(lesson.id)) return "learn";
+  return ({ cookbook: "cheatsheets", cheatsheets: "cheatsheets", practice: "practice", glossary: "glossary" })[lesson.id] ?? null;
 }
 
 // Coach layer: lesson chips, metric cards over the diagram, key idea, what changed,
@@ -1336,15 +1366,15 @@ function syncCoach(lesson, index) {
 
 for (const lesson of lessons) {
   const section = $(lesson.id);
-  const index = stepLessons.indexOf(lesson);
   section.querySelector(".lesson-head")?.remove();
   const heading = make("header","lesson-head");
+  const chapter = chapterOf.get(lesson.id);
   heading.append(
     make("h1",null,lesson.title),
-    make("p","eyebrow lesson-meta",index >= 0 ? "Lesson " + String(index + 1).padStart(2,"0") + " / " + lessonTotal : ({ home: "Course home · " + stepLessons.length + " interactive lessons", glossary: "Reference · every term in the course" })[lesson.id] ?? "Study paths and template"),
+    make("p","eyebrow lesson-meta",chapter ? "Lesson " + (chapter.members.indexOf(lesson) + 1) + " of " + chapter.members.length : ({ home: "Course home · " + stepLessons.length + " interactive lessons", glossary: "Reference · every term in the course", cheatsheets: "Reference · cookbook and study notes", practice: "Practice" })[lesson.id] ?? "Cheatsheet · lesson template and sources"),
     make("p",null,lesson.goal),
   );
-  if (!lesson.scene && ["home","glossary"].includes(lesson.id)) {
+  if (!lesson.scene && ["home","glossary","cheatsheets","practice"].includes(lesson.id)) {
     section.prepend(heading);
     continue;
   }
@@ -1355,11 +1385,13 @@ for (const lesson of lessons) {
     continue;
   }
 
-  const [groupName] = groups.find(([, members]) => members.includes(lesson));
+  // Lesson head: "03. Request Path / Lesson 2 of 4" above the title, then the chapter's hook question.
   const context = make("div", "lesson-context");
-  context.append(make("strong", null, groupName), heading.querySelector(".lesson-meta"));
-  heading.append(context);
+  context.append(make("strong", null, chapter.label), heading.querySelector(".lesson-meta"));
+  heading.prepend(context);
   heading.querySelector(":scope > p").className = "lesson-goal";
+  const hook = lessonMeta[lesson.id]?.hook ?? homeChapters[chapter.key]?.[1];
+  if (hook) heading.querySelector(".lesson-goal").before(make("p", "lesson-hook", hook));
   lesson.panel.classList.add("panel");
   lesson.panel.classList.remove("card","module","facts");
   const canvas = make("div","visual-cell");
@@ -1446,20 +1478,6 @@ const homeLadder = [
   ["72 GPUs", "One rack", "A GB200 NVL72 rack links 72 GPUs to work as one.", ["gpu-packages","ai-hardware-2026"]],
   ["Data hall", "Cluster & data center", "Power, cooling, networks, and a scheduler that hands GPUs to jobs.", ["datacenter","slurm-cluster"]],
 ];
-// One hook question per chapter, and the part of the course it belongs to. The home page course map reads this.
-const homeChapters = {
-  "Foundations": ["The machine", "What is inside a computer, and what does one CPU core do?"],
-  "GPU fundamentals": ["The machine", "Why do thousands of small lanes beat a few big cores?"],
-  "From a prompt": ["The machine", "What happens between pressing Enter and the GPU starting work?"],
-  "Reading GPU hardware": ["The machine", "How do you read an NVIDIA or AMD spec sheet?"],
-  "AI software": ["The software", "How is one model split across many GPUs?"],
-  "LLM inference": ["The software", "Why is serving an LLM limited by memory, not math?"],
-  "LLM serving": ["The software", "How do vLLM and SGLang keep GPUs busy?"],
-  "Find & fix": ["At scale", "Where does the time actually go?"],
-  "Clusters": ["At scale", "How does a scheduler hand GPUs to jobs?"],
-  "Hardware in 2026": ["The field", "A desk machine, a 2026 rack or a Google TPU: which fits the job?"],
-  "Industry": ["The field", "Who builds what, and what do customers struggle with?"],
-};
 // Three processor types side by side. Every row restates a lesson; the cards carry no numbers of their own.
 const homeChips = [
   ["CPU", "The generalist", "A few big cores that can run any program.",
@@ -1484,65 +1502,34 @@ const homeNotes = [
   ["AI hardware 2026 and DGX Spark", "AI-Hardware-2026-DGX-Spark.md"],
 ];
 const courseNav = $("course-nav");
-const navigationTitle = make("p","rail-title","Course");
-navigationTitle.append(make("small", null, stepLessons.length + " lessons"));
+// Left rail: the ten numbered chapters with a done count each, short lesson names, and a progress block
+// at the bottom. Study paths live on the home page; the cookbook and companion notes on Cheatsheets.
+const navigationTitle = make("p","rail-title","Course · " + stepLessons.length + " lessons");
 courseNav.replaceChildren(navigationTitle);
 const navLinks = new Map();
 const groupCounts = [];
 function lessonHash(lesson,index = 0) {
   return "#/" + lesson.id + (lesson.getSteps ? "/" + (index + 1) : "");
 }
-for (const [label, members] of groups) {
+for (const [key, label, members] of groups) {
   const group = make("details","course-group");
+  group.dataset.chapter = key;
   const list = make("div","group-items");
   const summary = make("summary");
-  summary.append(make("i", "folder-icon"), make("span", null, label));
-  if (members[0].getSteps) {
-    const count = make("small", "group-count");
-    summary.append(count);
-    groupCounts.push({ count, members });
-  }
+  const count = make("small", "group-count");
+  summary.append(make("span", null, label), count);
+  groupCounts.push({ count, members });
   group.append(summary,list);
   group.open = false;
   for (const lesson of members) {
     const link = make("a");
-    const number = lessons.indexOf(lesson) + 1;
     link.href = lessonHash(lesson);
-    if (lesson.getSteps) link.append(make("span","lesson-number",String(number).padStart(2,"0")));
-    link.append(make("span",null,lesson.title));
+    link.title = lesson.title;
+    link.append(make("span",null,railName(lesson)));
     list.append(link);
     navLinks.set(lesson.id,link);
   }
   courseNav.append(group);
-}
-
-
-// Catalog extras in the left rail: study paths (each opens its next lesson) and companion notes.
-const railPaths = [];
-{
-  const group = make("details", "course-group rail-paths");
-  const summary = make("summary");
-  summary.append(make("i", "folder-icon"), make("span", null, "Study paths"));
-  const list = make("div", "group-items");
-  for (const [title, blurb, ids] of homePaths) {
-    const members = byId(ids).filter(Boolean);
-    const link = make("a");
-    link.title = blurb;
-    const count = make("small", "path-count");
-    link.append(make("span", null, title), count);
-    list.append(link);
-    railPaths.push({ link, count, members });
-  }
-  group.append(summary, list);
-  courseNav.insertBefore(group, courseNav.querySelector(".course-group:last-of-type"));
-  const reference = [...courseNav.querySelectorAll(".course-group")].at(-1).querySelector(".group-items");
-  for (const [label, file] of homeNotes) {
-    const link = make("a");
-    link.href = "https://github.com/vic4code/high-performance-computing/blob/main/" + file;
-    link.rel = "noopener";
-    link.append(make("span", null, label + " ↗"));
-    reference.append(link);
-  }
 }
 
 const searchBox = $("lesson-search");
@@ -1551,23 +1538,22 @@ const resultsList = $("search-results");
 function findLessons() {
   const query = searchInput.value.trim().toLowerCase();
   resultsList.replaceChildren();
-  // Lessons first, best match on top: title, then id, then goal and chapter, then the lesson's key ideas.
-  const trackName = { "ai-stack": "AI Stack", foundations: "Systems", reference: "Reference", home: "Home", glossary: "Glossary" };
+  // Lessons first, best match on top: title or rail name, then id, then goal and chapter, then the lesson's key ideas.
+  const pageName = { home: "Home", glossary: "Glossary", cookbook: "Cheatsheets", cheatsheets: "Cheatsheets", practice: "Practice" };
+  const where = (lesson) => chapterOf.get(lesson.id)?.label ?? pageName[lesson.id] ?? "";
   const found = [];
-  for (const [group, members] of groups) {
-    for (const lesson of members) {
-      const has = (...parts) => parts.join(" ").toLowerCase().includes(query);
-      const meta = lessonMeta[lesson.id] ?? {};
-      const rank = has(lesson.title) ? 0 : has(lesson.id.replaceAll("-", " "), lesson.id) ? 1 : has(lesson.goal ?? "", trackName[trackOf(lesson)] ?? "", group) ? 2
-        : query.length >= 2 && has(...(meta.learn ?? []).map(([text]) => text), ...(meta.ideas ?? [])) ? 3 : -1;
-      if (rank >= 0) found.push([rank, lesson]);
-    }
+  for (const lesson of lessons) {
+    const has = (...parts) => parts.join(" ").toLowerCase().includes(query);
+    const meta = lessonMeta[lesson.id] ?? {};
+    const rank = has(lesson.title, railName(lesson)) ? 0 : has(lesson.id.replaceAll("-", " "), lesson.id) ? 1 : has(lesson.goal ?? "", where(lesson)) ? 2
+      : query.length >= 2 && has(...(meta.learn ?? []).map(([text]) => text), ...(meta.ideas ?? [])) ? 3 : -1;
+    if (rank >= 0) found.push([rank, lesson]);
   }
   found.sort((a, b) => a[0] - b[0]);
   for (const [, lesson] of found) {
     const result = make("a");
     result.href = lessonHash(lesson);
-    result.append(make("span", null, lesson.title), make("small", null, trackName[trackOf(lesson)] ?? trackOf(lesson)));
+    result.append(make("span", null, lesson.title), make("small", null, where(lesson)));
     resultsList.append(result);
   }
   // Glossary terms too (data from assets/glossary.js): a result opens the glossary at that term.
@@ -1629,7 +1615,9 @@ const progress = make("progress");
 progress.max = stepLessons.length;
 progress.setAttribute("aria-label","Lessons completed");
 const progressRow = make("div","course-progress");
-progressRow.append(make("strong", null, "Progress"),progress,progressText);
+const progressHead = make("div", "course-progress-head");
+progressHead.append(make("strong", null, "Progress"), progressText);
+progressRow.append(progressHead, progress);
 courseNav.append(progressRow);
 const completeButton = make("button","complete-button");
 $("next-chapter").before(completeButton);
@@ -1644,16 +1632,11 @@ let activeLesson; let routedHash = location.hash;
 
 function showProgress() {
   progress.value = completed.size;
-  progressText.textContent = completed.size + " / " + progress.max;
+  progressText.textContent = completed.size + " / " + progress.max + " done";
   for (const {count, members} of groupCounts) {
     count.textContent = members.filter(lesson => completed.has(lesson.id)).length + "/" + members.length;
   }
   navLinks.forEach((link,id) => { link.dataset.complete = completed.has(id); });
-  for (const { link, count, members } of railPaths) {
-    const nextUp = members.find((lesson) => !completed.has(lesson.id)) ?? members[0];
-    link.href = lessonHash(nextUp);
-    count.textContent = members.filter((lesson) => completed.has(lesson.id)).length + "/" + members.length;
-  }
   completeButton.hidden = !activeLesson.getSteps;
   const done = completed.has(activeLesson.id);
   completeButton.textContent = done ? "Completed ✓" : "Mark complete";
@@ -1742,7 +1725,15 @@ function syncStep(lesson) {
     history.replaceState(null,"",lessonHash(lesson,index));
     routedHash = location.hash;
   }
-  if (lesson === activeLesson) { try { localStorage.setItem(lastKey, lessonHash(lesson,index)); } catch {} }
+  if (lesson === activeLesson) { try { localStorage.setItem(lastKey, lessonHash(lesson,index)); } catch {} updateLearnTab(); }
+}
+
+// Header tab "Learn" reopens the last lesson step (hpc.lastLesson), else lesson 01.
+function updateLearnTab() {
+  let last;
+  try { last = localStorage.getItem(lastKey); } catch {}
+  const [, id] = (last ?? "").match(/^#\/([a-z0-9-]+)\/\d+$/) ?? [];
+  $("tab-learn").href = chapterOf.has(id) ? last : lessonHash(lessons[0]);
 }
 
 const toggle = $("course-toggle");
@@ -1790,17 +1781,17 @@ function routeChapter() {
   const changed = activeLesson !== lesson;
   if (changed) { stopGpu(); menu(false); scenes.setPaused(false); }
   activeLesson = lesson;
-  $("top-resume").hidden = lesson.id !== "home";
   document.querySelectorAll(".top-links a[data-route]").forEach((link) => {
-    const selected = link.dataset.route === trackOf(lesson);
+    const selected = link.dataset.route === tabOf(lesson);
     if (selected) link.setAttribute("aria-current","page");
     else link.removeAttribute("aria-current");
   });
-  const index = lessons.indexOf(lesson);
+  const index = stepLessons.indexOf(lesson);
   for (const item of lessons) {
     const current = item === lesson;
     $(item.id).hidden = !current;
     const link = navLinks.get(item.id);
+    if (!link) continue;
     if (current) {
       link.setAttribute("aria-current","page");
       link.closest("details").open = true;
@@ -1811,20 +1802,22 @@ function routeChapter() {
     if (position !== selectedStep(lesson)) lesson.getSteps()[position]?.click();
   }
   if (lesson.id === "gpu" && changed) showGpu(stageIndex,false);
-  // Home and the glossary sit outside the lesson sequence: home leads into lesson 01.
-  const outside = lesson.id === "home" || lesson.id === "glossary";
-  setChapterLink($("prev-chapter"),outside ? null : lessons[index - 1],"← ");
-  setChapterLink($("next-chapter"),lesson.id === "home" ? lessons[0] : outside ? null : lessons[index + 1],lesson.id === "home" ? "Start · " : "Next · ");
+  // Home, Practice, Cheatsheets, the cookbook and the glossary sit outside the lesson sequence: home leads into lesson 01.
+  const outside = !chapterOf.has(lesson.id);
+  setChapterLink($("prev-chapter"),outside ? null : stepLessons[index - 1],"← ");
+  setChapterLink($("next-chapter"),lesson.id === "home" ? stepLessons[0] : outside ? null : stepLessons[index + 1],lesson.id === "home" ? "Start · " : "Next · ");
   syncStep(lesson);
+  updateLearnTab();
   showProgress();
   document.title = lesson.id === "home" ? "High Performance Computing | CPU, GPU & AI infrastructure" : lesson.title + " | High Performance Computing";
   if (lesson.id === "home") renderHome();
+  if (lesson.id === "cheatsheets") renderCheatsheets();
   if (changed) window.scrollTo(0,0);
   requestAnimationFrame(() => phoneLabels(lesson.scene));
 }
 
-// Home page: what the course is about, and where to continue. The catalog lives in the left rail.
-function lessonNumber(lesson) { return String(stepLessons.indexOf(lesson) + 1).padStart(2, "0"); }
+// Home page: what the course is about, the chapter map and the study paths. The catalog lives in the left rail.
+const lessonList = (members) => members.map(railName).join(" · ");
 const repoUrl = "https://github.com/vic4code/high-performance-computing";
 function starIcon() {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -1925,23 +1918,13 @@ function homeWorkGrid(name, caption) {
 function renderHome() {
   const root = $("home-root");
   root.replaceChildren();
-  let last;
-  try { last = localStorage.getItem(lastKey); } catch {}
-  const [, lastId, lastStep] = (last ?? "").match(/^#\/([a-z0-9-]+)\/(\d+)$/) ?? [];
-  const resume = stepLessons.find((lesson) => lesson.id === lastId);
-  const next = resume ?? stepLessons.find((lesson) => !completed.has(lesson.id)) ?? stepLessons[0];
   const minutes = stepLessons.reduce((sum, lesson) => sum + (lessonMeta[lesson.id]?.minutes ?? 0), 0);
-  const chapters = groups.filter(([, members]) => members.some((lesson) => lesson.scene));
+  const chapters = groups;
 
   const hero = make("div", "home-hero");
   const headline = make("h2");
   headline.append("AI runs on ", make("em", null, "matrix math"), ".");
   hero.append(headline, make("p", null, "Every answer from a language model is mostly a long chain of matrix multiplications. Watch a CPU, a GPU and a Google TPU fill in the same result."));
-  // Start / Continue lives in the page header so the drawings own the first screen.
-  const go = $("top-resume");
-  go.textContent = resume ? "Continue " + lessonNumber(resume) + " →" : completed.size ? "Next: " + lessonNumber(next) + " →" : "Start →";
-  go.href = resume ? last : lessonHash(next);
-  go.title = (resume ? "Continue lesson " + lessonNumber(resume) + (lastStep ? ", step " + lastStep : "") : "Lesson " + lessonNumber(next)) + ": " + (resume ?? next).title;
   const stats = make("ul", "home-stats");
   for (const [value, label] of [[stepLessons.length, "interactive lessons"], ["≈ " + Math.round(minutes / 60 * 10) / 10 + " h", "of guided steps"], ["Free", "no sign-up"], [completed.size + " / " + stepLessons.length, "completed"]]) {
     const item = make("li");
@@ -1958,7 +1941,7 @@ function renderHome() {
     link.href = lessonHash(members[0]);
     link.dataset.done = String(members.every((lesson) => completed.has(lesson.id)));
     link.append(make("span", "home-ladder-scale", scale), make("strong", null, name), make("span", "home-ladder-idea", idea),
-      make("span", "home-ladder-go", "Lesson " + members.map(lessonNumber).join(" · ") + " →"));
+      make("span", "home-ladder-go", lessonList(members) + " →"));
     item.append(link);
     ladder.append(item);
   }
@@ -1981,16 +1964,16 @@ function renderHome() {
     for (const [term, text] of rows) facts.append(make("dt", null, term), make("dd", null, text));
     const head = make("div", "home-chip-head");
     head.append(make("span", "home-chip-role", role), make("strong", null, name), make("span", "home-chip-line", line));
-    card.append(head, facts, make("span", "home-ladder-go", "Lesson " + members.map(lessonNumber).join(" · ") + " →"));
+    card.append(head, facts, make("span", "home-ladder-go", lessonList(members) + " →"));
     chips.append(card);
   }
   const chipNote = make("p", "home-note", "Same job for all three: multiply two matrices. The grids are illustrations of how each chip organises the work, not measurements. The course does not rank GPUs against TPUs by speed.");
 
   const askTitle = make("h2", "home-section-title", "The whole course in " + chapters.length + " chapters");
   const asks = make("ol", "home-asks");
-  chapters.forEach(([label, members], index) => {
-    const steps = members.filter((lesson) => lesson.scene);
-    const [part, question] = Object.entries(homeChapters).find(([prefix]) => label.startsWith(prefix))?.[1] ?? ["", ""];
+  chapters.forEach(([key, label, steps]) => {
+    const [part, question] = homeChapters[key] ?? ["", ""];
+    const [, num, name] = label.match(/^(\d+)\. (.+)$/) ?? [, "", label];
     const done = steps.filter((lesson) => completed.has(lesson.id)).length;
     const mins = steps.reduce((sum, lesson) => sum + (lessonMeta[lesson.id]?.minutes ?? 0), 0);
     const item = make("li");
@@ -1999,12 +1982,30 @@ function renderHome() {
     card.dataset.part = part.toLowerCase().replace(/[^a-z]+/g, "-");
     card.dataset.done = String(done === steps.length);
     const top = make("span", "home-ask-top");
-    top.append(make("span", "home-ask-num", String(index + 1).padStart(2, "0")), make("span", "home-ask-tag", part));
-    card.append(top, make("strong", null, label), make("span", null, question),
-      make("span", "home-ladder-go", "Lessons " + lessonNumber(steps[0]) + (steps.length > 1 ? "–" + lessonNumber(steps.at(-1)) : "") + " · " + mins + " min · " + done + "/" + steps.length + " done →"));
+    card.dataset.chapter = key;
+    top.append(make("span", "home-ask-num", num), make("span", "home-ask-tag", part));
+    card.append(top, make("strong", null, name), make("span", null, question),
+      make("span", "home-ladder-go", steps.length + " lessons · " + mins + " min · " + done + "/" + steps.length + " done →"));
     item.append(card);
     asks.append(item);
   });
+
+  // Study paths: each card opens the path's next lesson that is not marked complete.
+  const pathTitle = make("h2", "home-section-title", "Study paths");
+  const paths = make("ol", "home-asks home-paths");
+  for (const [title, blurb, ids] of homePaths) {
+    const members = byId(ids).filter(Boolean);
+    const nextUp = members.find((lesson) => !completed.has(lesson.id)) ?? members[0];
+    const done = members.filter((lesson) => completed.has(lesson.id)).length;
+    const item = make("li");
+    const card = make("a", "home-ask home-path");
+    card.href = lessonHash(nextUp);
+    card.dataset.done = String(done === members.length);
+    card.append(make("strong", null, title), make("span", null, blurb),
+      make("span", "home-ladder-go", members.length + " lessons · " + done + "/" + members.length + " done · next: " + railName(nextUp) + " →"));
+    item.append(card);
+    paths.append(item);
+  }
 
   const star = make("div", "home-star");
   const starActions = make("div", "home-actions");
@@ -2015,7 +2016,31 @@ function renderHome() {
   star.append(make("strong", null, "Learning something? Help the next person find it."),
     make("span", null, "The course, its notes and nine hands-on labs are free on GitHub. A star is the easiest way to support it."), starActions);
 
-  root.append(hero, stage, chipNote, chipTitle, chips, ladderTitle, homeHeroArt(), ladder, askTitle, stats, asks, star);
+  root.append(hero, stage, chipNote, chipTitle, chips, ladderTitle, homeHeroArt(), ladder, askTitle, stats, asks, pathTitle, paths, star);
+}
+
+// Cheatsheets: the Learning Cookbook page and the companion notes (outbound links to the repository).
+function renderCheatsheets() {
+  const root = $("cheatsheets-root");
+  if (root.childElementCount) return;
+  const list = make("ul", "cheat-list");
+  const cookbook = make("a");
+  cookbook.href = "#/cookbook";
+  cookbook.append(make("strong", null, "Learning Cookbook"), make("span", null, "Lesson template, sources and paths"));
+  const first = make("li");
+  first.append(cookbook);
+  list.append(first);
+  for (const [label, file] of homeNotes) {
+    const link = make("a");
+    link.href = repoUrl + "/blob/main/" + file;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.append(make("strong", null, label + " ↗"), make("span", null, "Companion note on GitHub"));
+    const item = make("li");
+    item.append(link);
+    list.append(item);
+  }
+  root.append(list);
 }
 
 window.addEventListener("hashchange",routeChapter);
@@ -2058,6 +2083,6 @@ routeChapter();
 window.__hpcBooted = true;
 
 </script>
-<script src="assets/glossary-ui.js?v=20261212w"></script>
+<script src="assets/glossary-ui.js?v=20261212x"></script>
 <script>document.documentElement.classList.remove("booting");if(!window.__hpcBooted)document.documentElement.classList.add("boot-failed");</script>
 </body></html>
