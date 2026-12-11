@@ -294,5 +294,10 @@ button:not(:disabled):active { transform: translateY(2px); box-shadow: 0 0 0 var
 
 /* Desktop: Back/Next stay pinned to the bottom of the explanation column, so moving on never needs a scroll. */
 @media (min-width: 1100px) and (min-height: 700px) {
+  /* The step card fills the column, so Back/Next sit in the same spot on every step. */
+  .explanation > .panel:has(> .controls.step-switch) { min-height: calc(100svh - 88px); }
+  .explanation > .panel > .controls.step-switch { margin-top: auto; }
   .explanation > .panel > .controls.step-switch { position: sticky; bottom: 0; z-index: 2; margin-inline: -4px; padding: 8px 4px 4px; background: var(--panel); box-shadow: 0 -10px 12px -8px var(--panel); }
 }
+/* Hover feedback on every scene control, not just Next. */
+@media (hover: hover) { .sa-toggle button:hover:not([aria-pressed="true"]), .sa-replay:hover, .sa-pause:hover, .sa-more:hover { transform: translateY(-1px); background: color-mix(in srgb, var(--panel) 80%, var(--edge) 6%); } }

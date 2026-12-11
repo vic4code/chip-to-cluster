@@ -2157,11 +2157,24 @@
     function snapshotKeys() {
       if (!scene.svgEl.checkVisibility?.() || !scene.svgEl.getBoundingClientRect().width) return null;
       const old = new Map();
+      const toScene = sceneMapper();
+      if (!toScene) return null;
       scene.layer.querySelectorAll("[data-key]").forEach((node) => {
         const b = node.getBoundingClientRect();
-        if (b.width || b.height) old.set(node.dataset.key, { node, x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width, h: b.height });
+        if (b.width || b.height) old.set(node.dataset.key, { node, ...toScene(b) });
       });
       return old;
+    }
+    // Positions are compared in diagram units, not screen pixels, so a diagram that only grows or
+    // shrinks on screen (a phone layout settling) does not make every item slide.
+    function sceneMapper() {
+      const m = scene.svgEl.getScreenCTM?.();
+      if (!m) return null;
+      const inv = m.inverse();
+      return (b) => {
+        const c = new DOMPoint(b.left + b.width / 2, b.top + b.height / 2).matrixTransform(inv);
+        return { x: c.x, y: c.y, w: b.width / m.a, h: b.height / m.d };
+      };
     }
     // After the final layout pass: items that moved slide from their old spot, and items that left
     // fade out as copies in the motion layer (cleared on the next step). Nothing here changes the
@@ -2173,7 +2186,8 @@
       const rect = scene.svgEl.getBoundingClientRect();
       const vb = scene.svgEl.viewBox.baseVal;
       if (!rect.width || !rect.height || !vb?.width) return;
-      const k = Math.max(vb.width / rect.width, vb.height / rect.height); // view-box units per pixel
+      const toScene = sceneMapper();
+      if (!toScene) return;
       const ease = "cubic-bezier(.65,0,.35,1)"; // ease in and out, like a hand moving a block
       const seen = new Set();
       const leaving = [...old.keys()].some((key) => !scene.layer.querySelector(`[data-key="${CSS.escape(key)}"]`));
@@ -2187,14 +2201,16 @@
         seen.add(node.dataset.key);
         const was = old.get(node.dataset.key);
         if (!was || node.hasAttribute("transform") || movingAncestor(node)) return;
-        const b = node.getBoundingClientRect();
+        const raw = node.getBoundingClientRect();
+        if (!raw.width) return;
+        const b = toScene(raw);
         // A big change in size is a different shape, not a move: let it glow in place.
-        if (!b.width || Math.abs(b.width - was.w) > Math.max(24, was.w * 0.35) || Math.abs(b.height - was.h) > Math.max(24, was.h * 0.35)) return;
-        const dx = was.x - (b.left + b.width / 2);
-        const dy = was.y - (b.top + b.height / 2);
-        if (Math.hypot(dx, dy) < 2 || Math.hypot(dx, dy) > 600) return;
+        if (Math.abs(b.w - was.w) > Math.max(24, was.w * 0.35) || Math.abs(b.h - was.h) > Math.max(24, was.h * 0.35)) return;
+        const dx = was.x - b.x;
+        const dy = was.y - b.y;
+        if (Math.hypot(dx, dy) < 2 || Math.hypot(dx, dy) > 700) return;
         moved.add(node);
-        node.animate?.([{ transform: `translate(${round(dx * k)}px,${round(dy * k)}px)` }, { transform: "translate(0px,0px)" }], { duration: MOTION.move, delay: moveAt, easing: ease, fill: "backwards", id: "sa-move" });
+        node.animate?.([{ transform: `translate(${round(dx)}px,${round(dy)}px)` }, { transform: "translate(0px,0px)" }], { duration: MOTION.move, delay: moveAt, easing: ease, fill: "backwards", id: "sa-move" });
       });
       // New items wait for the slide to get going, then rise in one after another.
       const enterAt = moved.size ? moveAt + MOTION.enterGap : leaving ? MOTION.moveAt : 0;
