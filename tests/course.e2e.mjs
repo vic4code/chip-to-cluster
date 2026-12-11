@@ -689,7 +689,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1200, height: 800
 
 const markerBalance = (page, id) => page.$eval(`#${id} .visual-cell`, (cell) => {
   const shown = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden"; };
-  const markers = [...cell.querySelectorAll("svg .sa-marker")].filter(shown).length;
+  const markers = [...cell.querySelectorAll("svg .sa-marker")].filter((m) => !m.closest(".sa-motion")).filter(shown).length; // skip fading copies of the last step
   const items = [...cell.querySelectorAll(".sa-callouts li")].filter(shown).length;
   return [markers, items];
 });
