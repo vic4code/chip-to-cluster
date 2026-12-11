@@ -75,9 +75,8 @@ kbd { border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; font:
   --anatomy-top: #f9f6ed; --anatomy-paper: #e6e0d4; --anatomy-hi: #353338;
   --anatomy-shade-0: #aaa296; --anatomy-shade-1: #c5bdb3; --anatomy-shade-2: #dad4c7; --anatomy-shade-3: #e7e2d7;
 }
-.sa-face { stroke: #454044; stroke-width: 1.5; }
-.sa-block[data-tone="active"] .sa-top { fill: #ed9078; }
-.sa-block[data-tone="active"] .sa-left { fill: #a23f2d; }
+.sa-block[data-tone="active"] .sa-top { fill: #e49480; }
+.sa-block[data-tone="active"] .sa-left { fill: #845249; }
 .sa-block[data-tone="active"] .sa-right { fill: var(--active-face); }
 .explanation > .panel { display: flex; flex-direction: column; align-items: stretch; position: relative; }
 .explanation > .panel .workbench-step { margin: 0; color: var(--ink); }
