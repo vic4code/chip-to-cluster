@@ -246,7 +246,7 @@ await check("Navigation: 4 header tabs, 10 numbered chapters in the rail, lesson
   assert(title.length > "KV Cache".length && hook?.endsWith("?"), "long H1 and hook: " + title + " | " + hook);
   // Learn reopens the last lesson; Practice and Cheatsheets are routes of their own.
   await open(page, "practice");
-  assert(await page.locator("#practice-root").count() === 1 && await page.textContent("#practice h1") === "Practice", "practice placeholder");
+  assert(await page.locator("#practice").count() === 1 && await page.textContent("#practice h1") === "Practice", "practice page");
   assert(await page.locator(".top-links [aria-current=page]").textContent() === "Practice", "practice tab active");
   assert(await page.$eval("#tab-learn", (a) => a.hash) === "#/kv-cache/1", "Learn goes back to the last lesson");
   assert(await page.locator("#course-nav a[aria-current=page]").count() === 0, "no rail lesson selected on Practice");
@@ -389,6 +389,121 @@ await check("Glossary: search filters cards and an inline term opens its popover
   await page.getByRole("searchbox").fill("wavefront");
   assert(await page.locator("#search-results [data-term]").count() > 0, "search lists glossary terms");
 });
+
+// Practice (#/practice): catalog of short exercises; progress in localStorage "hpc.practice".
+const PRACTICE_TOTAL = 28;
+await check("Practice catalog: 28 cards, counter, type filters, valid lesson links, English only", async (page) => {
+  await open(page, "practice");
+  assert(await page.locator("#practice .pr-card").count() === PRACTICE_TOTAL, "cards " + await page.locator("#practice .pr-card").count());
+  assert((await page.textContent("#practice .pr-counter")).trim() === `0 of ${PRACTICE_TOTAL} done`, "counter " + await page.textContent("#practice .pr-counter"));
+  const cards = await page.$$eval("#practice .pr-card", (list) => list.map((c) => [c.querySelector(".pr-card-link")?.textContent, c.querySelector(".pr-card-lesson")?.textContent, c.querySelector(".pr-facts")?.textContent]));
+  assert(cards.every(([title, lesson, facts]) => title && lesson && /^(Beginner|Intermediate|Advanced) · \d+ min$/.test(facts)), "card fields " + JSON.stringify(cards.find(([t, l, f]) => !t || !l || !/min$/.test(f ?? ""))));
+  for (const [label, count] of [["Fix the bottleneck", 6], ["Spot the weak point", 5], ["Do the math", 6], ["Quick check", 11], ["All", PRACTICE_TOTAL]]) {
+    await page.locator("#practice .pr-chip", { hasText: label }).click();
+    assert(await page.locator("#practice .pr-card").count() === count, label + " shows " + await page.locator("#practice .pr-card").count());
+  }
+  // Every "Review the lesson" target is a real lesson step.
+  const bad = await page.evaluate(() => window.HPCPractice.items().filter((x) => !document.getElementById(x.lesson) || !(x.step >= 1 && x.step <= (window.SystemsAnatomyScenes.lessons[x.lesson]?.steps?.length ?? 0))).map((x) => x.id));
+  assert(bad.length === 0, "bad lesson links " + bad);
+  // The launch kernel<<<8, 256>>> is on gpu-cores step 3 ("Launch"), not the chip map.
+  assert(await page.evaluate(() => window.HPCPractice.items().find((x) => x.id === "idle-sms").step) === 3, "idle-sms links to the Launch step");
+  assert(await page.locator("#lesson-navigation").isHidden(), "lesson footer hidden on practice");
+  let text = await page.evaluate(() => document.body.innerText);
+  for (const id of await page.evaluate(() => window.HPCPractice.items().map((x) => x.id))) {
+    await open(page, "practice/" + id);
+    text += await page.textContent("#practice");
+    const words = (await page.textContent("#practice .pr-prompt")).replace("(illustrative)", "").trim().split(/\s+/).length;
+    assert(words <= 60, `${id} prompt has ${words} words`);
+  }
+  assert(!/[぀-ヿ㐀-鿿가-힯]/.test(text), "non-English characters found");
+  await open(page, "machine/1");
+  assert(await page.locator("#practice").isHidden() && await page.locator("#machine").isVisible(), "leaving practice shows the lesson");
+});
+
+await check("Practice: back/forward, unknown id, bad saved progress, focus on the title", async (page) => {
+  await open(page, "practice");
+  await page.evaluate(() => localStorage.setItem("hpc.practice", "{not json"));
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector("#practice .pr-counter"));
+  assert((await page.textContent("#practice .pr-counter")).trim() === `0 of ${PRACTICE_TOTAL} done`, "corrupt progress reads as none");
+  await page.locator("#practice .pr-card-link").first().click();
+  await page.waitForFunction(() => /^#\/practice\/./.test(location.hash));
+  assert(await page.evaluate(() => document.activeElement?.matches("#practice h1")), "focus moves to the item title");
+  await page.goBack();
+  await page.waitForFunction(() => location.hash === "#/practice");
+  assert(await page.locator("#practice .pr-card").count() === PRACTICE_TOTAL, "back returns to the catalog");
+  await page.goForward();
+  await page.waitForFunction(() => /^#\/practice\/./.test(location.hash));
+  assert(await page.locator("#practice .pr-prompt").isVisible(), "forward reopens the item");
+  await open(page, "practice/no-such-item");
+  assert(await page.evaluate(() => location.hash) === "#/practice" && await page.locator("#practice .pr-card").count() === PRACTICE_TOTAL, "unknown id falls back to the catalog");
+});
+
+await check("Practice: solving a fix and a math item marks Solved, counts, and survives a reload", async (page) => {
+  await open(page, "practice/first-token");
+  await page.locator("#practice .pr-option", { hasText: "Tokenize the prompt faster" }).click();
+  assert(await page.$eval("#practice .pr-feedback", (f) => f.dataset.result) === "wrong", "wrong answer flagged");
+  assert((await page.textContent("#practice .pr-counter")).startsWith("0 of"), "wrong answer does not count");
+  await page.locator("#practice .pr-option", { hasText: "Continuous batching" }).click();
+  const after = await page.textContent("#practice .pr-feedback");
+  assert(after.includes("400 ms → 20 ms") && after.includes("478 ms → 76 ms"), "before/after numbers " + after);
+  assert((await page.textContent("#practice .pr-counter")).startsWith("1 of"), "counter after fix");
+  assert(await page.locator("#practice .pr-item-head .pr-solved").isVisible(), "Solved badge on item");
+  await open(page, "practice/kv-bytes");
+  await page.fill("#practice .pr-math input", "1000");
+  await page.locator("#practice .pr-check").click();
+  assert(await page.$eval("#practice .pr-feedback", (f) => f.dataset.result) === "wrong", "far-off number rejected");
+  assert((await page.textContent("#practice .pr-feedback")).includes("131,072"), "formula shown after answering");
+  await page.fill("#practice .pr-math input", "65,536"); // forgot K and V: close, but not solved
+  await page.locator("#practice .pr-check").click();
+  assert(await page.$eval("#practice .pr-feedback", (f) => f.dataset.result) === "wrong", "half answer (missing K and V) not accepted");
+  assert((await page.textContent("#practice .pr-counter")).startsWith("1 of"), "close answer does not count");
+  await page.fill("#practice .pr-math input", "abc");
+  await page.locator("#practice .pr-check").click();
+  assert((await page.textContent("#practice .pr-feedback")).includes("Enter a number"), "text input asks for a number");
+  await page.fill("#practice .pr-math input", "130,000"); // within 15%
+  await page.locator("#practice .pr-check").click();
+  assert(await page.$eval("#practice .pr-feedback", (f) => f.dataset.result) === "right", "answer within 15% accepted");
+  assert((await page.textContent("#practice .pr-counter")).trim() === `2 of ${PRACTICE_TOTAL} done`, "counter after math");
+  await open(page, "practice/decode-wait");
+  await page.locator('#practice [data-part="hbm"]').click();
+  assert(await page.$eval("#practice .pr-feedback", (f) => f.dataset.result) === "right", "diagram part accepted");
+  await page.goto(base + "#/practice");
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector("#practice .pr-card"));
+  assert((await page.textContent("#practice .pr-counter")).trim() === `3 of ${PRACTICE_TOTAL} done`, "progress after reload " + await page.textContent("#practice .pr-counter"));
+  const solved = await page.$$eval("#practice .pr-card[data-solved] .pr-card-link", (l) => l.map((a) => a.getAttribute("href")));
+  assert(solved.length === 3 && solved.includes("#/practice/first-token") && solved.includes("#/practice/kv-bytes"), "solved cards " + solved);
+  assert(await page.locator('#practice .pr-card[data-id="kv-bytes"] .pr-solved').textContent() === "Solved ✓", "Solved badge on card");
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("hpc.practice")));
+  assert(stored.includes("first-token") && stored.includes("kv-bytes"), "stored " + stored);
+});
+
+for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+  await check(`Practice items fit and stack, answered, one of each type · ${viewport.width}×${viewport.height}`, async (page) => {
+    const answer = {
+      "first-token": (p) => p.locator("#practice .pr-option", { hasText: "Continuous batching" }).click(),
+      "kv-room": (p) => p.locator("#practice .pr-option", { hasText: "FP8" }).click(),
+      "decode-wait": (p) => p.locator('#practice [data-part="hbm"]').click(),
+      "narrow-pipe": (p) => p.locator('#practice [data-part="pcie"]').click(),
+      "kv-bytes": async (p) => { await p.fill("#practice .pr-math input", "131072"); await p.locator("#practice .pr-check").click(); },
+      "check-machine": (p) => p.locator("#practice .pr-option").first().click(),
+    };
+    for (const [id, act] of Object.entries(answer)) {
+      await open(page, "practice/" + id);
+      await act(page);
+      const [overflowX, scrollH] = await page.evaluate(() => [document.documentElement.scrollWidth - document.documentElement.clientWidth, document.documentElement.scrollHeight]);
+      assert(overflowX <= 0, `${id} overflows by ${overflowX}px`);
+      if (viewport.width >= 1440) assert(scrollH <= viewport.height, `${id} scrolls: ${scrollH}px`);
+      const boxes = await page.$$eval("#practice .pr-crumb, #practice .pr-item-head, #practice .pr-prompt, #practice .pr-work, #practice .pr-feedback, #practice .pr-actions", (els) => els.map((e) => e.getBoundingClientRect()).map((r) => [r.top, r.bottom, r.left, r.right]));
+      for (let i = 1; i < boxes.length; i += 1) assert(boxes[i][0] >= boxes[i - 1][1] - 1, `${id} block ${i} overlaps the one above`);
+      assert(boxes.every(([, , left, right]) => left >= 0 && right <= viewport.width), `${id} block off screen`);
+    }
+    await open(page, "practice");
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert(overflow <= 0, "catalog overflows by " + overflow);
+  }, { viewport });
+}
 
 await check("A8 English only, computing track rendered", async (page) => {
   await open(page, "machine/1");
