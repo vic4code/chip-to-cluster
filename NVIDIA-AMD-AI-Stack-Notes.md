@@ -21,20 +21,20 @@ tags:
 # NVIDIA vs AMD: Complete Notes on GPU Products, HPC Parallel Computing, AI Software Stacks, and Training and Inference Optimization
 
 > **Matching interactive course (High Performance Computing online)**
-> - Lesson 01–03: [What is inside a computer](https://vic4code.github.io/high-performance-computing/#/machine/1) · [Inside a CPU](https://vic4code.github.io/high-performance-computing/#/cpu-core/1) · [What the operating system does](https://vic4code.github.io/high-performance-computing/#/os-basics/1)
-> - Lesson 04–06: [Inside a GPU](https://vic4code.github.io/high-performance-computing/#/gpu-cores/1) · [Inside one SM](https://vic4code.github.io/high-performance-computing/#/gpu-sm/1) · [GPU memory](https://vic4code.github.io/high-performance-computing/#/gpu-memory/1) (GPU fundamentals; see [GPU-Foundations-Bottlenecks-Industry.md](GPU-Foundations-Bottlenecks-Industry.md))
-> - Lesson 09: [CUDA, ROCm, and drivers](https://vic4code.github.io/high-performance-computing/#/stack/1)
-> - Lesson 10–11: [NVIDIA and AMD generations](https://vic4code.github.io/high-performance-computing/#/products/1) · [Decode a GPU product name](https://vic4code.github.io/high-performance-computing/#/product-names/1)
-> - Lesson 12–14: [Memory & precision](https://vic4code.github.io/high-performance-computing/#/memory-precision/1) · [Two GPUs, one job](https://vic4code.github.io/high-performance-computing/#/gpu-links/1) · [Inside the package](https://vic4code.github.io/high-performance-computing/#/gpu-packages/1)
-> - Lesson 15: [AI software stack: CUDA vs ROCm](https://vic4code.github.io/high-performance-computing/#/ai-software-stack/1)
-> - Lesson 16: [Model & data parallelism: DP, TP, PP, CP, EP](https://vic4code.github.io/high-performance-computing/#/model-parallelism/1)
-> - Lesson 17: [Pipeline bubbles, from GPipe to DualPipe](https://vic4code.github.io/high-performance-computing/#/pipeline-bubbles/1)
-> - Lesson 18: [Training at scale: NeMo vs Primus](https://vic4code.github.io/high-performance-computing/#/training-optimization/1)
-> - Lesson 19–21: [Prefill & decode](https://vic4code.github.io/high-performance-computing/#/prefill-decode/1) · [KV cache engineering](https://vic4code.github.io/high-performance-computing/#/kv-cache/1) · [Quantization](https://vic4code.github.io/high-performance-computing/#/quantization/1)
-> - Lesson 25: [Inference serving: TRT-LLM & Dynamo vs ROCm](https://vic4code.github.io/high-performance-computing/#/inference-optimization/1)
-> - Lesson 28–29: [Where a GPU job waits](https://vic4code.github.io/high-performance-computing/#/bottlenecks/1) · [Choose an optimization: the trade-off map](https://vic4code.github.io/high-performance-computing/#/optimization-playbook/1)
-> - Lesson 30–32: [From data center to one GPU lane](https://vic4code.github.io/high-performance-computing/#/datacenter/1) and Clusters & data centers (see [GPU-Cluster-CUDA-Learning-Map.md](GPU-Cluster-CUDA-Learning-Map.md))
-> - Lesson 33–35: [Who builds what](https://vic4code.github.io/high-performance-computing/#/vendor-map/1) · [Benchmarks](https://vic4code.github.io/high-performance-computing/#/benchmarks/1) · [Customer problems](https://vic4code.github.io/high-performance-computing/#/customer-problems/1)
+> - 01. Foundations: [What is inside a computer](https://vic4code.github.io/high-performance-computing/#/machine/1) · [Inside a CPU](https://vic4code.github.io/high-performance-computing/#/cpu-core/1) · [What the operating system does](https://vic4code.github.io/high-performance-computing/#/os-basics/1)
+> - 02. GPU Basics: [Inside a GPU](https://vic4code.github.io/high-performance-computing/#/gpu-cores/1) · [Inside one SM](https://vic4code.github.io/high-performance-computing/#/gpu-sm/1) · [GPU memory](https://vic4code.github.io/high-performance-computing/#/gpu-memory/1) (GPU fundamentals; see [GPU-Foundations-Bottlenecks-Industry.md](GPU-Foundations-Bottlenecks-Industry.md))
+> - 03. Request Path: [CUDA, ROCm, and drivers](https://vic4code.github.io/high-performance-computing/#/stack/1)
+> - 04. Reading Hardware: [NVIDIA and AMD generations](https://vic4code.github.io/high-performance-computing/#/products/1) · [Decode a GPU product name](https://vic4code.github.io/high-performance-computing/#/product-names/1)
+> - 02. GPU Basics · 05. Multi-GPU Training · 04. Reading Hardware: [Memory & precision](https://vic4code.github.io/high-performance-computing/#/memory-precision/1) · [Two GPUs, one job](https://vic4code.github.io/high-performance-computing/#/gpu-links/1) · [Inside the package](https://vic4code.github.io/high-performance-computing/#/gpu-packages/1)
+> - 03. Request Path: [AI software stack: CUDA vs ROCm](https://vic4code.github.io/high-performance-computing/#/ai-software-stack/1)
+> - 05. Multi-GPU Training: [Model & data parallelism: DP, TP, PP, CP, EP](https://vic4code.github.io/high-performance-computing/#/model-parallelism/1)
+> - 05. Multi-GPU Training: [Pipeline bubbles, from GPipe to DualPipe](https://vic4code.github.io/high-performance-computing/#/pipeline-bubbles/1)
+> - 05. Multi-GPU Training: [Training at scale: NeMo vs Primus](https://vic4code.github.io/high-performance-computing/#/training-optimization/1)
+> - 06. LLM Inference: [Prefill & decode](https://vic4code.github.io/high-performance-computing/#/prefill-decode/1) · [KV cache engineering](https://vic4code.github.io/high-performance-computing/#/kv-cache/1) · [Quantization](https://vic4code.github.io/high-performance-computing/#/quantization/1)
+> - 07. Serving Engines: [Inference serving: TRT-LLM & Dynamo vs ROCm](https://vic4code.github.io/high-performance-computing/#/inference-optimization/1)
+> - 09. Find & Fix: [Where a GPU job waits](https://vic4code.github.io/high-performance-computing/#/bottlenecks/1) · [Choose an optimization: the trade-off map](https://vic4code.github.io/high-performance-computing/#/optimization-playbook/1)
+> - 08. Clusters: [From data center to one GPU lane](https://vic4code.github.io/high-performance-computing/#/datacenter/1) and Clusters & data centers (see [GPU-Cluster-CUDA-Learning-Map.md](GPU-Cluster-CUDA-Learning-Map.md))
+> - 10. Industry · 09. Find & Fix: [Who builds what](https://vic4code.github.io/high-performance-computing/#/vendor-map/1) · [Benchmarks](https://vic4code.github.io/high-performance-computing/#/benchmarks/1) · [Customer problems](https://vic4code.github.io/high-performance-computing/#/customer-problems/1)
 >
 > **Goal**: build engineering intuition for AMD and NVIDIA products and their numbers, master large-scale HPC, parallel computing, and the training and inference software stacks, and prepare for roles like **AMD Field Application Engineer – AI (HPC Centre of Excellence)** as well as cloud AI infra / SA interviews.
 >

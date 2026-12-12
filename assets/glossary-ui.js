@@ -99,14 +99,13 @@ button.gl-term:focus-visible { outline: 2px solid #5279b2 !important; outline-of
   document.head.append(style);
 
   // ---------------------------------------------------------------- lesson lookup
-  // Numbers come from the rendered lesson headers ("Lesson 05 / 30"), so they follow the course order.
+  // The chapter comes from the rendered lesson head ("03. Request Path / Lesson 2 of 4"), so it follows the course order.
   function lessonInfo(id) {
     const section = document.getElementById(id);
     if (!section || !section.matches("[data-lesson]")) return null;
-    const meta = section.querySelector(".lesson-meta");
-    const match = meta && /Lesson\s+(\d+)/.exec(meta.textContent);
+    const chapter = section.querySelector(".lesson-context strong");
     const title = section.querySelector(".lesson-head h1, h1");
-    return { number: match ? match[1] : null, title: title ? title.textContent.trim() : id };
+    return { chapter: chapter ? chapter.textContent.trim() : null, title: title ? title.textContent.trim() : id };
   }
 
   function vendorRow(entry) {
@@ -258,7 +257,7 @@ button.gl-term:focus-visible { outline: 2px solid #5279b2 !important; outline-of
     const info = lessonInfo(entry.lesson);
     if (info) {
       const learn = el("p", "gl-learn", "Learn it in: ");
-      const link = el("a", null, (info.number ? "Lesson " + info.number + " · " : "") + info.title + " (step " + entry.step + ")");
+      const link = el("a", null, (info.chapter ? info.chapter + " · " : "") + info.title + " (step " + entry.step + ")");
       link.href = "#/" + entry.lesson + "/" + entry.step;
       learn.append(link);
       card.append(learn);

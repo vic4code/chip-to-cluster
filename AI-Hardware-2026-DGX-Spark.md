@@ -228,7 +228,7 @@ Watch the name: it is now officially **Vera Rubin NVL72**, not the NVL144 of ear
 
 ---
 
-### 8.1 Google TPU vs GPU, and inference on TPU with SGLang (course lesson 38)
+### 8.1 Google TPU vs GPU, and inference on TPU with SGLang (course: 10. Industry · TPU vs GPU)
 
 **Analogy**: A GPU is a big workshop with thousands of workers who can do anything, each going to the shelves for parts; a TPU is an assembly line that only does "matrix multiplication", with parts entering at one end and passing from station to station. Google's official architecture page puts it this way: a GPU is still a general-purpose processor and must read and write registers or shared memory for every calculation; the TPU's matrix unit needs no memory access during the multiplication.
 

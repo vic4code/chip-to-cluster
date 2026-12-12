@@ -293,7 +293,7 @@
       null, null, "memory-precision", 1, ["bandwidth", "hbm", "kv-cache", "fsdp"]),
     e("weights", "Weights (parameters)", ["weights", "parameters", "model weights"], C.mem,
       "The learned numbers of a model; their count times bytes per value gives the memory they need.",
-      "A 70B model at two bytes per parameter needs about 140 GB for weights alone, before the KV cache and workspace (the example in lesson 10).",
+      "A 70B model at two bytes per parameter needs about 140 GB for weights alone, before the KV cache and workspace (the example in the GPU Generations lesson).",
       null, null, "products", 1, ["capacity", "kv-cache", "quantization"]),
     e("cpu-offload", "CPU offload", ["CPU offload", "offload", "offloaded"], C.mem,
       "Keeping some data in host memory to free GPU memory, at the cost of moving it over PCIe.",

@@ -1,9 +1,9 @@
 # GPU Cluster and CUDA / ROCm Ecosystem Learning Map
 
-> Companion to chapter 5 of the interactive course, "Clusters at scale":
-> [14 · Inside the package](https://vic4code.github.io/high-performance-computing/#/gpu-packages/1) ·
-> [31 · Slurm GPU cluster](https://vic4code.github.io/high-performance-computing/#/slurm-cluster/1) ·
-> [32 · Optimize a multi-node job](https://vic4code.github.io/high-performance-computing/#/cluster-optimization/1)
+> Companion to the interactive course chapter "08. Clusters":
+> [04. Reading Hardware · Packages & Racks](https://vic4code.github.io/high-performance-computing/#/gpu-packages/1) ·
+> [08. Clusters · Slurm Jobs](https://vic4code.github.io/high-performance-computing/#/slurm-cluster/1) ·
+> [08. Clusters · Multi-Node Tuning](https://vic4code.github.io/high-performance-computing/#/cluster-optimization/1)
 >
 > Read first: [NVIDIA vs AMD AI Stack notes](NVIDIA-AMD-AI-Stack-Notes.md) (products, parallelism, training and inference optimization).
 > All diagrams on this page were drawn for the course (not to scale); they are not vendor photos. Spec numbers link to official pages, checked on 2026-12-05.
@@ -75,7 +75,7 @@ flowchart TB
 
 | Week | Goal | What to do | Output |
 | --- | --- | --- | --- |
-| 1 | Understand how a GPU executes | Read PMPP chapters 1–5; in the course, run [lesson 04–06](https://vic4code.github.io/high-performance-computing/#/gpu-cores/1) (GPU fundamentals), [08](https://vic4code.github.io/high-performance-computing/#/gpu/1), [09](https://vic4code.github.io/high-performance-computing/#/stack/1) | Write vector add and reduction, and measure effective bandwidth |
+| 1 | Understand how a GPU executes | Read PMPP chapters 1–5; in the course, run [02. GPU Basics](https://vic4code.github.io/high-performance-computing/#/gpu-cores/1), [Request to GPU](https://vic4code.github.io/high-performance-computing/#/gpu/1) and [Drivers & Runtimes](https://vic4code.github.io/high-performance-computing/#/stack/1) | Write vector add and reduction, and measure effective bandwidth |
 | 2 | Find bottlenecks with a profiler | hello-gpu's profiling and roofline chapters; Nsight Compute or `rocprof-compute` | One roofline chart: is your kernel memory-bound or compute-bound? |
 | 3 | Optimize classic operators | softmax → GEMM → attention (HIP / Triton or CUDA / Triton, your choice) | A table comparing time, bandwidth, and FLOPS for naive vs optimized versions |
 | 4 | Go multi-node | Course [16](https://vic4code.github.io/high-performance-computing/#/model-parallelism/1), [14](https://vic4code.github.io/high-performance-computing/#/gpu-packages/1), [30](https://vic4code.github.io/high-performance-computing/#/datacenter/1)–[32](https://vic4code.github.io/high-performance-computing/#/cluster-optimization/1); the DP / TP / PP chapters of the [Ultra-Scale Playbook](https://huggingface.co/spaces/nanotron/ultrascale-playbook); sections 4–5 of this page; run nccl-tests or rccl-tests | A 2-node sbatch script, a busbw measurement log, and a parallelism layout for a 70B model chosen with the "three steps to a configuration" method |
@@ -257,7 +257,7 @@ ConstrainRAMSpace=yes
 
 ### 4.3 User side: a 2-node training job
 
-**Option A: one Slurm task per GPU (as drawn in course lesson 31)**
+**Option A: one Slurm task per GPU (as drawn in the course lesson "Slurm Jobs", 08. Clusters)**
 
 ```bash
 #!/bin/bash
