@@ -23,7 +23,7 @@ const browser = await engine.launch();
 
 async function check(name, fn, options = {}) {
   if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return; // ONLY=regex runs a subset
-  if (process.env.TRACE) console.error("RUN   " + name); // TRACE=1 shows which check is running
+  if (process.env.TRACE || process.env.CI) console.error("RUN   " + name); // TRACE=1 (and CI) shows which check is running
   const context = await browser.newContext({ viewport: options.viewport ?? { width: 1440, height: 900 }, reducedMotion: options.reducedMotion ?? "no-preference", hasTouch: options.hasTouch ?? false });
   const page = await context.newPage();
   const errors = [];
@@ -578,7 +578,8 @@ const stepSel = (id) => (id === "products" ? "#product-grid .name-list button" :
 // In-page: optionally click through every step; after each, wait two frames and measure.
 const sweepSteps = (page, id, all) => page.evaluate(async ([id, sel, all, fn]) => {
   const measure = new Function("return " + fn)();
-  const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  // Two frames, or 250 ms if the browser stops painting under load; a lost frame must not hang the run.
+  const frames = () => new Promise((r) => { setTimeout(r, 250); requestAnimationFrame(() => requestAnimationFrame(r)); });
   const buttons = [...document.querySelectorAll(sel)];
   const out = [];
   const current = Math.max(0, buttons.findIndex((b) => b.getAttribute("aria-pressed") === "true"));
@@ -592,7 +593,9 @@ const sweepSteps = (page, id, all) => page.evaluate(async ([id, sel, all, fn]) =
   }
   return out;
 }, [id, stepSel(id), all, measureLesson.toString()]);
-const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+const settle = (page) => page.evaluate(() => new Promise((r) => { setTimeout(r, 250); requestAnimationFrame(() => requestAnimationFrame(r)); }));
+// A stuck page fails this check with the lesson and width instead of hanging CI until its time limit.
+const guard = (promise, where, ms = 60000) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error("stuck at " + where)), ms))]);
 
 await check("Sweep: every label ≥ 11 px, no stacked markers, no label running into another or off its block · 320–900 px every 20 px, heights 844 and 375, on load and after resizing down and up", async (page) => {
   const bad = [];
@@ -605,16 +608,16 @@ await check("Sweep: every label ≥ 11 px, no stacked markers, no label running 
     for (const id of ALL) {
       await page.setViewportSize({ width: 900, height });
       await open(page, id + "/1");
-      note(`${id} load 900×${height}`, await sweepSteps(page, id, true));
+      note(`${id} load 900×${height}`, await guard(sweepSteps(page, id, true), `${id} load 900×${height}`));
       for (const width of widths.slice(1)) {
         await page.setViewportSize({ width, height });
-        await settle(page);
-        note(`${id} ↓${width}×${height}`, await sweepSteps(page, id, true));
+        await guard(settle(page), `${id} ↓${width}×${height} settle`);
+        note(`${id} ↓${width}×${height}`, await guard(sweepSteps(page, id, true), `${id} ↓${width}×${height}`));
       }
       for (const width of [...widths].reverse().slice(1)) {
         await page.setViewportSize({ width, height });
-        await settle(page);
-        note(`${id} ↑${width}×${height}`, await sweepSteps(page, id, false));
+        await guard(settle(page), `${id} ↑${width}×${height} settle`);
+        note(`${id} ↑${width}×${height}`, await guard(sweepSteps(page, id, false), `${id} ↑${width}×${height}`));
       }
       if (bad.length > 40) break;
     }
@@ -627,7 +630,7 @@ for (const viewport of [[1024, 768], [1100, 800], [1200, 800], [1280, 800], [136
     const bad = [];
     for (const id of ALL) {
       await open(page, id + "/1");
-      for (const r of await sweepSteps(page, id, true)) {
+      for (const r of await guard(sweepSteps(page, id, true), `${id} at ${viewport.width}px`)) {
         if (r.min < 11) bad.push(`${id}/${r.step}: ${r.min} px "${r.text}"`);
         for (const o of [...r.markers, ...r.spills]) bad.push(`${id}/${r.step}: ${o}`);
       }
