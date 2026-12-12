@@ -6,35 +6,43 @@
 .sa-svg text { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 
 /* Blocks */
-.sa-face { stroke: #6f5f53; stroke-width: 1.1; stroke-linejoin: round; vector-effect: non-scaling-stroke; transition: fill .25s ease; }
+/* Outlines: the outer silhouette (.sa-outline on blocks, .sa-sil behind sprite art) is heavy warm
+   ink that scales with the drawing (--sa-ow is set per render, about 2.2 px at 1440 px wide); edges
+   between faces stay thin and non-scaling, and small detail lines are thin light grey. */
+.sa-face { stroke: #24201d; stroke-width: 1; stroke-linejoin: round; vector-effect: non-scaling-stroke; transition: fill .25s ease; }
+.sa-outline { fill: none; stroke: #24201d; stroke-width: var(--sa-ow, 2.2); stroke-linejoin: round; pointer-events: none; }
+.sa-outline-sm { stroke-width: calc(var(--sa-ow, 2.2) * .6); }
+.sa-sprite > .sa-outline { display: none; }
+.sa-sil > * { fill: #24201d; stroke: #24201d; stroke-width: calc(var(--sa-ow, 2.2) * 2); stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
+.sa-sil > .sa-sil-fine { stroke-width: calc(var(--sa-ow, 2.2) * 1.1); }
 .sa-block .sa-top { fill: #fffaf2; }
 .sa-block .sa-left { fill: #efe3d3; }
 .sa-block .sa-right { fill: #dfcdb8; }
 .sa-block[data-tone="active"] .sa-top { fill: #f6c7b1; }
-.sa-block[data-tone="active"] .sa-left { fill: #cf6c4f; }
-.sa-block[data-tone="active"] .sa-right { fill: #a84028; }
-.sa-block[data-tone="active"] .sa-face { stroke: #5e2416; }
+.sa-block[data-tone="active"] .sa-left { fill: #b87865; }
+.sa-block[data-tone="active"] .sa-right { fill: #86554a; }
 .sa-block[data-tone="ink"] .sa-top { fill: #5a5258; }
 .sa-block[data-tone="ink"] .sa-left { fill: #3a3439; }
 .sa-block[data-tone="ink"] .sa-right { fill: #2b262a; }
-.sa-block[data-tone="ink"] .sa-face { stroke: #1d1a1c; }
-.sa-block[data-tone="weights"] .sa-top { fill: #f3b9a1; }
-.sa-block[data-tone="weights"] .sa-left { fill: #c4603f; }
-.sa-block[data-tone="weights"] .sa-right { fill: #a84028; }
-.sa-block[data-tone="kv"] .sa-top { fill: #bcd2e4; }
-.sa-block[data-tone="kv"] .sa-left { fill: #5d87aa; }
-.sa-block[data-tone="kv"] .sa-right { fill: #356283; }
-.sa-block[data-tone="work"] .sa-top { fill: #f1d9a6; }
-.sa-block[data-tone="work"] .sa-left { fill: #cf9f45; }
-.sa-block[data-tone="work"] .sa-right { fill: #a87a25; }
-.sa-block[data-tone="pass"] .sa-top { fill: #c7e3d3; }
-.sa-block[data-tone="pass"] .sa-left { fill: #5d9c7b; }
-.sa-block[data-tone="pass"] .sa-right { fill: #2e7556; }
-.sa-block[data-tone="stop"] .sa-top { fill: #f4c4c0; }
-.sa-block[data-tone="stop"] .sa-left { fill: #c8504a; }
-.sa-block[data-tone="stop"] .sa-right { fill: #9f2b26; }
+.sa-block[data-tone="weights"] .sa-top { fill: #e9bcaa; }
+.sa-block[data-tone="weights"] .sa-left { fill: #b06b55; }
+.sa-block[data-tone="weights"] .sa-right { fill: #8e5244; }
+.sa-block[data-tone="kv"] .sa-top { fill: #c3d1dd; }
+.sa-block[data-tone="kv"] .sa-left { fill: #6c869c; }
+.sa-block[data-tone="kv"] .sa-right { fill: #466175; }
+.sa-block[data-tone="work"] .sa-top { fill: #eadab8; }
+.sa-block[data-tone="work"] .sa-left { fill: #c1a36a; }
+.sa-block[data-tone="work"] .sa-right { fill: #977f52; }
+.sa-block[data-tone="pass"] .sa-top { fill: #cee1d6; }
+.sa-block[data-tone="pass"] .sa-left { fill: #6e9882; }
+.sa-block[data-tone="pass"] .sa-right { fill: #43725d; }
+.sa-block[data-tone="stop"] .sa-top { fill: #ecc7c4; }
+.sa-block[data-tone="stop"] .sa-left { fill: #b55e5a; }
+.sa-block[data-tone="stop"] .sa-right { fill: #844240; }
 .sa-block[data-tone="ghost"] .sa-face { fill: #f7f0e6; stroke: #b9a897; stroke-dasharray: 4 4; }
 .sa-block[data-tone="glass"] .sa-face { fill: #ffffff; fill-opacity: .35; stroke: #8f7c6c; stroke-dasharray: 6 4; }
+.sa-block[data-tone="ghost"] .sa-outline { stroke: #b9a897; stroke-dasharray: 4 4; }
+.sa-block[data-tone="glass"] .sa-outline { stroke: #8f7c6c; stroke-dasharray: 6 4; }
 .sa-block[data-dim="true"] { opacity: .36; }
 .sa-face-text { font-weight: 700; fill: #2c282a; letter-spacing: .02em; }
 .sa-block[data-tone="active"] .sa-face-text, .sa-block[data-tone="ink"] .sa-face-text,
@@ -49,10 +57,10 @@
 .sa-zone-label { font-size: 15px; font-weight: 700; fill: #6a5c52; letter-spacing: .08em; text-transform: uppercase; }
 .sa-boundary { stroke: #a84028; stroke-width: 2.2; stroke-dasharray: 10 7; fill: none; vector-effect: non-scaling-stroke; }
 .sa-wire { fill: none; stroke: #b6a593; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.sa-wire[data-state="flow"] { stroke: #a84028; stroke-dasharray: 2 9; animation: sa-flow 900ms linear infinite; stroke-width: 3.4; }
+.sa-wire[data-state="flow"] { stroke: #a84028; stroke-dasharray: 2 9; animation: sa-flow 900ms linear infinite; stroke-width: 3.4; animation-delay: var(--sa-flow-phase, 0ms); }
 .sa-wire[data-state="done"] { stroke: #c27a62; }
 .sa-wire[data-state="stop"] { stroke: #c8504a; stroke-dasharray: 6 6; }
-.sa-wire[data-state="kv"] { stroke: #356283; stroke-dasharray: 2 9; animation: sa-flow 900ms linear infinite; stroke-width: 3.4; }
+.sa-wire[data-state="kv"] { stroke: #356283; stroke-dasharray: 2 9; animation: sa-flow 900ms linear infinite; stroke-width: 3.4; animation-delay: var(--sa-flow-phase, 0ms); }
 .sa-wire[data-state="soft"] { stroke: #8a7a6c; stroke-dasharray: 3 6; stroke-width: 2; }
 .sa-wire[data-width="wide"] { stroke-width: 7; }
 .sa-wire[data-width="thin"] { stroke-width: 2; }
@@ -70,7 +78,7 @@
 .sa-pill rect { fill: #302c30; }
 .sa-pill text { fill: #fff9ef; font-weight: 650; dominant-baseline: central; text-anchor: middle; }
 .sa-pill[data-tone="active"] rect { fill: #a84028; }
-.sa-pill[data-tone="light"] rect { fill: #fffaf2; stroke: #8c7a6a; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.sa-pill[data-tone="light"] rect { fill: #fffaf2; stroke: #24201d; stroke-width: 2; vector-effect: non-scaling-stroke; filter: drop-shadow(0 2px 0 #24201d); }
 .sa-pill[data-tone="light"] text { fill: #2c282a; }
 .sa-pill[data-tone="pass"] rect { fill: #2e7556; }
 .sa-pill[data-tone="stop"] rect { fill: #a5251f; }
@@ -103,9 +111,11 @@
 .sa-bar[data-tone="track"] rect { fill: none; stroke: #b6a593; stroke-dasharray: 4 4; }
 
 /* Change highlight for objects whose state changed in this step */
-.sa-changed { animation: sa-enter 520ms cubic-bezier(.2,.7,.25,1) both; }
+.sa-changed { animation: sa-glow 460ms ease-out; }
+.sa-changed.sa-new { transform-box: fill-box; transform-origin: 50% 100%; animation: sa-enter 520ms cubic-bezier(.34,1.4,.64,1) var(--sa-delay, 0ms) both; }
 .sa-measuring .sa-changed { animation: none !important; }
-@keyframes sa-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes sa-enter { from { opacity: 0; transform: translateY(14px) scale(.96); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes sa-glow { from { filter: brightness(1.16) saturate(1.2); } to { filter: none; } }
 /* Default motion: arrival rings for packets, meters that slide to their new value */
 .sa-ring { fill: none; stroke: #a84028; stroke-width: 2.4; transform-box: fill-box; transform-origin: center; animation: sa-pop 480ms ease-out forwards; pointer-events: none; }
 .sa-ring[data-tone="kv"] { stroke: #356283; }
@@ -133,7 +143,7 @@
 .sa-legend { position: static; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 12px; padding: 0 12px 6px; font: 600 .78rem/1.3 ui-monospace, monospace; color: var(--quiet); }
 .sa-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .sa-legend i { width: 11px; height: 11px; border-radius: 3px; background: var(--c); display: inline-block; }
-.state-rows > div.sa-flash { animation: sa-flash 900ms ease-out; }
+.state-rows > div.sa-flash { animation: sa-flash 600ms ease-out; }
 @keyframes sa-flash { from { background: #a8402866; } to { background: transparent; } }
 .state-rows dd.sa-stop { color: #ffb3a8; }
 .state-rows dd.sa-pass { color: #a8e3c2; }
@@ -232,15 +242,15 @@
    a soft ground shadow and a name plate behind the label. The base solid stays invisible and is the
    hit area for links. */
 .sa-sprite > polygon.sa-face { fill: transparent !important; stroke: none !important; }
-.sa-sprite .sa-ink, .sa-person .sa-ink { stroke: #2d2a3e; stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.sa-sprite .sa-ink-thin { stroke: #2d2a3e; stroke-width: .9; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.sa-sprite .sa-dt { stroke: #2d2a3e; stroke-width: .9; stroke-opacity: .7; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.sa-sprite .sa-dt-soft { stroke: #2d2a3e; stroke-width: .8; stroke-opacity: .38; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.sa-sprite .sa-glyph { stroke: #2d2a3e; stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.sa-sprite .sa-blade { stroke: #c9cfdc; stroke-width: 1.6; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.sa-sprite .sa-ink, .sa-person .sa-ink { stroke: #3b342f; stroke-width: 1; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.sa-sprite .sa-ink-thin { stroke: #b9b1a7; stroke-width: .8; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.sa-sprite .sa-dt { stroke: #24201d; stroke-width: .9; stroke-opacity: .7; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.sa-sprite .sa-dt-soft { stroke: #24201d; stroke-width: .8; stroke-opacity: .38; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.sa-sprite .sa-glyph { stroke: #24201d; stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.sa-sprite .sa-blade { stroke: #b9b1a7; stroke-width: .8; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .sa-sprite .sa-shine { stroke: #ffffff; stroke-opacity: .6; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .sa-sprite .sa-gold { stroke: #e8b93f; stroke-width: 1.4; vector-effect: non-scaling-stroke; }
-.sa-sprite .sa-pin-ink { stroke: #2d2a3e; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.sa-sprite .sa-pin-ink { stroke: #24201d; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
 .sa-sprite .sa-pin { stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .sa-sprite .sa-trace { stroke: #d9ff8f; stroke-width: 1.4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .sa-sprite .sa-grille { fill: none; stroke-width: 2.4; stroke-linecap: round; }
@@ -251,15 +261,15 @@
 .sa-sprite .sa-code { stroke: #bfe3ff; stroke-width: 1.5; stroke-linecap: round; stroke-opacity: .85; vector-effect: non-scaling-stroke; }
 .sa-sprite .sa-spin { stroke-width: 1.6; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
 .sa-sprite .sa-shade { stroke: none; fill-opacity: .45; }
-.sa-sprite .sa-steam { fill: #ffffff; fill-opacity: .9; stroke: #2d2a3e; stroke-width: .9; stroke-opacity: .5; vector-effect: non-scaling-stroke; }
+.sa-sprite .sa-steam { fill: #ffffff; fill-opacity: .9; stroke: #24201d; stroke-width: .9; stroke-opacity: .5; vector-effect: non-scaling-stroke; }
 .sa-sprite .sa-led { fill: none; stroke-linecap: round; }
 .sa-sprite .sa-led-glow { stroke-opacity: .32; }
 .sa-sprite .sa-heat { stroke: #e0552f; stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.sa-sprite .sa-plate { fill: #fffaf2; fill-opacity: .94; stroke: #2d2a3e; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.sa-sprite .sa-plate { fill: #fffaf2; fill-opacity: .94; stroke: #24201d; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
 .sa-block.sa-sprite > .sa-face-text, .sa-block.sa-sprite > .sa-face-text.on-top { fill: #2c282a !important; }
 /* A label a wire crosses is redrawn above the wire on a name plate (liftCrossedLabels). */
 .sa-lift { pointer-events: none; }
-.sa-lift > .sa-plate { fill: #fffaf2; fill-opacity: .94; stroke: #2d2a3e; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.sa-lift > .sa-plate { fill: #fffaf2; fill-opacity: .94; stroke: #24201d; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
 .sa-lift > .sa-face-text, .sa-lift > .sa-face-text.on-top { fill: #2c282a !important; }
 .sa-lift[data-dim="true"] { opacity: .36; }
 .sa-sprite[data-tone="ghost"] .sa-art { opacity: .5; }
@@ -274,7 +284,8 @@
 }
 @keyframes sa-blink { from { stroke-opacity: .1; } to { stroke-opacity: .45; } }
 /* Sprite names: upright rounded pills with an icon, under the object (like the reference art). */
-.sa-namepill rect { fill: #fffaf2; stroke: #2d2a3e; stroke-width: 1.8; vector-effect: non-scaling-stroke; filter: drop-shadow(0 1.5px 0 rgba(45, 42, 62, .85)); }
-.sa-namepill-icon { fill: none; stroke: #2d2a3e; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+/* A capsule with a 2 px warm ink border and a solid dark copy 2 px below (no blur). */
+.sa-namepill rect { fill: #fffaf2; stroke: #24201d; stroke-width: 2; vector-effect: non-scaling-stroke; filter: drop-shadow(0 2px 0 #24201d); }
+.sa-namepill-icon { fill: none; stroke: #24201d; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .sa-namepill-text { fill: #2c282a; font-weight: 700; dominant-baseline: central; text-anchor: start; }
 .sa-namepill[data-dim="true"] { opacity: .36; }

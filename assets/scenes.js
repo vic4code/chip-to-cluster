@@ -73,10 +73,10 @@
   // Single-column phone layout (index.html uses the same 680 px breakpoint).
   const phoneQuery = matchMedia("(max-width: 680px)");
   // Minimum label size. Face labels are drawn through an isometric matrix whose area scale is
-  // 0.866, so 13.5 px of font size renders at about 12.6 px on phones, and 12.4 px at about 11.5 px
+  // 0.866, so 13.5 px of font size renders at about 12.6 px on phones, and 14.2 px at about 13.2 px
   // on wider screens, where the drawing is larger and labels stay in place.
   const LABEL_PX = 13.5;
-  const DESK_PX = 12.4;
+  const DESK_PX = 14.2;
   // Below this drawing width the lesson switches to its portrait layout (rotated or compactViewBox).
   const NARROW = 560;
   // Scene clock: stops while the learner pauses the animation (Space or the Pause button).
@@ -113,7 +113,7 @@
      footprint volume (local coordinates: u along x, v along y, t up). Faces use linear gradients
      that the scene creates once per colour (Scene.paint), so twenty sprites share a handful of
      paint servers. Details are merged into single paths to keep the node count low. */
-  const INK = "#2d2a3e";
+  const INK = "#24201d";
   const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const hexOf = (rgb) => "#" + rgb.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("");
   const mix = (a, b, t) => { const A = rgbOf(a), B = rgbOf(b); return hexOf(A.map((v, i) => v + (B[i] - v) * t)); };
@@ -122,27 +122,27 @@
      the material palettes give each kind its natural look when no tone (or "base") is set. */
   const PAL = {
     base: ["#fffaf2", "#efe3d3", "#dfcdb8"],
-    active: ["#f6c7b1", "#cf6c4f", "#a84028"],
+    active: ["#f6c7b1", "#b87865", "#86554a"],
     ink: ["#5a5258", "#3a3439", "#2b262a"],
-    weights: ["#f3b9a1", "#c4603f", "#a84028"],
-    kv: ["#bcd2e4", "#5d87aa", "#356283"],
-    work: ["#f1d9a6", "#cf9f45", "#a87a25"],
-    pass: ["#c7e3d3", "#5d9c7b", "#2e7556"],
-    stop: ["#f4c4c0", "#c8504a", "#9f2b26"],
+    weights: ["#e9bcaa", "#b06b55", "#8e5244"],
+    kv: ["#c3d1dd", "#6c869c", "#466175"],
+    work: ["#eadab8", "#c1a36a", "#977f52"],
+    pass: ["#cee1d6", "#6e9882", "#43725d"],
+    stop: ["#ecc7c4", "#b55e5a", "#844240"],
     ghost: ["#fbf7f0", "#f2ebe0", "#e7ddcf"],
     glass: ["#ffffff", "#eef3f6", "#dce6ec"],
-    navy: ["#646a8a", "#444963", "#30344a"],
+    navy: ["#676b7f", "#474a5a", "#323542"],
     steel: ["#f3f2f7", "#d6d5e1", "#b5b3c7"],
     silver: ["#e6e6ee", "#bfbfcf", "#9c9cb2"],
-    gold: ["#f3dfae", "#d8b56b", "#b28c43"],
-    pcb: ["#6cb985", "#3f8158", "#2f6a46"],
-    die: ["#7d7ba3", "#5a5880", "#47456b"],
+    gold: ["#ede0bf", "#ceb787", "#a78f60"],
+    pcb: ["#81b492", "#527d62", "#40674f"],
+    die: ["#7e7d96", "#5b5a72", "#48475d"],
     concrete: ["#ece8e0", "#f1ede5", "#d6d0c4"],
-    sage: ["#b9dbb0", "#80b47b", "#5e935b"],
+    sage: ["#c1d8bb", "#8eb08a", "#6c8f6a"],
     sky: ["#ffffff", "#e6f0f8", "#c8dbea"],
     coolant: ["#e3ebf2", "#bccbd8", "#95a8ba"],
     charcoal: ["#4b4d5c", "#33353f", "#25262e"],
-    board: ["#dfe8d4", "#a9c4a0", "#8dac88"],
+    board: ["#e1e7d9", "#afc2a9", "#95a991"],
   };
   const LED = { on: "#58e08c", warn: "#ffb547", hot: "#ff5f45", dim: "#5d6273", dark: "#3e3e44" };
   const SKIN = "#f1c7a1", HAIR = "#3b2a26", TROUSERS = "#3b4060";
@@ -228,6 +228,32 @@
     if (hat) svg("path", { ...ink, fill: fx("#f2b33d"), d: "M-7.6 -49.5Q-7.6 -57.8 0 -57.8Q7.6 -57.8 7.6 -49.5H10V-47.6H-10V-49.5Z" }, parent);
     else svg("path", { ...ink, fill: fx(HAIR), d: "M-7.5 -46.5Q-8.8 -55.6 -1 -55.6Q8.6 -55.8 7.5 -46.5Q6.4 -50.4 1.2 -50.6Q-4.2 -50.4 -7.5 -46.5Z" }, parent);
     svg("path", { class: "sa-eyes", stroke: INK, "stroke-width": 1.9, "stroke-linecap": "round", d: "M-2.7 -46.6h0.01 M2.7 -46.6h0.01" }, parent);
+  }
+
+  /* Outer outline for illustrated art: a copy of its inked solids, stroked twice as wide in dark
+     ink, drawn behind the art. The art covers the inner half, so only the outer silhouette reads
+     heavy and the edges inside the object stay thin. */
+  function silhouette(root, after = null) {
+    const parts = [...root.querySelectorAll(".sa-ink")];
+    if (!parts.length) return;
+    const back = svg("g", { class: "sa-sil", "aria-hidden": "true" });
+    for (const part of parts) {
+      const copy = part.cloneNode(false);
+      copy.removeAttribute("class");
+      // A part inside a nested group (the person figure) keeps that group's transform.
+      let transform = part.getAttribute("transform") || "";
+      for (let node = part.parentNode; node && node !== root; node = node.parentNode) {
+        const own = node.getAttribute?.("transform");
+        if (own) transform = own + " " + transform;
+      }
+      if (transform.trim()) {
+        copy.setAttribute("transform", transform.trim());
+        copy.setAttribute("class", "sa-sil-fine"); // small figures: a lighter outline
+      }
+      back.append(copy);
+    }
+    if (after) after.after(back);
+    else root.prepend(back);
   }
 
   /* Heat marks above an object (state "hot"). */
@@ -990,6 +1016,9 @@
       svg("polygon", { class: "sa-face sa-left", points: points([D, C, Cb, Db]) }, g);
       svg("polygon", { class: "sa-face sa-right", points: points([C, B, Bb, Cb]) }, g);
       svg("polygon", { class: "sa-face sa-top", points: points([A, B, C, D]) }, g);
+      // The solid's outer silhouette, drawn heavier than the edges between its faces (lighter on
+      // small tiles, so a grid of them does not turn into a dark mesh).
+      svg("polygon", { class: Math.min(w, d) < 30 ? "sa-outline sa-outline-sm" : "sa-outline", points: points([A, B, Bb, Cb, Db, D]) }, g);
       if (lines) {
         const [cx, cy] = P(x + w / 2, y + d, z + h / 2);
         const t = this.tag(svg("text", { class: "sa-face-text", transform: `matrix(${COS},0.5,0,1,${round(cx)},${round(cy)})`, "text-anchor": "middle", "font-size": size }, g), key && key + "-name");
@@ -1124,7 +1153,7 @@
         svg("path", { class: "sa-leader", "data-tone": tone === "active" ? "active" : null, d: `M${round(ax)} ${round(ay)}L${round(ex)} ${round(ey)}` }, g);
         svg("circle", { class: "sa-dot", cx: round(ax), cy: round(ay), r: 3.2 }, g);
       }
-      svg("rect", { x: round(cx - width / 2), y: round(cy - height / 2), width: round(width), height: round(height), rx: round(size * 0.45) }, g);
+      svg("rect", { x: round(cx - width / 2), y: round(cy - height / 2), width: round(width), height: round(height), rx: round(tone === "light" ? Math.min(height / 2, size * 0.95) : size * 0.45) }, g);
       const t = this.tag(svg("text", { "font-size": size }, g), key);
       lines.forEach((line, index) => {
         svg("tspan", { x: round(cx), y: round(cy + (index - (lines.length - 1) / 2) * size * 1.25) }, t).textContent = line;
@@ -1330,12 +1359,13 @@
       const accent = tone ? PAL[tone][1] : art.acc ?? PAL.kv[1];
       // Soft ground shadow under the object.
       const [sx, sy] = P(x + w / 2, y + d / 2, z);
-      const shadow = svg("ellipse", { class: "sa-shadow", cx: round(sx + 5), cy: round(sy + 3), rx: round((w + d) * COS / 2 * 1.06), ry: round((w + d) / 4 * 1.06), fill: `url(#${this.scene.gid}-shadow)` });
+      const shadow = svg("ellipse", { class: "sa-shadow", cx: round(sx + 2), cy: round(sy + 5.4), rx: round((w + d) * COS / 2 * 1.06), ry: round((w + d) / 4 * 1.06), fill: `url(#${this.scene.gid}-shadow)` });
       if (art.shadow !== false) g.prepend(shadow);
       const root = svg("g", { class: "sa-art" });
       g.querySelector(":scope > .sa-top").after(root);
       const a = artContext(this.scene, root, { x, y, z, w, d, h, at: [opts.x, opts.y] }, main, accent, state);
       art.draw(a);
+      if (!["ghost", "glass"].includes(opts.tone)) silhouette(root);
       if (state === "hot") heatMarks(a, P(x, y, z + h));
       if (pill) {
         const name = [].concat(opts.label).join(" ");
@@ -1425,11 +1455,12 @@
       g.dataset.tone = tone;
       const pal = PAL[tone] ?? PAL.kv;
       const rx = 13, ry = 7.5, thick = 3.5;
-      svg("ellipse", { class: "sa-shadow", cx: round(px + 3), cy: round(py + 2), rx: rx + 4, ry: ry + 2.5, fill: `url(#${this.scene.gid}-shadow)` }, g);
+      svg("ellipse", { class: "sa-shadow", cx: round(px + 1), cy: round(py + 4), rx: rx + 4, ry: ry + 2.5, fill: `url(#${this.scene.gid}-shadow)` }, g);
       svg("path", { class: "sa-ink", fill: pal[2], d: `M${round(px - rx)} ${round(py - thick)}V${round(py)}A${rx} ${ry} 0 0 0 ${round(px + rx)} ${round(py)}V${round(py - thick)}Z` }, g);
       svg("ellipse", { class: "sa-ink", cx: round(px), cy: round(py - thick), rx, ry, fill: mix(pal[0], pal[1], 0.35) }, g);
       const f = svg("g", { transform: `translate(${round(px)},${round(py - thick + 1)}) scale(0.8,0.72)` }, g);
       figure(f, (c) => c, pal[1]);
+      silhouette(g, g.querySelector(":scope > .sa-shadow"));
       return g;
     }
   }
@@ -1442,7 +1473,7 @@
       const hatchId = "sa-hatch-" + uid;
       const defs = svg("defs", {}, this.svgEl);
       const hatch = svg("pattern", { id: hatchId, width: 9, height: 9, patternUnits: "userSpaceOnUse", patternTransform: "rotate(30)" }, defs);
-      svg("rect", { width: 9, height: 9, fill: "#c3523e" }, hatch);
+      svg("rect", { width: 9, height: 9, fill: "#a4655a" }, hatch);
       svg("path", { d: "M0 0V9", stroke: "#fff2df", "stroke-width": 3 }, hatch);
       this.svgEl.style.setProperty("--active-face", "url(#" + hatchId + ")");
       // Shared paint servers for sprite artwork: one soft shadow, and face gradients created on
@@ -1451,7 +1482,7 @@
       this.gid = "sa-s" + uid;
       this.paints = new Map();
       const shadow = svg("radialGradient", { id: this.gid + "-shadow" }, defs);
-      for (const [offset, opacity] of [[0, 0.3], [0.55, 0.17], [1, 0]]) svg("stop", { offset, "stop-color": INK, "stop-opacity": opacity }, shadow);
+      for (const [offset, opacity] of [[0, 0.2], [0.55, 0.12], [1, 0]]) svg("stop", { offset, "stop-color": "#6b5236", "stop-opacity": opacity }, shadow);
       this.layer = svg("g", {}, this.svgEl);
       this.motionLayer = svg("g", { class: "sa-motion", "aria-hidden": "true" }, this.svgEl);
       host.append(this.svgEl);
@@ -1499,8 +1530,13 @@
       const highlight = animate && !motion.matches && this.prev.size > 0;
       group.querySelectorAll("[data-key]").forEach((node) => {
         next.set(node.dataset.key, node.dataset.sig);
-        if (highlight && this.prev.get(node.dataset.key) !== node.dataset.sig) node.classList.add("sa-changed");
+        if (!highlight || this.prev.get(node.dataset.key) === node.dataset.sig) return;
+        // New items fade in; items that only changed stay put and get a short glow.
+        node.classList.add("sa-changed");
+        if (!this.prev.has(node.dataset.key)) node.classList.add("sa-new");
       });
+      // Live wires keep their dash phase across steps instead of restarting.
+      if (!motion.matches) this.svgEl.style.setProperty("--sa-flow-phase", -Math.round(sceneNow() % 900) + "ms");
       this.before = this.prev;
       this.prev = next;
       liftCrossedLabels(this.svgEl, group);
@@ -1757,6 +1793,7 @@
         const block = host.classList.contains("sa-block");
         const wrap = svg("g", { class: block ? "sa-block sa-lift" : "sa-lift", "data-dim": host.getAttribute("data-dim") });
         if (host.classList.contains("sa-changed")) wrap.classList.add("sa-changed");
+        if (host.classList.contains("sa-new")) wrap.classList.add("sa-new");
         // The block's front face, invisible, so label checks can still find the face it belongs to.
         const face = block ? host.querySelector(".sa-left") : null;
         if (face) {
@@ -1926,13 +1963,33 @@
     const panel = html("div");
     const tag = html("p", "sa-tag");
     const title = html("h2");
-    const copy = html("p");
+    // The step text leads with one sentence; the rest of the explanation opens with "More", so the
+    // panel reads at a glance and Next stays in reach. While closed, the rest is visually hidden but
+    // still read by screen readers.
+    const copy = html("p", "sa-copy");
+    const lead = html("span", "sa-lead");
+    const rest = html("span", "sa-rest");
+    rest.id = `sa-rest-${(Scene.restSeq = (Scene.restSeq || 0) + 1)}`;
+    copy.append(lead, rest);
+    const more = html("button", "sa-more");
+    more.type = "button";
+    more.setAttribute("aria-expanded", "false");
+    more.setAttribute("aria-controls", rest.id);
+    more.setAttribute("aria-label", "Show full explanation");
+    more.addEventListener("click", () => {
+      const open = more.getAttribute("aria-expanded") !== "true";
+      more.setAttribute("aria-expanded", String(open));
+      panel.classList.toggle("sa-open", open);
+      more.textContent = open ? "Less" : "More";
+      more.setAttribute("aria-label", open ? "Show less" : "Show full explanation");
+    });
+    more.textContent = "More";
     const notice = html("div", "sa-notice");
     const noticeLabel = html("strong");
     const noticeText = html("span");
     notice.append(noticeLabel, noticeText);
     const toggleBox = html("div", "sa-toggles");
-    panel.append(tag, title, copy, notice, toggleBox);
+    panel.append(tag, title, copy, more, notice, toggleBox);
 
     const values = {};
     const toggleRows = (def.toggles ?? []).map((toggle) => {
@@ -2019,9 +2076,12 @@
       const current = def.steps[step];
       tag.textContent = resolve(current.tag, c) ?? def.tag ?? "Step";
       title.textContent = resolve(current.title, c);
-      copy.textContent = resolve(current.copy, c);
-      // The explanation slides in with the new step, like the diagram does.
-      if (animate && !motion.matches) for (const el of [tag, title, copy, notice]) el.animate?.([{ opacity: 0, transform: "translateX(-8px)" }, { opacity: 1, transform: "none" }], { duration: 360, easing: "cubic-bezier(.2,.7,.2,1)" });
+      const full = resolve(current.copy, c) ?? "";
+      const cut = full.search(/[.!?](?=\s+[A-Z(“"])/);
+      const first = cut > 0 && full.length > 160 ? full.slice(0, cut + 1) : full;
+      lead.textContent = first;
+      rest.textContent = full.slice(first.length);
+      more.hidden = !rest.textContent;
       captionTitle.textContent = `Step ${step + 1} · ${title.textContent}`;
       captionText.textContent = copy.textContent;
       const note = resolve(current.note, c);
@@ -2057,6 +2117,10 @@
       scene.frame = box.split(/\s+/).map(Number); // the lesson's own frame, also on phones (card markers)
       scene.asMarker = new Set();
       const previous = scene.prev;
+      // Fast clicking: finish whatever the last step was still doing before measuring, so moves never
+      // stack up and the reader is never made to wait.
+      scene.svgEl.getAnimations?.({ subtree: true }).forEach((a) => { if (a.id === "sa-move" || a.id === "sa-exit" || a.animationName === "sa-enter") a.finish(); });
+      const flip = animate && !motion.matches && previous.size > 0 ? snapshotKeys() : null;
       // Later layout passes compare against the previous step too, so change highlights survive.
       const redraw = () => { scene.prev = previous; scene.render((painter) => def.draw(painter, c), animate); };
       scene.render((painter) => def.draw(painter, c), animate);
@@ -2101,7 +2165,15 @@
       });
       declutter(scene.svgEl, [...scene.layer.querySelectorAll(".sa-marker")], scene.restingPackets);
       stackMarkers(scene.layer);
+      if (flip) settleMotion(flip);
       scene.drawnScale = sceneScale();
+      // Outer outlines (block faces, sprite shells) scale with the stage: about 2.2 px when the
+      // drawing is 823 px wide (a 1440 px window), never thinner than 1.3 px or wider than 2.8 px.
+      // Written in view-box units (--sa-ow) because these strokes are not non-scaling.
+      const unitPx = scene.drawnScale || target / scene.minUnits;
+      const drawnWidth = scene.svgEl.getBoundingClientRect().width || window.innerWidth * 0.57;
+      const outlinePx = Math.max(1.3, Math.min(2.8, 2.2 * drawnWidth / 823));
+      if (unitPx > 0) scene.svgEl.style.setProperty("--sa-ow", String(Math.round(outlinePx / unitPx * 100) / 100));
       calloutList.replaceChildren(...scene.callouts.map(({ n, text, tone }) => {
         const li = html("li");
         li.dataset.tone = tone;
@@ -2120,6 +2192,95 @@
       }));
       lastValues.clear();
       for (const [label, value] of pairs) lastValues.set(label, value);
+    }
+
+    // Step-to-step motion: remember where every keyed item sat on screen before the redraw.
+    function snapshotKeys() {
+      if (!scene.svgEl.checkVisibility?.() || !scene.svgEl.getBoundingClientRect().width) return null;
+      const old = new Map();
+      const toScene = sceneMapper();
+      if (!toScene) return null;
+      scene.layer.querySelectorAll("[data-key]").forEach((node) => {
+        const b = node.getBoundingClientRect();
+        if (b.width || b.height) old.set(node.dataset.key, { node, ...toScene(b) });
+      });
+      return old;
+    }
+    // Positions are compared in diagram units, not screen pixels, so a diagram that only grows or
+    // shrinks on screen (a phone layout settling) does not make every item slide.
+    function sceneMapper() {
+      const m = scene.svgEl.getScreenCTM?.();
+      if (!m) return null;
+      const inv = m.inverse();
+      return (b) => {
+        const c = new DOMPoint(b.left + b.width / 2, b.top + b.height / 2).matrixTransform(inv);
+        return { x: c.x, y: c.y, w: b.width / m.a, h: b.height / m.d };
+      };
+    }
+    // After the final layout pass: items that moved slide from their old spot, and items that left
+    // fade out as copies in the motion layer (cleared on the next step). Nothing here changes the
+    // drawn markup, so replay and change checks see the same diagram.
+    // Order, so the eye can follow one thing at a time: leaving items fade and lift first, then
+    // kept items slide, then new items rise in one after another with a small settle.
+    const MOTION = { exit: 360, move: 620, moveAt: 200, enter: 520, enterGap: 340, stagger: 70, staggerMax: 6 };
+    function settleMotion(old) {
+      const rect = scene.svgEl.getBoundingClientRect();
+      const vb = scene.svgEl.viewBox.baseVal;
+      if (!rect.width || !rect.height || !vb?.width) return;
+      const toScene = sceneMapper();
+      if (!toScene) return;
+      const ease = "cubic-bezier(.65,0,.35,1)"; // ease in and out, like a hand moving a block
+      const seen = new Set();
+      const leaving = [...old.keys()].some((key) => !scene.layer.querySelector(`[data-key="${CSS.escape(key)}"]`));
+      const moveAt = leaving ? MOTION.moveAt : 0;
+      const moved = new Set();
+      const movingAncestor = (node) => {
+        for (let up = node.parentElement?.closest("[data-key]"); up; up = up.parentElement?.closest("[data-key]")) if (moved.has(up)) return true;
+        return false;
+      };
+      scene.layer.querySelectorAll("[data-key]").forEach((node) => {
+        seen.add(node.dataset.key);
+        const was = old.get(node.dataset.key);
+        if (!was || node.hasAttribute("transform") || movingAncestor(node)) return;
+        const raw = node.getBoundingClientRect();
+        if (!raw.width) return;
+        const b = toScene(raw);
+        // A big change in size is a different shape, not a move: let it glow in place.
+        if (Math.abs(b.w - was.w) > Math.max(24, was.w * 0.35) || Math.abs(b.h - was.h) > Math.max(24, was.h * 0.35)) return;
+        const dx = was.x - b.x;
+        const dy = was.y - b.y;
+        if (Math.hypot(dx, dy) < 2 || Math.hypot(dx, dy) > 700) return;
+        moved.add(node);
+        node.animate?.([{ transform: `translate(${round(dx)}px,${round(dy)}px)` }, { transform: "translate(0px,0px)" }], { duration: MOTION.move, delay: moveAt, easing: ease, fill: "backwards", id: "sa-move" });
+      });
+      // New items wait for the slide to get going, then rise in one after another.
+      const enterAt = moved.size ? moveAt + MOTION.enterGap : leaving ? MOTION.moveAt : 0;
+      let order = 0;
+      scene.layer.querySelectorAll(".sa-new").forEach((node) => {
+        if (node.parentElement?.closest(".sa-new")) return;
+        node.style.setProperty("--sa-delay", enterAt + Math.min(order, MOTION.staggerMax) * MOTION.stagger + "ms");
+        order += 1;
+      });
+      let ghosts = 0;
+      for (const [key, was] of old) {
+        if (seen.has(key) || ghosts >= 40) continue;
+        const up = was.node.parentElement?.closest("[data-key]");
+        if (up && !seen.has(up.dataset.key)) continue; // its parent fades out as a whole
+        const ghost = was.node.cloneNode(true);
+        for (const n of [ghost, ...ghost.querySelectorAll("*")]) {
+          n.removeAttribute("data-key"); n.removeAttribute("data-sig"); n.removeAttribute("data-lk"); n.removeAttribute("id");
+          n.classList?.remove("sa-changed", "sa-new");
+        }
+        // Animate a wrapper: a CSS transform on the copy itself would replace its own transform attribute.
+        const shell = document.createElementNS(NS, "g");
+        shell.setAttribute("pointer-events", "none");
+        shell.append(ghost);
+        scene.motionLayer.prepend(shell);
+        ghosts += 1;
+        const fade = shell.animate?.([{ opacity: 1, transform: "translate(0px,0px)" }, { opacity: 0, transform: `translate(0px,${round(-10)}px)` }], { duration: MOTION.exit, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards", id: "sa-exit" });
+        if (fade) fade.onfinish = () => shell.remove();
+        else shell.remove();
+      }
     }
 
     // Label ids (data-lk) that must give way: a label whose shape overlaps an earlier label, a

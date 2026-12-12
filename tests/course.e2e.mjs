@@ -23,7 +23,7 @@ const browser = await engine.launch();
 
 async function check(name, fn, options = {}) {
   if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return; // ONLY=regex runs a subset
-  if (process.env.TRACE) console.error("RUN   " + name); // TRACE=1 shows which check is running
+  if (process.env.TRACE || process.env.CI) console.error("RUN   " + name); // TRACE=1 (and CI) shows which check is running
   const context = await browser.newContext({ viewport: options.viewport ?? { width: 1440, height: 900 }, reducedMotion: options.reducedMotion ?? "no-preference", hasTouch: options.hasTouch ?? false });
   const page = await context.newPage();
   const errors = [];
@@ -54,7 +54,8 @@ const sceneHash = (page, lesson) => page.$eval(`#${lesson} svg`, (svg) => {
   clone.querySelectorAll("g[aria-hidden]").forEach((g) => g.replaceChildren()); // in-flight packets
   // Hash only what is drawn: drop bookkeeping attributes that are never rendered.
   clone.querySelectorAll("[data-key],[data-sig]").forEach((n) => { n.removeAttribute("data-key"); n.removeAttribute("data-sig"); });
-  return clone.getAttribute("viewBox") + clone.innerHTML.replace(/ class="sa-changed"| sa-changed/g, "");
+  // The entry delay is timing, not drawing: a replay staggers the same items differently.
+  return clone.getAttribute("viewBox") + clone.innerHTML.replace(/ class="sa-changed( sa-new)?"| sa-changed( sa-new)?/g, "").replace(/ ?--sa-delay: \d+ms;/g, "").replace(/ style=""/g, "");
 });
 
 // What the diagram says: text drawn in the SVG plus the numbered-marker list under it
@@ -549,21 +550,24 @@ const stepSel = (id) => (id === "products" ? "#product-grid .name-list button" :
 // In-page: optionally click through every step; after each, wait two frames and measure.
 const sweepSteps = (page, id, all) => page.evaluate(async ([id, sel, all, fn]) => {
   const measure = new Function("return " + fn)();
-  const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  // Two frames, or 250 ms if the browser stops painting under load; a lost frame must not hang the run.
+  const frames = () => new Promise((r) => { setTimeout(r, 250); requestAnimationFrame(() => requestAnimationFrame(r)); });
   const buttons = [...document.querySelectorAll(sel)];
   const out = [];
   const current = Math.max(0, buttons.findIndex((b) => b.getAttribute("aria-pressed") === "true"));
   for (const i of all ? buttons.keys() : [current]) {
     if (all) { buttons[i].click(); await frames(); }
     await frames();
-    // Measure the settled drawing: a block that is still sliding in (sa-enter moves it 10 px) is not where it will rest.
-    for (const anim of document.getAnimations()) if (anim.animationName === "sa-enter") anim.finish();
+    // Measure the settled drawing: a block that is still sliding in (sa-enter lifts and scales it) is not where it will rest.
+    for (const anim of document.getAnimations()) if (anim.animationName === "sa-enter" || anim.id === "sa-move") anim.finish();
     const m = measure(id);
     out.push({ step: i + 1, min: m.min, text: m.minText, markers: m.overlaps.filter((o) => o.startsWith("markers ") || o.includes(" runs into ")), spills: m.spills });
   }
   return out;
 }, [id, stepSel(id), all, measureLesson.toString()]);
-const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+const settle = (page) => page.evaluate(() => new Promise((r) => { setTimeout(r, 250); requestAnimationFrame(() => requestAnimationFrame(r)); }));
+// A stuck page fails this check with the lesson and width instead of hanging CI until its time limit.
+const guard = (promise, where, ms = 60000) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error("stuck at " + where)), ms))]);
 
 await check("Sweep: every label ≥ 11 px, no stacked markers, no label running into another or off its block · 320–900 px every 20 px, heights 844 and 375, on load and after resizing down and up", async (page) => {
   const bad = [];
@@ -572,21 +576,36 @@ await check("Sweep: every label ≥ 11 px, no stacked markers, no label running 
     for (const o of [...r.markers, ...r.spills]) bad.push(`${where}/${r.step}: ${o}`);
   } };
   const widths = []; for (let w = 900; w >= 320; w -= 20) widths.push(w);
+  // One lesson at a time on a fresh document; a lesson that stalls once is retried once on a new one.
+  const sweepLesson = async (id, height) => {
+    const found = [];
+    const add = (where, rows) => found.push([where, rows]);
+    await page.goto("about:blank");
+    await page.setViewportSize({ width: 900, height });
+    await open(page, id + "/1");
+    add(`${id} load 900×${height}`, await guard(sweepSteps(page, id, true), `${id} load 900×${height}`));
+    for (const width of widths.slice(1)) {
+      await page.setViewportSize({ width, height });
+      await guard(settle(page), `${id} ↓${width}×${height} settle`);
+      add(`${id} ↓${width}×${height}`, await guard(sweepSteps(page, id, true), `${id} ↓${width}×${height}`));
+    }
+    for (const width of [...widths].reverse().slice(1)) {
+      await page.setViewportSize({ width, height });
+      await guard(settle(page), `${id} ↑${width}×${height} settle`);
+      add(`${id} ↑${width}×${height}`, await guard(sweepSteps(page, id, false), `${id} ↑${width}×${height}`));
+    }
+    return found;
+  };
   for (const height of [844, 375]) {
     for (const id of ALL) {
-      await page.setViewportSize({ width: 900, height });
-      await open(page, id + "/1");
-      note(`${id} load 900×${height}`, await sweepSteps(page, id, true));
-      for (const width of widths.slice(1)) {
-        await page.setViewportSize({ width, height });
-        await settle(page);
-        note(`${id} ↓${width}×${height}`, await sweepSteps(page, id, true));
+      let found;
+      try { found = await sweepLesson(id, height); }
+      catch (error) {
+        if (!String(error.message).startsWith("stuck at")) throw error;
+        console.error("retry " + id + " at height " + height + " after: " + error.message);
+        found = await sweepLesson(id, height);
       }
-      for (const width of [...widths].reverse().slice(1)) {
-        await page.setViewportSize({ width, height });
-        await settle(page);
-        note(`${id} ↑${width}×${height}`, await sweepSteps(page, id, false));
-      }
+      for (const [where, rows] of found) note(where, rows);
       if (bad.length > 40) break;
     }
   }
@@ -598,7 +617,7 @@ for (const viewport of [[1024, 768], [1100, 800], [1200, 800], [1280, 800], [136
     const bad = [];
     for (const id of ALL) {
       await open(page, id + "/1");
-      for (const r of await sweepSteps(page, id, true)) {
+      for (const r of await guard(sweepSteps(page, id, true), `${id} at ${viewport.width}px`)) {
         if (r.min < 11) bad.push(`${id}/${r.step}: ${r.min} px "${r.text}"`);
         for (const o of [...r.markers, ...r.spills]) bad.push(`${id}/${r.step}: ${o}`);
       }
@@ -688,7 +707,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1200, height: 800
 
 const markerBalance = (page, id) => page.$eval(`#${id} .visual-cell`, (cell) => {
   const shown = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden"; };
-  const markers = [...cell.querySelectorAll("svg .sa-marker")].filter(shown).length;
+  const markers = [...cell.querySelectorAll("svg .sa-marker")].filter((m) => !m.closest(".sa-motion")).filter(shown).length; // skip fading copies of the last step
   const items = [...cell.querySelectorAll(".sa-callouts li")].filter(shown).length;
   return [markers, items];
 });
