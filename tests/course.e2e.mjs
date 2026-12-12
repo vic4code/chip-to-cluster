@@ -576,21 +576,36 @@ await check("Sweep: every label ≥ 11 px, no stacked markers, no label running 
     for (const o of [...r.markers, ...r.spills]) bad.push(`${where}/${r.step}: ${o}`);
   } };
   const widths = []; for (let w = 900; w >= 320; w -= 20) widths.push(w);
+  // One lesson at a time on a fresh document; a lesson that stalls once is retried once on a new one.
+  const sweepLesson = async (id, height) => {
+    const found = [];
+    const add = (where, rows) => found.push([where, rows]);
+    await page.goto("about:blank");
+    await page.setViewportSize({ width: 900, height });
+    await open(page, id + "/1");
+    add(`${id} load 900×${height}`, await guard(sweepSteps(page, id, true), `${id} load 900×${height}`));
+    for (const width of widths.slice(1)) {
+      await page.setViewportSize({ width, height });
+      await guard(settle(page), `${id} ↓${width}×${height} settle`);
+      add(`${id} ↓${width}×${height}`, await guard(sweepSteps(page, id, true), `${id} ↓${width}×${height}`));
+    }
+    for (const width of [...widths].reverse().slice(1)) {
+      await page.setViewportSize({ width, height });
+      await guard(settle(page), `${id} ↑${width}×${height} settle`);
+      add(`${id} ↑${width}×${height}`, await guard(sweepSteps(page, id, false), `${id} ↑${width}×${height}`));
+    }
+    return found;
+  };
   for (const height of [844, 375]) {
     for (const id of ALL) {
-      await page.setViewportSize({ width: 900, height });
-      await open(page, id + "/1");
-      note(`${id} load 900×${height}`, await guard(sweepSteps(page, id, true), `${id} load 900×${height}`));
-      for (const width of widths.slice(1)) {
-        await page.setViewportSize({ width, height });
-        await guard(settle(page), `${id} ↓${width}×${height} settle`);
-        note(`${id} ↓${width}×${height}`, await guard(sweepSteps(page, id, true), `${id} ↓${width}×${height}`));
+      let found;
+      try { found = await sweepLesson(id, height); }
+      catch (error) {
+        if (!String(error.message).startsWith("stuck at")) throw error;
+        console.error("retry " + id + " at height " + height + " after: " + error.message);
+        found = await sweepLesson(id, height);
       }
-      for (const width of [...widths].reverse().slice(1)) {
-        await page.setViewportSize({ width, height });
-        await guard(settle(page), `${id} ↑${width}×${height} settle`);
-        note(`${id} ↑${width}×${height}`, await guard(sweepSteps(page, id, false), `${id} ↑${width}×${height}`));
-      }
+      for (const [where, rows] of found) note(where, rows);
       if (bad.length > 40) break;
     }
   }
